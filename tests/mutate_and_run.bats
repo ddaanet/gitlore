@@ -79,6 +79,26 @@ assert_subject_restored() {
   assert_subject_restored
 }
 
+@test "a count welded onto the end of other text still reads as no test selected" {
+  # bats prints its no-tests ERROR without a trailing newline, so the runner's
+  # count line lands on the same line. The script is copied beside a stub runner
+  # that prints exactly that, so the welded line is deterministic.
+  fake="$BATS_TEST_TMPDIR/fake"
+  mkdir -p "$fake/tools" "$fake/plugin-dev"
+  cp "$MUT" "$fake/tools/mutate-and-run.sh"
+  cat > "$fake/plugin-dev/run-bats.sh" <<'EOF2'
+#!/usr/bin/env bash
+printf '1..0\nERROR: Found no tests.'
+echo "bats: 0 passed, 0 failed"
+exit 1
+EOF2
+  chmod +x "$fake/tools/mutate-and-run.sh" "$fake/plugin-dev/run-bats.sh"
+
+  run "$fake/tools/mutate-and-run.sh" prod.sh 's/one/two/' subject.bats 'no such test'
+  assert_status 2 "selected no test"
+  assert_subject_restored
+}
+
 @test "a subject with uncommitted changes is refused, staged or not" {
   printf 'echo extra\n' >> prod.sh
   dirty="$(cat prod.sh)"
