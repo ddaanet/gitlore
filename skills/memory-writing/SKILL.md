@@ -74,10 +74,21 @@ that lands it in its owner — file and index line together.
    arrive holding, or for a HOW line the task condition, has to be in the line
    (§7).
 
-Ask "what is the new learning?" and keep only the answer. What stays in memory
-is what no owner can carry: a correction from the user, a failure mode observed
-in this repo, a constraint from outside the artifact's world. If nothing
-survives, write nothing — an empty flush is the normal case.
+Before writing a fact, or at a gate before its summary, put three lines in the
+reply for each one:
+
+- `Owner:` each inventory entry and artifact grepped for the fact's
+  load-bearing terms, by name, and whether it carries the fact.
+- `Learning:` the fact itself, the incident stripped.
+- `Forward value:` "when <moment>, the next session does X where it would
+  otherwise do Y".
+
+Then the verdict. An owner that carries the fact, or should, takes it (Q2); a
+Learning that is only the incident, no moment to name, or an X the session does
+anyway is a discard. What stays in memory is what no owner can carry: a
+correction from the user, a failure mode observed in this repo, a constraint
+from outside the artifact's world. If nothing survives, write nothing — an
+empty flush is the normal case.
 
 ## 2. What the body says
 
