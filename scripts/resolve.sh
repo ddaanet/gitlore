@@ -75,6 +75,10 @@ if [ $# -ge 1 ]; then
       # Restore the invariant: fast-forward local `live` onto the merge commit.
       # It can lose a race with a concurrent advance; re-prepare against `live`
       # and yield again. The merge reaches a remote only through /gitlore:push.
+      # No classification here, unlike check_store_gates: `live` cannot contain
+      # the merge commit just made, so rc 1 is a divergence, and
+      # gitlore_prepare_merge's ancestry check refuses anything else before it
+      # writes.
       rc=0; push_or_report "$mempath" || rc=$?
       if [ "$rc" -eq 1 ]; then
         gitlore_yield_merge "$mempath" live head-vs-live HEAD || :
