@@ -80,9 +80,9 @@ assert_subject_restored() {
 }
 
 @test "a count welded onto the end of other text still reads as no test selected" {
-  # bats prints its no-tests ERROR without a trailing newline, so the runner's
-  # count line lands on the same line. The script is copied beside a stub runner
-  # that prints exactly that, so the welded line is deterministic.
+  # A count that does not start its line: text with no trailing newline (a
+  # bats ERROR, seen under parallel load) can precede it. The script is copied
+  # beside a stub runner that prints that line, so it is deterministic.
   fake="$BATS_TEST_TMPDIR/fake"
   mkdir -p "$fake/tools" "$fake/plugin-dev"
   cp "$MUT" "$fake/tools/mutate-and-run.sh"
@@ -96,6 +96,24 @@ EOF2
 
   run "$fake/tools/mutate-and-run.sh" prod.sh 's/one/two/' subject.bats 'no such test'
   assert_status 2 "selected no test"
+  assert_subject_restored
+}
+
+@test "a run that prints no count is refused as no verdict, and leaves no log" {
+  # A runner that dies before its count line: exit 1 here would read as SURVIVED.
+  fake="$BATS_TEST_TMPDIR/fake"
+  mkdir -p "$fake/tools" "$fake/plugin-dev"
+  cp "$MUT" "$fake/tools/mutate-and-run.sh"
+  cat > "$fake/plugin-dev/run-bats.sh" <<'EOF2'
+#!/usr/bin/env bash
+echo "bats: runner crashed"
+exit 1
+EOF2
+  chmod +x "$fake/tools/mutate-and-run.sh" "$fake/plugin-dev/run-bats.sh"
+
+  run "$fake/tools/mutate-and-run.sh" prod.sh 's/one/two/' subject.bats
+  assert_status 2 "the suite printed no count"
+  [ ! -e "$(git rev-parse --git-path gitlore/mutate)/suite.log" ]
   assert_subject_restored
 }
 

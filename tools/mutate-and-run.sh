@@ -143,10 +143,10 @@ if ! git diff --quiet -- "$subject" || ! git diff --quiet --cached -- "$subject"
 fi
 
 # A filter that selects nothing leaves bats green over zero tests, which would
-# read as a survival. The count is matched wherever it sits on its line: bats
-# ends its no-tests ERROR without a newline, so the runner's count line is
-# welded onto it.
-counts=$(grep -o 'bats: [0-9][0-9]* passed, [0-9][0-9]* failed' "$suite_log" | tail -n 1 | sed 's/^bats: \([0-9][0-9]*\) passed, \([0-9][0-9]*\) failed$/\1 \2/')
+# read as a survival. The count is matched wherever it sits on its line, since
+# text with no trailing newline can precede it there. No count at all leaves
+# `counts` empty for the guard below rather than ending the run on grep's exit.
+counts=$(grep -o 'bats: [0-9][0-9]* passed, [0-9][0-9]* failed' "$suite_log" | tail -n 1 | sed 's/^bats: \([0-9][0-9]*\) passed, \([0-9][0-9]*\) failed$/\1 \2/') || counts=
 rm -f "$suite_log"
 [ -n "$counts" ] || {
   echo "mutate-and-run: the suite printed no count; the run is not a verdict" >&2
