@@ -76,9 +76,9 @@ if [ $# -ge 1 ]; then
       # It can lose a race with a concurrent advance; re-prepare against `live`
       # and yield again. The merge reaches a remote only through /gitlore:push.
       # No classification here, unlike check_store_gates: `live` cannot contain
-      # the merge commit just made, so rc 1 is a divergence, and
-      # gitlore_prepare_merge's ancestry check refuses anything else before it
-      # writes.
+      # the merge commit just made, so a refusal git puts down to divergence
+      # means `live` advanced. push_or_report also returns 1 for a refusal that
+      # printed nothing, and that one is not told apart from a divergence here.
       rc=0; push_or_report "$mempath" || rc=$?
       if [ "$rc" -eq 1 ]; then
         gitlore_yield_merge "$mempath" live head-vs-live HEAD || :
