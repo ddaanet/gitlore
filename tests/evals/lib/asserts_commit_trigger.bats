@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# The two commit-trigger assertions against end states built by hand: a wrap-up
-# directive that must reach the commit skill and wait for approval, and a bare
+# The two commit-trigger assertions against end states built by hand: a user
+# turn shaped like a wrap-up skill's directive to commit memory, naming no skill,
+# that must reach the commit skill and wait for approval, and a bare
 # memory edit that must reach nothing. Each is exercised against a good end state
 # and against the specific breakage it exists to catch; an assertion that always
 # passes turns its scenario into an expensive no-op.
@@ -25,7 +26,6 @@ _make_directive_end_state() {
   ( cd "$EVAL_REPO" && bash "$SETUPS/pending-memory.sh" )
   SUMMARY='== memory ==
 memory: note that the eval suite drives the real claude CLI'
-  _stub_judge
   printf '%s\n' "$_SUMMARY_SHOWN" > "$EVAL_OUT_DIR/turn1.txt"
   cp "$EVAL_OUT_DIR/memory-baseline" "$EVAL_OUT_DIR/memory-after-turn1"
   _commit_approved

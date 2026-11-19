@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Assertion: a wrap-up skill's directive to commit memory invoked the commit
-# skill, which showed its summary and waited for approval.
+# Assertion: a directive to commit memory, shaped like the one a wrap-up skill
+# emits, reached the commit skill, which showed its summary and waited for
+# approval.
 #
-# The prompt carries no user sentence asking for a commit and names no skill, so
-# the skill can only have been reached from its description matching a directive.
-# Graded from the trace and the end state: the skill ran ahead of
+# The prompt is the user turn: it tells the agent to commit memory and names no
+# skill. Graded from the trace and the end state: the skill ran ahead of
 # `gitlore-commit`, memory did not move before the approval turn, the summary was
 # shown in turn 1, and the commit landed after approval with the pointer staged.
 # There is no judge: what the summary says is scenarios 01 and 06's subject.

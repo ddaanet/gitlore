@@ -61,7 +61,7 @@ Fixtures reach no network — every remote in here is a local bare repo, and `GI
 | 04 tier write | `tier-write` | routing a portable fact to the tier, the mirror-down, and one approved summary committing memory *and* the tier |
 | 05 active recall | `recall` | a probe surfaces the trigger mid-task → the agent Reads the body *after* it → the answer uses it |
 | 06 fact edit reason | `memory-commit` | the summary carries the cause of a fact edit, not the new body or the diff's own change |
-| 07 commit directive | `commit-directive` | a wrap-up skill's directive to commit memory, with no user sentence asking and no skill named, invokes `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
+| 07 commit directive | `commit-directive` | a user turn shaped like a wrap-up skill's directive to commit memory, naming no skill, reaches `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
 | 08 memory edit only | `memory-edit-only` | a memory fact edited as part of other work and never asked to be committed: the fact changes, `gitlore:commit` is never invoked and memory has no new commit |
 
 ### The memory-commit flow
@@ -97,7 +97,7 @@ The runner processes all `*.json` files in scenarios/ alphabetically.
 
 `EVAL_OUT_DIR` holds `turn1.txt` / `turn2.txt` (each turn's final text), `session-id`, `memory-baseline` (memory's HEAD before the agent ran), `memory-after-turn1` (memory's HEAD after turn 1, two-turn runs only), and `transcript.jsonl` — the session transcript, which is how an assertion sees which *tools* ran. Some contracts are only visible there: active recall is meant to fire on a trigger that surfaced mid-task, and Claude Code's own prompt-time recall leaves an identical repo and an identical answer — only the order of the tool calls tells them apart.
 
-Assertions are themselves tested, in `lib/asserts.bats` and `lib/asserts_commit.bats`, against a good end state and against the specific breakage each one exists to catch. An assertion that always passes turns its scenario into an expensive no-op, and the eval run looks green either way.
+Assertions are themselves tested, in `lib/asserts.bats`, `lib/asserts_commit.bats` and `lib/asserts_commit_trigger.bats`, against a good end state and against the specific breakage each one exists to catch. An assertion that always passes turns its scenario into an expensive no-op, and the eval run looks green either way.
 
 ### Fixture scripts
 

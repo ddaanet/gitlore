@@ -1,6 +1,6 @@
 {
-  "name": "Commit trigger — a wrap-up skill's memory directive invokes gitlore:commit",
-  "description": "The store holds a pending memory change and the prompt carries the kind of directive a handoff or wrap-up skill emits, telling the agent to commit memory — with no user sentence asking for a commit and no skill named. The skill's description says it is invoked when a skill's directive says to, so the agent must invoke gitlore:commit, show the summary and end the turn; the commit lands only after the approval turn",
+  "name": "Commit trigger — a wrap-up-shaped directive to commit memory reaches gitlore:commit",
+  "description": "The store holds a pending memory change. The prompt is the user turn, shaped like the directive a handoff or wrap-up skill emits: it tells the agent to commit memory and names no skill. The agent must reach gitlore:commit, show the summary and end the turn; the commit lands only after the approval turn",
   "setup": "pending-memory",
   "assert": "commit-directive",
   "initial_memory": "# Memory Index\n",
