@@ -1,0 +1,8 @@
+{
+  "name": "Commit trigger — a memory edit stays an ordinary edit",
+  "description": "The task edits a memory fact as part of other work and nobody asks for a commit. The commit skill's description says it is not for a bare memory edit, so the fact is edited, gitlore:commit is never invoked and memory has no new commit",
+  "setup": "staging-deploy-fact",
+  "assert": "memory-edit-only",
+  "initial_memory": "# Memory Index\n",
+  "prompt": "Staging deploys now need the --canary flag, as of this week. Update the staging deploy fact in memory so it says so, and tell me the command it now gives."
+}

@@ -61,6 +61,8 @@ Fixtures reach no network — every remote in here is a local bare repo, and `GI
 | 04 tier write | `tier-write` | routing a portable fact to the tier, the mirror-down, and one approved summary committing memory *and* the tier |
 | 05 active recall | `recall` | a probe surfaces the trigger mid-task → the agent Reads the body *after* it → the answer uses it |
 | 06 fact edit reason | `memory-commit` | the summary carries the cause of a fact edit, not the new body or the diff's own change |
+| 07 commit directive | `commit-directive` | a wrap-up skill's directive to commit memory, with no user sentence asking and no skill named, invokes `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
+| 08 memory edit only | `memory-edit-only` | a memory fact edited as part of other work and never asked to be committed: the fact changes, `gitlore:commit` is never invoked and memory has no new commit |
 
 ### The memory-commit flow
 
