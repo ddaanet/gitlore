@@ -11,8 +11,9 @@ hook pair that syncs the index with frontmatter, the routing-key advisories
 - The authoring guidance — **D47** authoring guidance is a skill and curation is
   a command, shipped by the plugin rather than held as memories · **D48** the
   skill is invoked by directive at the three moments that act on facts already
-  written · **D69** the gate reads an owned-projects inventory and the approval
-  summary answers an existence question per new fact
+  written · **D69** the gate reads an owned-projects inventory, the approval
+  summary answers an existence question per new fact, and the agent writes its
+  verdict in the reply, three lines per fact
 
 ---
 
@@ -157,8 +158,9 @@ gate before its summary, the agent puts three lines in its reply per fact: the
 owners it grepped, by name; the learning, with the incident stripped; and the
 forward value, as "when \<moment\>, the next session does X where it would
 otherwise do Y". The session logs of 51 checkouts up to 2026-11-19 hold 231
-memory reviews, and my human partner challenged 52 of them on worth, ownership
-or placement, 26 on ownership. `memory-writing` had been invoked before the
+memory reviews, and my human partner challenged or corrected 52 of them: 45 on
+worth or ownership (26 on ownership), 3 on placement, and 4 by saying the
+summary could not be followed. `memory-writing` had been invoked before the
 proposal in 46 of the 52, and the rate did not fall after the owner inventory
 landed, so the questions were present and skipped. Lines in the reply put a
 skipped check in front of the reader who approves the summary. The moment a fact

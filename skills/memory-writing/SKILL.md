@@ -74,8 +74,10 @@ that lands it in its owner — file and index line together.
    arrive holding, or for a HOW line the task condition, has to be in the line
    (§7).
 
-Before writing a fact, or at a gate before its summary, put three lines in the
-reply for each one:
+The questions settle the verdict; the lines below write out their answers. For
+each fact the questions leave standing — at a gate, each pending fact that
+survives them — put three lines in the reply before writing the fact, or at a
+gate before its summary. A fact a question discards gets no lines.
 
 - `Owner:` each inventory entry and artifact grepped for the fact's
   load-bearing terms, by name, and whether it carries the fact.
@@ -83,12 +85,11 @@ reply for each one:
 - `Forward value:` "when <moment>, the next session does X where it would
   otherwise do Y".
 
-Then the verdict. An owner that carries the fact, or should, takes it (Q2); a
-Learning that is only the incident, no moment to name, or an X the session does
-anyway is a discard. What stays in memory is what no owner can carry: a
-correction from the user, a failure mode observed in this repo, a constraint
-from outside the artifact's world. If nothing survives, write nothing — an
-empty flush is the normal case.
+A line with nothing true to put on it marks the question behind it as
+unsettled: settle it before writing or proposing the fact. What stays in memory
+is what no owner can carry: a correction from the user, a failure mode observed
+in this repo, a constraint from outside the artifact's world. If nothing
+survives, write nothing — an empty flush is the normal case.
 
 ## 2. What the body says
 
