@@ -17,8 +17,8 @@ what the store should still contain, not a byte-shaving exercise.
 
 ## 1. Measure
 
-`<mempath>` in the blocks below is the absolute store path the session-start
-line `gitlore: the memory store is at …` names; substitute it when running a
+`<mempath>` in the blocks below is the absolute store path the line
+`gitlore: the memory store is at …` in your context names; substitute it when running a
 block, keeping the quotes around it, since the path can hold a space.
 
 ```

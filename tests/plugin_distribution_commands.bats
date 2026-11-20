@@ -45,8 +45,8 @@ load helpers/setup
 }
 
 # The memory submodule may be mounted at another path: a skill or command that
-# runs a command on, or opens, the store takes the path from the session-start line.
-@test "distribution: store paths in skills and commands come from the session-start line, not memory/" {
+# runs a command on, or opens, the store takes the path from the store line.
+@test "distribution: store paths in skills and commands come from the store line, not memory/" {
   for f in skills/recall/SKILL.md skills/merge/SKILL.md skills/memory-writing/SKILL.md commands/index-audit.md; do
     grep -qF 'gitlore: the memory store is at' "$PLUGIN_ROOT/$f"
   done
