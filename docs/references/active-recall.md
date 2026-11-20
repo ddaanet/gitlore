@@ -95,13 +95,15 @@ was absent too.
 `gitlore: the memory store is at <store>; its index, <store>/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path.`
 The skill reads the index once, then decides as in D18; the same line is the
 absolute path D85 asks for. A subagent whose context carries no such line, as
-where the hook did not fire, does no recall: it ends its turn asking for the
-line, which the dispatcher pastes. The root is `CLAUDE_PROJECT_DIR`, not the
-payload's `cwd`, because a worktree subagent's `cwd` is its worktree. The hook
-emits nothing for `agent_type` `fork`, which inherits the parent's context, and
-nothing where gitlore is not enabled. A `SendMessage` resume fires the event
-again with the same `agent_id`, but the resumed agent's context holds only the
-first injection, so the line is not repeated.
+where the hook did not fire, skips the recall rather than deriving the path,
+carries on with its task, and says in its report that the line was missing. The
+root is `CLAUDE_PROJECT_DIR`, not the payload's `cwd`, because a worktree
+subagent's `cwd` is its worktree. The hook emits nothing for `agent_type`
+`fork`, which inherits the parent's context, and nothing where gitlore is not
+enabled. A `SendMessage` resume fires the event again with the same `agent_id`
+and the hook emits the line again, doing no dedup of its own: Claude Code, as
+probed on 2.1.329, keeps only the first injection in the resumed agent's
+context.
 
 Probed on CC 2.1.329 in a scratch project with a project-settings hook, under
 `claude -p`: a `SubagentStart` hook with no matcher fires for `general-purpose`,
