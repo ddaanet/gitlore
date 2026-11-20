@@ -47,6 +47,9 @@ if [ $# -ge 1 ]; then
       # sides both passed an approval gate needs no prompt, and the subject that
       # serves every consumer of a shared store names the repos rather than the
       # refs (D49). The message goes in a file so `git commit -F` reads it.
+      # The two parents the commit must have, read before it: see the check after.
+      merge_ours=$(git -C "$mempath" rev-parse HEAD)
+      merge_theirs=$(git -C "$mempath" rev-parse MERGE_HEAD)
       merge_msgfile=$(mktemp "${TMPDIR:-/tmp}/gitlore-merge-msg.XXXXXX") \
         || {
           echo "gitlore: the merge message file could not be created, so the merge was not committed; the merge stays prepared." >&2
@@ -70,6 +73,21 @@ if [ $# -ge 1 ]; then
           exit 1
         }
       rm -f "$merge_msgfile"
+      # The merge by its id, so the move below does not read HEAD again: HEAD is
+      # shared with any session using this worktree, and one that checks out
+      # `live` before the move would make a move of HEAD a no-op that succeeds,
+      # with the merge on no ref. HEAD is read once, here, and must be the commit
+      # just made; a HEAD moved before this read is caught by its parents. The
+      # merge state and pending pin are then kept, which is what lets the
+      # default run's stale-merge guard find the landed merge and put HEAD back
+      # on it (gitlore_recover_landed_merge), and its head-vs-live gate move
+      # `live` there.
+      merge_commit=$(git -C "$mempath" rev-parse HEAD)
+      if [ "$(git -C "$mempath" rev-parse -q --verify "$merge_commit^1" || :)" != "$merge_ours" ] \
+        || [ "$(git -C "$mempath" rev-parse -q --verify "$merge_commit^2" || :)" != "$merge_theirs" ]; then
+        echo "gitlore: HEAD in $mempath moved while the merge was being committed, so the merge is on no branch and 'live' was not moved. Run /gitlore:resolve, which puts HEAD back on the merge and moves 'live' to it." >&2
+        exit 1
+      fi
       gitlore_clear_merge_state "$mempath"
       gitlore_git -C "$mempath" update-ref -d "$GITLORE_PENDING_REF"
       # Restore the invariant: fast-forward local `live` onto the merge commit.
@@ -77,11 +95,11 @@ if [ $# -ge 1 ]; then
       # and yield again. The merge reaches a remote only through /gitlore:push.
       # No classification here, unlike check_store_gates: `live` cannot contain
       # the merge commit just made, so a refusal git puts down to divergence
-      # means `live` advanced. push_or_report also returns 1 for a refusal that
-      # printed nothing, and that one is not told apart from a divergence here.
-      rc=0; push_or_report "$mempath" || rc=$?
+      # means `live` advanced. A refusal that names no divergence, a silent one
+      # included, returns 2 and is reported.
+      rc=0; push_or_report "$mempath" "$merge_commit" || rc=$?
       if [ "$rc" -eq 1 ]; then
-        gitlore_yield_merge "$mempath" live head-vs-live HEAD || :
+        gitlore_yield_merge "$mempath" live head-vs-live "$merge_commit" || :
       fi
       [ "$rc" -eq 0 ] || exit 1
       echo "gitlore: merged without publishing. Run /gitlore:push to publish." >&2

@@ -61,6 +61,16 @@ re-synthesizing every merge that outlives its session — and re-preparing on
 sight never avoided it either, since that too merely fixed the authority as of
 whenever the gate happened to run.
 
+The continuation's move of `live` names the merge commit by its id, not `HEAD`:
+`HEAD` is shared with any session using the worktree, and one that checks out
+`live` before the move would make it a no-op that succeeds, with the merge on no
+branch. `HEAD` is read once, right after the commit, and must have the two
+parents the merge was prepared with. When it does not, `HEAD` moved inside the
+commit: the run exits 1 naming `/gitlore:resolve` and keeps the state file and
+the pending pin, so the default run meets the no-`MERGE_HEAD` state below, finds
+the landed merge, puts `HEAD` back on it, and its head-vs-live gate moves `live`
+there.
+
 Without `MERGE_HEAD`, the guard classifies from the pinned pending commit and
 the state file's own fields, and repairs. Three things produce that state, and
 they leave different remains. A preparation interrupted between its checkout and

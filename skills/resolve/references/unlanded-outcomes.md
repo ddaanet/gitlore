@@ -10,6 +10,10 @@ merge and says so below. Read this when the continuation did not exit 0, or was 
 - A message-file, message-build or refused-commit line: relay it with whatever the
   failing command printed above it. The merge stays prepared; the remedy is to fix
   that cause and run `/gitlore:resolve` again.
+- A `moved while the merge was being committed` line: the merge commit exists but
+  is on no branch, because HEAD moved off it before local `live` was advanced. Relay
+  the line and name `/gitlore:resolve`, which puts HEAD back on the merge and
+  advances `live`.
 - A `pushing '…' failed, and not because of divergence` line: report the merge as
   landed and the advance of local `live` as failed, with git's reason under it.
   The line prints no remedy: the merge commit is in the store, so say that the

@@ -126,3 +126,57 @@ teardown() { teardown_tmp_repo; }
   [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
   [ "$(git --git-dir="$TMP_REPO/.memory-remote.git" rev-parse live)" = "$remote_before" ]
 }
+
+# A concurrent session's `checkout --detach live` in the same memory worktree,
+# landing between the continuation's merge commit and its move of `live`, puts
+# HEAD back on the old `live`. Moving HEAD then is a no-op that succeeds, and
+# the merge would be left on no ref at all. The memory store's post-commit hook
+# is the seam: it runs after the commit and before the continuation reads HEAD.
+@test "head-vs-live: a checkout between the merge commit and the live move is reported, not claimed as landed" {
+  run --separate-stderr merge_gate
+  [ "$status" -ne 0 ]
+  hooks=$(git -C memory rev-parse --git-path hooks)
+  mkdir -p "$hooks"
+  printf '#!/bin/sh\ngit checkout -q --detach live\n' > "$hooks/post-commit"
+  chmod +x "$hooks/post-commit"
+  run --separate-stderr run_stub_synth memory
+  rm -f "$hooks/post-commit"
+  # The run must not claim the landing, and must keep what a rerun needs to
+  # prepare the same merge again: the state file and the pending pin.
+  [ "$status" -ne 0 ]
+  [[ "$stderr" != *"merged without publishing"* ]]
+  [[ "$stderr" == *"HEAD in"*"moved while the merge was being committed"* ]]
+  [ -f "$(git -C memory rev-parse --git-path gitlore-merge-state)" ]
+  git -C memory rev-parse -q --verify refs/gitlore/pending >/dev/null
+  # The remedy it names lands the merge on `live`, with both sides.
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
+  [ "$(git -C memory rev-list --parents -n1 live | wc -w)" -eq 3 ]
+  git -C memory cat-file -e live:LIVE.md
+  git -C memory cat-file -e live:HEAD_SIDE.md
+}
+
+# A `push . HEAD:live` that fails and says nothing carries no reason, and the
+# continuation's `live` is then still the merge commit's parent: treating the
+# silence as divergence prepared a merge with nothing to reconcile. git itself
+# prints `failed to push some refs` even when a pre-push hook exits silently,
+# so a shim on PATH stands in for whatever would fail with no text.
+@test "head-vs-live: a silent refusal of the live move is reported, not re-prepared as a merge" {
+  run --separate-stderr merge_gate
+  [ "$status" -ne 0 ]
+  shim="$TMP_REPO/.git-shim"
+  mkdir -p "$shim"
+  real_git=$(command -v git)
+  cat > "$shim/git" <<SHIM
+#!/bin/sh
+for a in "\$@"; do case "\$a" in *:refs/heads/live) exit 1 ;; esac; done
+exec "$real_git" "\$@"
+SHIM
+  chmod +x "$shim/git"
+  PATH="$shim:$PATH" run --separate-stderr run_stub_synth memory
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"not because of divergence"* ]]
+  [[ "$stderr" != *"memory merge prepared"* ]]
+  [ ! -f "$(git -C memory rev-parse --git-path gitlore-merge-state)" ]
+}

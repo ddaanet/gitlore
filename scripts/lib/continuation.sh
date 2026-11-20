@@ -207,35 +207,36 @@ refuse_leftover_conflict_markers() {
   exit 1
 }
 
-# Fast-forward the store's own `live` to HEAD with `push . HEAD:live`, routing a
-# refusal by its cause. Returns 0 on success; returns 1 when git's parenthesized
-# reason says the ref diverged, which is the caller's cue to prepare a merge;
-# reports git's own explanation and returns 2 on any other refusal. Never exits.
-# The push stays inside the store, so the other refusals are local
-# ref-update failures, such as a `live.lock` another process holds.
+# Fast-forward the store's own `live` to a commit, HEAD by default, with
+# `push . <commit>:live`, routing a refusal by its cause. Returns 0 on success;
+# returns 1 when git's parenthesized reason says the ref diverged, which is the
+# caller's cue to prepare a merge; reports git's own explanation and returns 2
+# on any other refusal. Never exits. The push stays inside the store, so the
+# other refusals are local ref-update failures, such as a `live.lock` another
+# process holds, or a pre-push hook in the store refusing.
 #
 # The same discriminator `pre-push` and `gitlore_sync_memory_to_live` apply, and
 # for the same reason: only divergence is something a merge can fix. Without it
 # a ref that could not be updated prepares a merge that cannot help.
 #
-# An empty message is treated as divergence: `push -q`
-# names its rejection reason, so silence here means the refusal carried no text
-# to route on and the local `HEAD:live` case is the only cause left.
-# Args: $1 = store worktree.
+# A refusal that printed nothing is one of the others: silence names no
+# divergence, and a merge prepared on it can find `live` already an ancestor
+# of the commit, with nothing to reconcile.
+# Args: $1 = store worktree, $2 = the commit to move `live` to (default HEAD).
 push_or_report() {
-  local store="$1"
+  local store="$1" src="${2:-HEAD}"
   local push_err
-  if push_err=$(gitlore_git -C "$store" push -q . HEAD:live 2>&1); then
+  if push_err=$(gitlore_git -C "$store" push -q . "$src:refs/heads/live" 2>&1); then
     return 0
   fi
   case "$push_err" in
     *"(fetch first)"*|*"(non-fast-forward)"*) return 1 ;;
-    *) [ -n "$push_err" ] || return 1 ;;
   esac
+  [ -n "$push_err" ] || push_err="(nothing)"
   gitlore_say_for_agent_or_user \
-    "gitlore: pushing '. HEAD:live' in $store failed, and not because of divergence — no merge can fix this. git said:
+    "gitlore: pushing '. $src:live' in $store failed, and not because of divergence — no merge can fix this. git said:
 $push_err" \
-    "gitlore: pushing '. HEAD:live' in $store failed, and not because of divergence — no merge can fix this. git said:
+    "gitlore: pushing '. $src:live' in $store failed, and not because of divergence — no merge can fix this. git said:
 $push_err" >&2
   return 2
 }

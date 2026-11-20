@@ -79,14 +79,15 @@ The division of labour is D7's: the script decides, the agent writes prose.
    assuming memory, and refuses outright if two are prepared at once. The merge
    landed once its commit did. Every exit before the merge commit is non-zero,
    and so is one whose local move of `live` is refused after it: a divergence (a
-   concurrent advance) can prepare the merge again. A message file that cannot
-   be created, a message that cannot be built and a refused merge commit each
-   print `… so the merge was not committed; the merge stays prepared.` after the
+   concurrent advance) can prepare the merge again; a silent refusal is not one.
+   A message file that cannot be created, a message that cannot be built and a
+   refused merge commit each print
+   `… so the merge was not committed; the merge stays prepared.` after the
    failing command's own text, and a rerun once that cause is fixed lands the
    merge. A state file with no `MERGE_HEAD` (a checkout cleared it) is refused
    before anything is committed, with a line naming `/gitlore:resolve`, which
    repairs the merge state. The sub-agent and the skill route those lines, the
-   merged-index and conflict-marker refusals, a fresh
+   merged-index and conflict-marker refusals, a `HEAD` moved mid-commit, a fresh
    `gitlore: memory merge prepared` and a post-landing
    `gitlore: pushing '…' failed, and not because of divergence` (the local
    `live` move) by name, and report any other non-zero outcome as unrecognised
