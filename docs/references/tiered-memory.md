@@ -7,6 +7,9 @@ only when touching this subsystem; the exception is the tier-store decisions
 D42–D44, D52, D77 and D78, which the commit and merge paths reach from outside
 it.
 
+*Rejected:* a flat merge-everything store · a content classifier routing each
+new fact.
+
 ---
 
 **D17 — Tiered memory (FR15): nested submodules plus structural index

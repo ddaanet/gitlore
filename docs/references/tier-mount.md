@@ -12,6 +12,11 @@ tiered-memory subsystem (FR15), whose entry point is
   sandboxed with the url's host in `allowed_domains`, the mount committing
   itself under a canned message when the memory store held no unapproved work
 
+*Rejected:* keeping the add-tier intent file and hook with a canned commit added
+· the agent running `gitlore-commit` with a canned mount summary · a
+rubric-graded mount summary · the add-tier intent as `--options` or JSON
+arguments.
+
 ---
 
 **D32 — Mount and create converge, and both activate as their own last step**

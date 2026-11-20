@@ -13,8 +13,7 @@ Two clusters are delegated, because each is read only while changing its own
 subsystem. The index keeps one entry naming the decisions and their nodes; for
 the install-time and platform surfaces each node opens with the conclusion lines
 and the rejected alternatives by name, in this file's form; for tiered memory
-each node concludes in its opening and names its rejected alternatives there,
-except the entry node, whose names stay here under D17.
+each node concludes in its opening and names its rejected alternatives there.
 
 ---
 
@@ -245,12 +244,12 @@ carrying more than a position.
 writes · a `PreToolUse` deny on the first durable write of an episode.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
-the opening summary of each node, which names its rejected alternatives, except
-the entry node, whose names are on D17's line: retrieval and routing (D26–D28)
-in [tiered-memory.md](references/tiered-memory.md), mounting a tier (D32, D33,
-D71) in [tier-mount.md](references/tier-mount.md), composition (D29–D31,
-D36–D37) in [index-composition.md](references/index-composition.md), what
-composition reports (D34, D35, D57) in
+the opening summary of each node, which names its rejected alternatives:
+retrieval and routing (D26–D28) in
+[tiered-memory.md](references/tiered-memory.md), mounting a tier (D32, D33, D71)
+in [tier-mount.md](references/tier-mount.md), composition (D29–D31, D36–D37) in
+[index-composition.md](references/index-composition.md), what composition
+reports (D34, D35, D57) in
 [composition-reports.md](references/composition-reports.md), the authoring-time
 sync (D38–D40) in [index-authoring-sync.md](references/index-authoring-sync.md),
 the authoring guidance with its invocation and its owner inventory (D47, D48,
@@ -266,12 +265,6 @@ removes a tier pointer (D66) in
 
 - **D17** — FR15: nested tier submodules plus a structurally composed root
   index; a tier's gitlink is what root last composed against
-
-*Rejected:* a flat merge-everything store · a content classifier routing each
-new fact · keeping the add-tier intent file and hook with a canned commit added
-· the agent running `gitlore-commit` with a canned mount summary · a
-rubric-graded mount summary · the add-tier intent as `--options` or JSON
-arguments.
 
 **Design history** — how the design's changelog is kept, and where a retired
 decision goes. [design-history.md](references/design-history.md)
