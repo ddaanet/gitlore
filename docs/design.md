@@ -266,7 +266,8 @@ the node.
 ## Rejected Alternatives
 
 Named on the *Rejected* line of each decision group in
-[decisions.md](decisions.md) and argued in the `## Rejected alternatives`
-section that closes the group's node. A decision that is later inverted or
-retired is deleted from the index and its node, with its why in the deleting
-commit (D72, [design-history.md](references/design-history.md)).
+[decisions.md](decisions.md), or of its node's opening for the two delegated
+clusters, and argued in the `## Rejected alternatives` section that closes the
+group's node. A decision that is later inverted or retired is deleted from the
+index and its node, with its why in the deleting commit (D72,
+[design-history.md](references/design-history.md)).
