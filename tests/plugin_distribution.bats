@@ -346,7 +346,7 @@ load helpers/setup
   grep -qF 'invoke the `gitlore:memory-writing` skill' "$skill"
   grep -qxF '== memory ==' "$skill"
   grep -qF '== <tier> ==' "$skill"
-  grep -qxF "gitlore-commit <<'EOF'" "$skill"
+  grep -qxF "(cd \"<memory store path>\" && gitlore-commit <<'EOF'" "$skill"
   run grep -F 'gitlore-commit-memory' "$skill"
   [ "$status" -eq 1 ]
   grep -qF "<<'EOF'" "$skill"

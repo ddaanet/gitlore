@@ -38,6 +38,30 @@ load helpers/commit-memory
   [ "$(git -C "$TMP_REPO/memory" log -1 --pretty=%s)" = "memory: add notes from inside the store" ]
 }
 
+# A worktree-isolated subagent's shell sits in its linked worktree, while its
+# store line names the launch repo's store. The commit skill runs gitlore-commit
+# from that store in a subshell; from the worktree itself the run would resolve
+# the worktree's toplevel, whose memory is not materialized.
+@test "run from the launch store with the shell in a linked worktree it commits the launch store" {
+  make_parent_with_memory
+  wt="$BATS_TEST_TMPDIR/linked wt"
+  git worktree add -q --detach "$wt"
+  echo dirty > memory/notes.md
+  cd "$wt"
+  unset CLAUDE_PROJECT_DIR
+  [ -x "$PLUGIN_ROOT/bin/gitlore-commit" ]
+
+  # The skill's form: a subshell entering the store, the summary on stdin.
+  # shellcheck disable=SC2016 # $1 and $2 expand in the inner bash, from the args
+  run --separate-stderr bash -c '(cd "$1" && printf "== memory ==\n\nmemory: add notes from a worktree subagent\n" | "$2")' \
+    _ "$TMP_REPO/memory" "$PLUGIN_ROOT/bin/gitlore-commit"
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$TMP_REPO/memory" log -1 --pretty=%s)" = "memory: add notes from a worktree subagent" ]
+  [ -z "$(git -C "$TMP_REPO/memory" status --porcelain)" ]
+  # The shell stayed in the worktree.
+  [ "$PWD" = "$wt" ]
+}
+
 # A gitlore project that is itself a submodule of an outer repo with no memory.
 @test "run from a subdirectory of a project nested in an outer repo commits the project's store" {
   make_parent_with_memory

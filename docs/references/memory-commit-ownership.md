@@ -61,12 +61,19 @@ any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
 
 The `gitlore:commit` skill carries the protocol and the summary format (D19):
 the agent summarizes the pending changes, shows the summary, ends its turn, and
-once the user's reply approves it runs `gitlore-commit <<'EOF'` from the repo
-root with the approved summary, verbatim, as the heredoc body. That is the whole
-commit protocol. One message per store keeps a private store's paragraphs out of
-a shared tier's log, which a single summary committed into every store did not.
-No hook commits authoring content: no `PostToolBatch` hook acts on a trigger
-file, and no gate inside a store admits only commits carrying a sentinel.
+once the user's reply approves it runs `gitlore-commit <<'EOF'` with the
+approved summary, verbatim, as the heredoc body. That is the whole commit
+protocol. The call runs in a subshell entered into the memory store, the path
+the `SessionStart` or `SubagentStart` line names. A worktree-isolated subagent's
+shell sits in its linked worktree, where `gitlore_cd_launch_repo`
+(`scripts/lib/util.sh`) resolves the worktree's own toplevel: its memory is not
+the launch repo's store, so a call from there reports nothing to commit while
+the edit stays uncommitted. From inside the store it climbs to the superproject
+that holds it, the repo the main session reaches from its root, so one form
+serves both. One message per store keeps a private store's paragraphs out of a
+shared tier's log, which a single summary committed into every store did not. No
+hook commits authoring content: no `PostToolBatch` hook acts on a trigger file,
+and no gate inside a store admits only commits carrying a sentinel.
 
 **The approval lives in the conversation, so the commit goes where the
 conversation is.** D58 moved the commit out of the parent `pre-commit` because a
@@ -103,10 +110,10 @@ standing `additionalContext` every gitlore session, carrying the commit as an
 act: writing a memory file is an ordinary edit; to commit memory, invoke the
 `gitlore:commit` skill before drafting anything: it gives the summary format,
 has the agent show the summary and end the turn, and after the user's reply
-approves it runs `gitlore-commit` from the repo root with the approved summary
-on stdin, through a quoted heredoc; never run `git commit` inside the memory
-submodule. The text ends with the rule that a request to commit memory is not
-approval of a summary the user has not seen: show the summary, end the turn,
+approves it runs `gitlore-commit` from the memory store with the approved
+summary on stdin, through a quoted heredoc; never run `git commit` inside the
+memory submodule. The text ends with the rule that a request to commit memory is
+not approval of a summary the user has not seen: show the summary, end the turn,
 commit only after the user's reply approves it. A summary passed with the call
 counts as approved by construction, so this text is the only gate between the
 agent and the commit; the eval above ran the command in the same turn in 4 of 5

@@ -79,13 +79,16 @@ content now lives.
    Do not run any commit command in the same turn as the draft.
 2. A request to commit memory is not approval of a summary the user has not
    seen. Only the user's reply to the shown summary approves it.
-3. On an approving reply, run from the repo root, with the approved text
-   verbatim on stdin through a quoted heredoc so the shell expands nothing:
+3. On an approving reply, run it from the memory store, the path the
+   `gitlore: the memory store is at <path>` line in your context names, in a
+   subshell so your shell stays where it is, with the approved text verbatim on
+   stdin through a quoted heredoc so the shell expands nothing:
 
 ```bash
-gitlore-commit <<'EOF'
+(cd "<memory store path>" && gitlore-commit <<'EOF'
 <approved summary, verbatim>
 EOF
+)
 ```
 
 4. Relay the command's output. An exit 0 can still name `/gitlore:merge` as the
