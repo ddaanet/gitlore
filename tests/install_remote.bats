@@ -150,6 +150,28 @@ fake_github_repo() {
   [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "$remote" ]
 }
 
+@test "a real origin under a placeholder .gitmodules url repairs .gitmodules and stages it" {
+  # A hand `git remote add` inside memory leaves origin real while the parent's
+  # .gitmodules still holds the placeholder, which a fresh clone cannot init.
+  bash "$RUN_INSTALL" memory local
+  [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "$GITLORE_T_PLACEHOLDER_URL" ]
+  git -C memory remote add origin "git@github.com:alice/project-memory.git"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/create-remote.sh" memory
+  [ "$status" -eq 0 ]
+  [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "https://github.com/alice/project-memory.git" ]
+  [ "$(git -C memory config --get remote.origin.url)" = "git@github.com:alice/project-memory.git" ]
+  [ "$(git config --blob :.gitmodules submodule.gitlore-memory.url)" = "https://github.com/alice/project-memory.git" ]
+}
+
+@test "a real origin under a real .gitmodules url leaves .gitmodules alone" {
+  bash "$RUN_INSTALL" memory local
+  git config --file .gitmodules submodule.gitlore-memory.url "https://example.com/kept.git"
+  git -C memory remote add origin "git@github.com:alice/other.git"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/create-remote.sh" memory
+  [ "$status" -eq 0 ]
+  [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "https://example.com/kept.git" ]
+}
+
 @test "url mode wires an existing remote and pushes live" {
   local remote="$TMP_REPO/.existing-remote.git"
   git init -q --bare "$remote"

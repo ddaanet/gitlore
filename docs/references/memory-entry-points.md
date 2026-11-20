@@ -139,7 +139,10 @@ of the store local for a reason that does not apply to it.
 > spellings, and treats a match as no remote: for the push and merge paths that
 > means memory stays local rather than earning a network diagnosis, and for
 > `create-remote.sh` it means the slot is still free — which also obliges it to
-> `remote set-url` rather than `remote add`, since origin exists.
+> `remote set-url` rather than `remote add`, since origin exists. The reverse
+> state — a real origin (a hand `git remote add`) under a placeholder
+> `.gitmodules` url — is repaired by the same script's idempotency check, which
+> records and stages origin's https form and leaves origin untouched.
 
 ### The `push` skill
 
