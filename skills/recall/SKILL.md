@@ -14,7 +14,9 @@ this session, Read it once first.
 
 In a subagent the line `gitlore: the memory store is at …` in your context says
 the index is not loaded there: Read `<mempath>/MEMORY.md` once, then decide as
-below.
+below. A subagent whose context carries no such line does no recall: it ends
+its turn with the request for the line, which the dispatcher then pastes, rather
+than deriving the path.
 
 Each line is a routing entry — a title, a path, and the trigger keywords. You
 decide from the line; the fact itself lives only in the file.

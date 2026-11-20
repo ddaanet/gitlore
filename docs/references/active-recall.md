@@ -94,21 +94,25 @@ was absent too.
 `additionalContext` line:
 `gitlore: the memory store is at <store>; its index, <store>/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path.`
 The skill reads the index once, then decides as in D18; the same line is the
-absolute path D85 asks for. The root is `CLAUDE_PROJECT_DIR`, not the payload's
-`cwd`, because a worktree subagent's `cwd` is its worktree. The hook emits
-nothing for `agent_type` `fork`, which inherits the parent's context, and
+absolute path D85 asks for. A subagent whose context carries no such line, as
+where the hook did not fire, does no recall: it ends its turn asking for the
+line, which the dispatcher pastes. The root is `CLAUDE_PROJECT_DIR`, not the
+payload's `cwd`, because a worktree subagent's `cwd` is its worktree. The hook
+emits nothing for `agent_type` `fork`, which inherits the parent's context, and
 nothing where gitlore is not enabled. A `SendMessage` resume fires the event
 again with the same `agent_id`, but the resumed agent's context holds only the
 first injection, so the line is not repeated.
 
 Probed on CC 2.1.329 in a scratch project with a project-settings hook, under
 `claude -p`: a `SubagentStart` hook with no matcher fires for `general-purpose`,
-`Explore` and a fork; its `additionalContext` reaches the subagent before its
-first prompt; stdin carries `agent_id`, `agent_type`, `cwd`, `session_id`,
-`transcript_path` and `prompt_id`; `CLAUDE_PROJECT_DIR` is set. Not probed: a
-hook registered by a plugin rather than project settings, and whether a fork
-sees the parent's `MEMORY.md` (the control failed; the Claude Code docs say a
-fork inherits auto memory).
+`Explore` and a fork, whose `agent_type` is `fork`; its `additionalContext`
+reaches the subagent before its first prompt; stdin carries `agent_id`,
+`agent_type`, `cwd`, `session_id`, `transcript_path` and `prompt_id`;
+`CLAUDE_PROJECT_DIR` is set; a `SendMessage` resume fires the event again with
+the same `agent_id`, and the resumed agent's context holds only the first
+injection's line. Not probed: a hook registered by a plugin rather than project
+settings, and whether a fork sees the parent's `MEMORY.md` (the control failed;
+the Claude Code docs say a fork inherits auto memory).
 
 ## Rejected alternatives
 

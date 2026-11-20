@@ -70,7 +70,7 @@ assert_subagent_start_silent() {
   [ "$(printf '%s\n' "$output" | jq -c '.hookSpecificOutput | keys')" = '["additionalContext","hookEventName"]' ]
   [ "$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = SubagentStart ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
-  [[ "$line" == *"$TMP_REPO/memory/MEMORY.md"* ]]
+  [[ "$line" == *"$TMP_REPO/memory/MEMORY.md"* ]] || false
   # The store path stands alone, not only as the prefix of the index path.
   stripped="${line//"$TMP_REPO/memory/MEMORY.md"/}"
   [[ "$stripped" == *"$TMP_REPO/memory"* ]]
@@ -82,7 +82,7 @@ assert_subagent_start_silent() {
   run_subagent_start general-purpose "$PWD"
   [ "$status" -eq 0 ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
-  [[ "$line" == *"not loaded"* ]]
+  [[ "$line" == *"not loaded"* ]] || false
   [[ "$line" == *"before a recall"* ]]
 }
 
@@ -93,7 +93,7 @@ assert_subagent_start_silent() {
   run_subagent_start general-purpose "$PWD"
   [ "$status" -eq 0 ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
-  [[ "$line" == *"$TMP_REPO/docs-memory/MEMORY.md"* ]]
+  [[ "$line" == *"$TMP_REPO/docs-memory/MEMORY.md"* ]] || false
   [[ "$line" != *"$TMP_REPO/memory/"* ]]
 }
 
@@ -105,7 +105,7 @@ assert_subagent_start_silent() {
   run_subagent_start general-purpose "$root"
   [ "$status" -eq 0 ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
-  [[ "$line" == *"$root/memory/MEMORY.md"* ]]
+  [[ "$line" == *"$root/memory/MEMORY.md"* ]] || false
   stripped="${line//"$root/memory/MEMORY.md"/}"
   [[ "$stripped" == *"$root/memory"* ]]
 }
@@ -113,12 +113,19 @@ assert_subagent_start_silent() {
 @test "the project root is CLAUDE_PROJECT_DIR, not the payload cwd or the process cwd" {
   make_parent_with_memory
   enable_gitlore
-  mkdir -p sub/dir
-  cd sub/dir
-  # A worktree-isolated subagent reports a payload cwd away from the launch repo.
-  run_subagent_start general-purpose "$TMP_REPO" "$TMP_REPO/sub/dir"
+  # A worktree-isolated subagent: payload cwd and process cwd sit in a worktree,
+  # a different git toplevel from the launch repo, enabled like it so a hook
+  # rooted there would emit its paths rather than stay silent.
+  local wt="$TMP_REPO/wt"
+  git worktree add -q --detach "$wt"
+  mkdir -p "$wt/.claude"
+  cp .claude/settings.json "$wt/.claude/settings.json"
+  [ "$(git -C "$wt" rev-parse --show-toplevel)" = "$wt" ]
+  cd "$wt"
+  run_subagent_start general-purpose "$TMP_REPO" "$wt"
   [ "$status" -eq 0 ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
+  [[ "$line" != *"$wt/"* ]] || false
   [[ "$line" == *"$TMP_REPO/memory/MEMORY.md"* ]]
 }
 
