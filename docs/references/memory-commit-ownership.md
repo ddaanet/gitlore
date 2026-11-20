@@ -136,7 +136,7 @@ and the index hooks write files without committing them. Outside the hooks,
 or a create under a canned message when the memory store held no unapproved
 work, and commits a created tier's seed in a scratch repository before mounting
 it; that content follows from the request the user made (D71, in
-[tiered-memory.md](tiered-memory.md)).
+[tier-mount.md](tier-mount.md)).
 
 **Callers reach the entry points by name, not by a config key.** The plugin
 ships `bin/gitlore-commit`, `bin/gitlore-push` and `bin/gitlore-merge`, each a

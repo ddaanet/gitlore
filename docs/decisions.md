@@ -246,10 +246,11 @@ writes · a `PreToolUse` deny on the first durable write of an episode.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
 the opening summary of each node, which names its rejected alternatives, except
-the entry node, whose names are on D17's line: retrieval and routing (D26–D28,
-D32, D33, D71) in [tiered-memory.md](references/tiered-memory.md), composition
-(D29–D31, D36–D37) in [index-composition.md](references/index-composition.md),
-what composition reports (D34, D35, D57) in
+the entry node, whose names are on D17's line: retrieval and routing (D26–D28)
+in [tiered-memory.md](references/tiered-memory.md), mounting a tier (D32, D33,
+D71) in [tier-mount.md](references/tier-mount.md), composition (D29–D31,
+D36–D37) in [index-composition.md](references/index-composition.md), what
+composition reports (D34, D35, D57) in
 [composition-reports.md](references/composition-reports.md), the authoring-time
 sync (D38–D40) in [index-authoring-sync.md](references/index-authoring-sync.md),
 the authoring guidance with its invocation and its owner inventory (D47, D48,

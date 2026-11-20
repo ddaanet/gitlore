@@ -18,7 +18,7 @@ the git and decides (D7).
   existing shared tier or creates a new one by calling `gitlore-add-tier`
   directly, the intent as `key=value` lines on stdin through a quoted heredoc;
   into a memory store with no unapproved work, the mount commits itself under a
-  canned message (D32, D71, in [tiered-memory.md](tiered-memory.md)); and
+  canned message (D32, D71, in [tier-mount.md](tier-mount.md)); and
   `/gitlore:index-audit`, the store-wide curation pass, a command because a
   human decides to run it (D47, in
   [memory-authoring-guidance.md](memory-authoring-guidance.md)).
