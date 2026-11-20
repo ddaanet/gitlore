@@ -12,6 +12,11 @@ produce these reports are in
   **D35** the welded-line refusal · **D57** the mount reports its composed size
   against the loader cutoff
 
+*Rejected:* recompose owning index-line presence · deleting a memory file when
+its pointer line is removed · the mount's size as a percentage of the advisory
+budget · sharing the edit-time advisory's marker kind with the mount, or giving
+the mount one of its own.
+
 ---
 
 **D34 — The index is authoritative over a pointer line's presence, and nothing

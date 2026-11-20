@@ -8,6 +8,8 @@ recipe they imply.
 - Pointer removal — **D66** removing a tier pointer is one of three edits,
   decided by the harness and named per line in the dangling and orphan reports
 
+*Rejected:* leaving the pointer-removal rule to recall from D36.
+
 ---
 
 **D66 — Removing a tier pointer is one of three edits, and the reports name

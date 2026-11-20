@@ -15,6 +15,12 @@ hook pair that syncs the index with frontmatter, the routing-key advisories
   summary answers an existence question per new fact, and the agent writes its
   verdict in the reply, three lines per fact
 
+*Rejected:* a `PreToolUse` deny on writes under `memory/` · an index-size
+trigger for the audit · carrying the index lines' routing surface into the
+descriptions · listing the sibling repositories' plugins at each gate instead of
+holding a list · the route alone, with no inventory · an index line for the
+inventory fact · a general memory reviewer.
+
 ---
 
 **D47 — Authoring guidance is a skill and curation is a command, shipped by the

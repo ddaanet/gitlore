@@ -12,8 +12,9 @@ there and every argument there a conclusion here.
 Two clusters are delegated, because each is read only while changing its own
 subsystem. The index keeps one entry naming the decisions and their nodes; for
 the install-time and platform surfaces each node opens with the conclusion lines
-and the rejected alternatives by name, in this file's form, and for tiered
-memory the nodes conclude in their openings while the rejected names stay here.
+and the rejected alternatives by name, in this file's form; for tiered memory
+each node concludes in its opening and names its rejected alternatives there,
+except the entry node, whose names stay here under D17.
 
 ---
 
@@ -244,10 +245,11 @@ carrying more than a position.
 writes · a `PreToolUse` deny on the first durable write of an episode.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
-the opening summary of each node: retrieval and routing (D26–D28, D32, D33, D71)
-in [tiered-memory.md](references/tiered-memory.md), composition (D29–D31,
-D36–D37) in [index-composition.md](references/index-composition.md), what
-composition reports (D34, D35, D57) in
+the opening summary of each node, which names its rejected alternatives, except
+the entry node, whose names are on D17's line: retrieval and routing (D26–D28,
+D32, D33, D71) in [tiered-memory.md](references/tiered-memory.md), composition
+(D29–D31, D36–D37) in [index-composition.md](references/index-composition.md),
+what composition reports (D34, D35, D57) in
 [composition-reports.md](references/composition-reports.md), the authoring-time
 sync (D38–D40) in [index-authoring-sync.md](references/index-authoring-sync.md),
 the authoring guidance with its invocation and its owner inventory (D47, D48,
@@ -265,39 +267,10 @@ removes a tier pointer (D66) in
   index; a tier's gitlink is what root last composed against
 
 *Rejected:* a flat merge-everything store · a content classifier routing each
-new fact (tiered-memory.md) · propagating the root index down into the carriers
-· a `SessionStart` warning when a tier is mounted without a paired guard plugin
-(index-composition.md) · recompose owning index-line presence · deleting a
-memory file when its pointer line is removed · the mount's size as a percentage
-of the advisory budget · sharing the edit-time advisory's marker kind with the
-mount, or giving the mount one of its own (composition-reports.md) · frontmatter
-`description` as the source of truth for the index one-liner · scoring an index
-hook against its body, tf-idf style (index-authoring-sync.md) · a `PreToolUse`
-deny on writes under `memory/` · an index-size trigger for the audit · carrying
-the index lines' routing surface into the descriptions
-(memory-authoring-guidance.md) · visiting root first with a per-tier bookkeeping
-commit · keeping the per-tier root write, staged pair and walk-back · a marker
-recording a killed take · an overwrite compose-up · a base read from `HEAD` ·
-the pass composing a tier ahead of its pin up and staging the gitlinks it merged
-· a dirty gate per caller of the yield · recording in the merge state which tier
-commits the continuation has offered root as a chunk · composing in the prepare
-· an adoption step in `/gitlore:merge` or `gitlore-compose --up`
-(take-and-compose.md) · an append-only constraint on shared-tier indexes · a
-`merge` driver plus `.gitattributes` · `**/MEMORY.md merge=union` plus a
-dedup-by-path pass (tier-conflicts.md) · a message fix alone for an unadoptable
-arrival · a push that tolerates the defect · a `--no-ff` merge of the arrival
-onto the pin · an agent-driven repair through the memory-merger · a mechanical
-repair of a merge synthesis · repairing only when every problem names the
-carrier · a continuation that commits a defective merged index uncomposed · a
-scratch directory in the tier's gitdir · a sweep of stale `gitlore-repair.*`
-directories on the next repair (tier-arrival-repair.md) · leaving the
-pointer-removal rule to recall from D36 (index-drift-fixes.md) · listing the
-sibling repositories' plugins at each gate instead of holding a list · the route
-alone, with no inventory · an index line for the inventory fact · a general
-memory reviewer (memory-authoring-guidance.md) · keeping the add-tier intent
-file and hook with a canned commit added · the agent running `gitlore-commit`
-with a canned mount summary · a rubric-graded mount summary · the add-tier
-intent as `--options` or JSON arguments (tiered-memory.md).
+new fact · keeping the add-tier intent file and hook with a canned commit added
+· the agent running `gitlore-commit` with a canned mount summary · a
+rubric-graded mount summary · the add-tier intent as `--options` or JSON
+arguments.
 
 **Design history** — how the design's changelog is kept, and where a retired
 decision goes. [design-history.md](references/design-history.md)
@@ -329,6 +302,7 @@ check.
 ## Rejected Alternatives
 
 Each is named on the *Rejected* line of its decision group above, or of its
-delegated node's opening for the install-time and platform surfaces, and argued
-in the node. A decision that is later inverted or retired is deleted from the
-index and its node, with its why in the deleting commit (D72).
+delegated node's opening for the install-time and platform surfaces and for
+tiered memory, and argued in the node. A decision that is later inverted or
+retired is deleted from the index and its node, with its why in the deleting
+commit (D72).

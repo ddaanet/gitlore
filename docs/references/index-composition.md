@@ -11,6 +11,9 @@ is in [composition-reports.md](composition-reports.md).
   compose triggers and validation · **D36** composition is two projections ·
   **D37** index order is a merge input
 
+*Rejected:* propagating the root index down into the carriers · a `SessionStart`
+warning when a tier is mounted without a paired guard plugin.
+
 ---
 
 **D29 — Index composition is placement, never text-derivation and never

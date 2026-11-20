@@ -15,6 +15,9 @@ tiered-memory subsystem (FR15), whose entry point is
   confined report is a write-once file keyed by session and agent, drained by a
   hook of its own
 
+*Rejected:* frontmatter `description` as the source of truth for the index
+one-liner · scoring an index hook against its body, tf-idf style.
+
 ---
 
 **D38 — Authoring-time sync is one-way (index → frontmatter), because the index

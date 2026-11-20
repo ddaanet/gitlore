@@ -13,6 +13,14 @@ the tiered-memory subsystem (FR15), whose entry point is
   and never rewords, and a merge whose merged index fails the check does not
   land
 
+*Rejected:* a message fix alone for an unadoptable arrival · a push that
+tolerates the defect · a `--no-ff` merge of the arrival onto the pin · an
+agent-driven repair through the memory-merger · a mechanical repair of a merge
+synthesis · repairing only when every problem names the carrier · a continuation
+that commits a defective merged index uncomposed · a scratch directory in the
+tier's gitdir · a sweep of stale `gitlore-repair.*` directories on the next
+repair.
+
 ---
 
 **D52 — A take repairs an arrival the root index cannot adopt; a merged index

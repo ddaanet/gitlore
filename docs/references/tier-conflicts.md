@@ -10,6 +10,9 @@ in [merge-and-resolve.md](merge-and-resolve.md).
 - Tier merges — **D44** shared-tier conflicts resolve semantically; memory
   merges as prose, indexes entry-wise
 
+*Rejected:* an append-only constraint on shared-tier indexes · a `merge` driver
+plus `.gitattributes` · `**/MEMORY.md merge=union` plus a dedup-by-path pass.
+
 ---
 
 **D44 — Shared-tier conflicts resolve semantically; memory merges as prose,

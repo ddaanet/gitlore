@@ -17,6 +17,14 @@ yields to is in [merge-and-resolve.md](merge-and-resolve.md).
   when the commit leaves it unrecorded · in the memory merge's continuation a
   line both sides changed takes the tier's
 
+*Rejected:* visiting root first with a per-tier bookkeeping commit · keeping the
+per-tier root write, staged pair and walk-back · a marker recording a killed
+take · an overwrite compose-up · a base read from `HEAD` · the pass composing a
+tier ahead of its pin up and staging the gitlinks it merged · a dirty gate per
+caller of the yield · recording in the merge state which tier commits the
+continuation has offered root as a chunk · composing in the prepare · an
+adoption step in `/gitlore:merge` or `gitlore-compose --up`.
+
 ---
 
 ## Mechanism
