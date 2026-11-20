@@ -112,8 +112,11 @@ standing.
 
 `format-docs`, `check-refs`, `check-size`, `check-memory-hygiene.py`,
 `check-docs-links.py` and `check-version` run uncached and write no gate file,
-so four fresh gates are not the same thing as a green `precommit`.
-`PLUGIN_DEV_GATE_FORCE=1` runs a gate whatever its sentinel says.
+so four fresh gates are not the same thing as a green `precommit`. `precommit`
+also runs the top-level allow-list test of `justfile_gate_inputs.bats` uncached:
+a new top-level file matches no input pathspec, so no hash moves and the cached
+`test-unit` pass would never re-run it. `PLUGIN_DEV_GATE_FORCE=1` runs a gate
+whatever its sentinel says.
 
 `tools/lint-shell.sh` discovers from the set the hash enumerates — tracked files
 plus untracked, non-ignored ones — so a brand-new script that moves the `lint`

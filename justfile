@@ -77,6 +77,12 @@ precommit: format-docs check-distribution check-refs check-size check-frontmatte
     # commit moves no hash, and a cached pass would skip the graph check on
     # precisely the commit that rewires the graph.
     tools/check-docs-links.py
+    # Same placement, for the one assertion whose input no gate hash holds: the
+    # allow-list test compares `git ls-files` top-level names to the declared
+    # inputs, but a new top-level file matches no pathspec, so it moves no hash
+    # and the cached `test-unit` pass would skip the commit that adds it. The
+    # filter is a single test, ~1s; a renamed test fails as "no tests ran".
+    plugin-dev/run-bats.sh tests/justfile_gate_inputs.bats --filter 'every top-level entry'
     just check-version lint test
 
 # The shipped surface: that Claude Code can discover and dispatch what the

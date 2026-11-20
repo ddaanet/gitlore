@@ -102,11 +102,15 @@ teardown_file() {
   # justfile_gate_inputs.bats fails the moment it stops existing.
   # `reads_all_suites` is an exception list no glob can produce; the
   # globs-siblings test below fails when a suite belongs on it and is missing,
-  # and checks that every name on it is a suite that exists.
+  # and checks that every name on it is a suite that exists. The third is
+  # `precommit`'s uncached run of the one allow-list test in
+  # justfile_gate_inputs.bats, named because no gate hash can see its input;
+  # `run-bats.sh` fails the recipe if the file or the test is renamed.
   literals="$(grep -n '[A-Za-z_]\.bats' "$PLUGIN_ROOT/justfile" || true)"
   stray="$(printf '%s\n' "$literals" \
     | grep -v 'tests/plugin_distribution\(_commands\)\?\.bats' \
-    | grep -v '^[0-9]*:reads_all_suites :=' || true)"
+    | grep -v '^[0-9]*:reads_all_suites :=' \
+    | grep -v 'plugin-dev/run-bats.sh tests/justfile_gate_inputs\.bats --filter' || true)"
   [ -z "$stray" ]
 }
 
