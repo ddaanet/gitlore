@@ -1,5 +1,9 @@
 # Report: should memory-writing carry pre-proposal questions?
 
+Written on 2026-11-19, before its recommendation was applied: every quote, line
+number and byte count it gives for `skills/memory-writing/SKILL.md` is of the
+file as it stood before commit d9086a5f.
+
 Question from my human partner: they often have to ask "should it be a memory?
 what is the learning? what is the forward value?" themselves. Should
 `skills/memory-writing/SKILL.md` carry those as questions the agent answers
@@ -156,7 +160,7 @@ skill):
 | E. Cannot follow | 5 | §2; the summary's format is in `skills/commit/SKILL.md` since 2026-10-27 | §2 yes |
 
 Of the 26 owner challenges, 17 came before the inventory (39 days) and 9 after
-(24 days): about 0.44 and 0.38 per day, so the inventory did not lower the rate.
+(25 days): about 0.44 and 0.36 per day, so the inventory did not lower the rate.
 A challenge after 2026-10-26 drew 25 of the 52 replies, after the 2026-11-01 hub
 restructuring 21 (30% of the 70 reviews in 2026-11-01 to 11-19).
 
@@ -250,3 +254,12 @@ have saved.
 - 2026-07 and 2026-08 hold 5 reviews; nothing about those months generalizes.
 - The "Owner, Learning, Trigger" wording is mine; my human partner decides the
   final words.
+
+## Figures left unreconciled
+
+Found at the 2026-11-20 review of this report, and not settled against the logs:
+
+- The Summary S1 row's "22 further straggle through later sessions" is not part
+  of the 231 reviews: 144 (S1) + 79 (S2) + 8 (found only by reading) = 231.
+- "forward value" or "forward relevance" is counted in 2 replies in the
+  classification section and "forward value" 3 times in the recommendation.
