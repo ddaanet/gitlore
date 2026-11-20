@@ -270,3 +270,21 @@ store_with_unreachable_tier() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "a tier listed twice in the manifest composes as if listed once" {
+  make_parent_with_memory
+  make_tier_in_memory ddaanet
+  seed_tier_bullet ddaanet a.md "first"
+  set_tier_manifest ddaanet ddaanet
+  run gitlore_compose memory
+  [ "$status" -eq 0 ]
+  assert_bullets memory/MEMORY.md '- [a](ddaanet/a.md) — first'
+}
+
+@test "gitlore_active_tiers lists a duplicate once, at its first position, spaces intact" {
+  make_parent_with_memory
+  printf 'b tier\na\n  b tier  \na\nc\n' > memory/.gitlore-tiers
+  run gitlore_active_tiers memory
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf 'b tier\na\nc')" ]
+}

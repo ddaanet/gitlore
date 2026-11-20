@@ -34,16 +34,22 @@ gitlore_tier_paths() {
 # Print the tier paths listed in the activation manifest <mempath>/.gitlore-tiers,
 # in file order, one per line, whitespace-trimmed, skipping blank lines. The
 # manifest is the deliberate activation + precedence surface (listed = active,
-# order = precedence); a mounted but unlisted tier is dormant. No output (exit 0)
-# when the manifest is absent. (D17)
+# order = precedence); a mounted but unlisted tier is dormant. A tier listed
+# more than once counts once, at its first (highest-precedence) position. No
+# output (exit 0) when the manifest is absent. (D17)
 # Args: $1 = memory worktree path.
 gitlore_active_tiers() {
-  local manifest="$1/.gitlore-tiers" line
+  local manifest="$1/.gitlore-tiers" line seen=$'\n'
   [ -f "$manifest" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line#"${line%%[![:space:]]*}"}"     # trim leading whitespace
     line="${line%"${line##*[![:space:]]}"}"     # trim trailing whitespace
-    [ -n "$line" ] && printf '%s\n' "$line"
+    [ -n "$line" ] || continue
+    # Newline-delimited seen list: a path holds no newline (one per line), and
+    # bash 3.2 has no associative arrays.
+    case "$seen" in *$'\n'"$line"$'\n'*) continue ;; esac
+    seen="$seen$line"$'\n'
+    printf '%s\n' "$line"
   done < "$manifest"
   return 0
 }
