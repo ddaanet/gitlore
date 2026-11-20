@@ -66,7 +66,7 @@ reads_all_suites := "tests/bsd_portability.bats"
 # own sentinel, so a red integration run does not un-cache a green lint;
 # `check-version` stays uncached beside the two doc checks below — cheap, and
 # it reads the version files fresh every time.
-precommit: format-docs check-distribution check-refs check-size
+precommit: format-docs check-distribution check-refs check-size check-frontmatter check-modes
     #!{{ bash_prolog }}
     # Uncached, ahead of the gates: the checker's largest input is
     # `memory/`, a gitlink here, so `git ls-files` yields one path and nothing
