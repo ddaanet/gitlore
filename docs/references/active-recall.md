@@ -1,16 +1,19 @@
-# Active recall — decision D18
+# Active recall — decisions D18, D87
 
 Why active recall is a skill the agent runs itself and not a hook that injects
 the bodies: a fact whose trigger appears mid-task has no path into context under
 the native classifier, and the two channels that could deliver it for the agent,
 a hook's `additionalContext` and a denied write, each fail on a measured count.
-Read it when changing `skills/recall/SKILL.md` or weighing a hook that would
-serve memory bodies. The platform behaviours that make the agent's `Read` the
-only route are measured here; the retrieval mechanism they sit against is in
+Read it when changing `skills/recall/SKILL.md`, weighing a hook that would serve
+memory bodies, or changing what a subagent is told about the store (D87). The
+platform behaviours that make the agent's `Read` the only route are measured
+here; the retrieval mechanism they sit against is in
 [cc-memory-retrieval.md](cc-memory-retrieval.md).
 
 - Recall — **D18** active recall is a skill the agent runs itself, with no hook
   and no state
+- Subagents — **D87** a `SubagentStart` hook tells every subagent except a fork
+  where the store is and that its index is not loaded there
 
 ---
 
@@ -79,6 +82,34 @@ and path-scoped `.claude/rules/`, whose `paths:` frontmatter fires on reading a
 matching file — native harness support for the same mid-task-trigger problem,
 along the file-path dimension.
 
+**D87 — A `SubagentStart` hook tells every subagent where the store is**
+
+A subagent's context holds the installed skills' descriptions and the `Skill`
+tool, and no `MEMORY.md`, no harness memory section and no SessionStart output.
+The recall skill's "decide from the index you already hold" therefore had
+nothing to decide from, and its store path, taken from the SessionStart line,
+was absent too.
+
+`scripts/cc-hooks/subagent-start.sh` answers every `SubagentStart` with one
+`additionalContext` line:
+`gitlore: the memory store is at <store>; its index, <store>/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path.`
+The skill reads the index once, then decides as in D18; the same line is the
+absolute path D85 asks for. The root is `CLAUDE_PROJECT_DIR`, not the payload's
+`cwd`, because a worktree subagent's `cwd` is its worktree. The hook emits
+nothing for `agent_type` `fork`, which inherits the parent's context, and
+nothing where gitlore is not enabled. A `SendMessage` resume fires the event
+again with the same `agent_id`, but the resumed agent's context holds only the
+first injection, so the line is not repeated.
+
+Probed on CC 2.1.329 in a scratch project with a project-settings hook, under
+`claude -p`: a `SubagentStart` hook with no matcher fires for `general-purpose`,
+`Explore` and a fork; its `additionalContext` reaches the subagent before its
+first prompt; stdin carries `agent_id`, `agent_type`, `cwd`, `session_id`,
+`transcript_path` and `prompt_id`; `CLAUDE_PROJECT_DIR` is set. Not probed: a
+hook registered by a plugin rather than project settings, and whether a fork
+sees the parent's `MEMORY.md` (the control failed; the Claude Code docs say a
+fork inherits auto memory).
+
 ## Rejected alternatives
 
 **Hook-side injection of the bodies**, from a request file the agent writes:
@@ -99,3 +130,17 @@ denials as routine, corroding the channel that should mean stop. Arming it at
 `UserPromptSubmit` is worse still: it duplicates the native classifier that
 already fires there. The obligation lives in the calling skill's flow instead
 (D18).
+
+**The store line carried by each dispatch prompt.** The dispatcher pastes the
+line into every subagent prompt and a subagent with none ends its turn asking
+for it. It depends on every dispatching skill and every human-written prompt
+remembering to, and a prompt that forgets costs a turn and a round trip; the
+hook supplies the line to every subagent whoever dispatched it, with nothing to
+remember (D87).
+
+**The whole index injected into every subagent.** The index is the largest
+always-loaded text in a session, and most subagents never recall: injecting it
+charges every dispatch for a lookup few make, and the injected copy sits in the
+context of every agent a fan-out starts. One line naming the store and the file
+costs the few tokens of the line, and an agent that needs a recall reads the
+index once (D87).

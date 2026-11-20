@@ -16,7 +16,8 @@ launcher shim and its two placements are in
   prints the installer for the user to run
 - **D85** — a skill or command that runs a command on the memory store, or opens
   a file in it, takes the store's path from the session-start line, which names
-  it absolute every session; prose naming the default location keeps `memory/`
+  it absolute every session, or from the subagent-start line in a subagent
+  (D87); prose naming the default location keeps `memory/`
 
 *Rejected:* a strictly non-empty initial commit · a separate
 `gitlore.memoryPath` config key · running the sentinel as a shell command ·
@@ -250,21 +251,22 @@ line**
 
 The install prompts for the store's path (step 2 above), so a store sits where
 the user put it. The SessionStart additionalContext carries one line,
-`gitlore: the memory store is at <absolute path>; skills and commands that open it or run a command on it use this path; a prompt dispatching a subagent that does so carries this line.`,
-every session. A skill or command step that runs a command on the store, or
-opens a file in it, takes the path from that line and pastes it into each call
-that uses it. A shell binding does not survive to the next Bash call, so a name
-bound in one fenced block is empty in the next and `git -C ""` runs silently in
-the wrong repository. A hardcoded `memory/` in such a step goes wrong the same
-silent way in a repo that chose another path: the command succeeds against a
-directory that is not the store, or fails on a missing one with nothing naming
-the real one. Deriving the path from `.gitmodules` in each call costs a Bash
-call per step for a value fixed for the whole session, and the harness memory
-instructions name the directory only in a session's own context. A dispatcher
-pastes the line into a subagent's prompt, since a subagent's context has no
-harness memory section and no SessionStart output. Prose that names the default
-location, as a noun rather than as a path to act on, keeps `memory/`: it is the
-common case and naming the path would cost the reader a lookup for nothing.
+`gitlore: the memory store is at <absolute path>; skills and commands that open it or run a command on it use this path.`,
+every session. A subagent gets the same path in its own line from the
+`SubagentStart` hook (D87). A skill or command step that runs a command on the
+store, or opens a file in it, takes the path from that line and pastes it into
+each call that uses it. A shell binding does not survive to the next Bash call,
+so a name bound in one fenced block is empty in the next and `git -C ""` runs
+silently in the wrong repository. A hardcoded `memory/` in such a step goes
+wrong the same silent way in a repo that chose another path: the command
+succeeds against a directory that is not the store, or fails on a missing one
+with nothing naming the real one. Deriving the path from `.gitmodules` in each
+call costs a Bash call per step for a value fixed for the whole session, and the
+harness memory instructions name the directory only in a session's own context.
+A subagent's context has no harness memory section and no SessionStart output,
+hence its own line. Prose that names the default location, as a noun rather than
+as a path to act on, keeps `memory/`: it is the common case and naming the path
+would cost the reader a lookup for nothing.
 
 ## Rejected alternatives
 

@@ -235,13 +235,19 @@ from `live` from a divergence from the remote · a diagnostics paragraph naming
 `/gitlore:merge` for a tier whose `live` is ahead of `HEAD` · a status word
 carrying more than a position.
 
-**Active recall** — why recall is a skill the agent runs itself, not a hook.
-[active-recall.md](references/active-recall.md)
+**Active recall** — why recall is a skill the agent runs itself, and what a
+subagent is told so it can. [active-recall.md](references/active-recall.md)
 
-- **D18** — active recall is a skill the agent runs itself: no hook, no state
+- **D18** — active recall is a skill the agent runs itself: no hook serves the
+  bodies, no state
+- **D87** — a `SubagentStart` hook gives every subagent except a fork one line
+  naming the store and saying its index is not loaded there, to be read once
+  before a recall
 
 *Rejected:* hook-side injection of the bodies from a request file the agent
-writes · a `PreToolUse` deny on the first durable write of an episode.
+writes · a `PreToolUse` deny on the first durable write of an episode · the
+store line carried by each dispatch prompt · the whole index injected into every
+subagent.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
 the opening summary of each node, which names its rejected alternatives:

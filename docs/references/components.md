@@ -55,10 +55,12 @@ the git and decides (D7).
   compaction or resume — the reports hooks write from inside a subagent, whose
   own output reaches nobody else (D51), and
   `PostToolUse(EnterWorktree|ExitWorktree)` guards against in-process worktree
-  drift (D15); `SessionStart(startup|clear|compact)` re-arms the
-  once-per-episode notices. Each `PostToolBatch` hook calls one shared guard
-  that turns its death into a report on both channels with exit 0, since exit 2
-  there ends the turn and exit 1 tells the agent nothing (D60, in
+  drift (D15); `SubagentStart` tells each subagent but a fork where the store is
+  and that its index is not loaded there (D87, in
+  [active-recall.md](active-recall.md)); `SessionStart(startup|clear|compact)`
+  re-arms the once-per-episode notices. Each `PostToolBatch` hook calls one
+  shared guard that turns its death into a report on both channels with exit 0,
+  since exit 2 there ends the turn and exit 1 tells the agent nothing (D60, in
   [cc-platform.md](cc-platform.md)). [session.md](session.md),
   [hook-wrappers.md](hook-wrappers.md),
   [plugin-upgrade-notice.md](plugin-upgrade-notice.md); the index pair in
