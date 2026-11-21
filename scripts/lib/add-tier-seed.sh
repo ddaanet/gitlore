@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # gitlore_add_tier_seed_remote: the create branch of scripts/add-tier.sh — seed
 # the tier repo and push it to its remote. Part of scripts/add-tier.sh, which
-# sources this and defines die and check_url; source that, not this file. It
+# sources this and defines die and check_url and sources util.sh (for
+# gitlore_url_for_display); source that, not this file. It
 # reads the script's globals name and description, reads and sets url, and sets
 # seed and created_visibility plus the scratch globals owner, full_name,
 # desc_quoted, push_err and shown_url.
