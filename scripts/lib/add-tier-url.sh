@@ -16,15 +16,17 @@
 # allowed_domains for this one call (D71). A helper transport would run a command
 # that reaches past that allowlist, so it is refused whatever the sandbox permits.
 check_url() {
-  local url="$1" head rest
+  local url="$1" head rest shown
+  # A refused url is still shown with its credential cut.
+  shown=$(gitlore_url_for_display "$url")
   case "$url" in
     "")   die "empty url." ;;
-    -*)   die "url '$url' starts with '-'; git would read it as an option." ;;
+    -*)   die "url '$shown' starts with '-'; git would read it as an option." ;;
     /*|./*|../*) return 0 ;;                     # local path
   esac
   case "$url" in
     *:*) head="${url%%:*}"; rest="${url#*:}" ;;
-    *)   die "url '$url' is neither a path nor a remote; use https://, ssh://, git@host:path, or an absolute path." ;;
+    *)   die "url '$shown' is neither a path nor a remote; use https://, ssh://, git@host:path, or an absolute path." ;;
   esac
   case "$rest" in
     //*)
@@ -36,11 +38,11 @@ check_url() {
     :*)
       # `helper::address` — git's remote-helper form, of which `ext::` runs a
       # shell command. Never needed to reach a tier remote.
-      die "url '$url' selects the git transport helper '$head'; that form is not allowed." ;;
+      die "url '$shown' selects the git transport helper '$head'; that form is not allowed." ;;
     *)
       # scp-like [user@]host:path — a host has no slash and no whitespace.
       case "$head" in
-        ""|*[/[:space:]]*) die "url '$url' is not a usable remote." ;;
+        ""|*[/[:space:]]*) die "url '$shown' is not a usable remote." ;;
         *) return 0 ;;
       esac ;;
   esac

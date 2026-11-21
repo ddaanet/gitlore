@@ -190,8 +190,13 @@ fi
 # mode it may have been derived from gh since the check in
 # scripts/lib/add-tier-seed.sh.
 check_url "$url"
+# Every message shows the url with its credential cut, and git's words quote it
+# as given: what this script prints reaches the agent, which drafts the commit
+# of a mount it leaves staged. Only git's own calls take $url.
+shown_url=$(gitlore_url_for_display "$url")
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
-  die "submodule add failed for $url. git said: $add_err"
+  add_err=${add_err//"$url"/"$shown_url"}
+  die "submodule add failed for $shown_url. git said: $add_err"
 fi
 
 tierpath="$mempath/$name"
@@ -220,8 +225,9 @@ if ! fetch_err=$(LC_ALL=C git -C "$tierpath" fetch origin "live:live" 2>&1); the
   case "$fetch_err" in
     *"couldn't find remote ref"*|*"does not appear to be"*)
       warnings="$warnings
-  - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $url (main and live together, main default) before this tier can carry facts." ;;
+  - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $shown_url (main and live together, main default) before this tier can carry facts." ;;
     *)
+      fetch_err=${fetch_err//"$url"/"$shown_url"}
       warnings="$warnings
   - could not fetch 'live' from the tier remote. git said: $fetch_err" ;;
   esac
@@ -257,7 +263,7 @@ if [ -z "$desc" ]; then
   - the tier's MEMORY.md carries no frontmatter 'description:', so it advertises no routing guidance. Add one in $tierpath/MEMORY.md."
 fi
 
-printf 'gitlore: tier "%s" mounted at %s (%s).\n' "$name" "$tierpath" "$url"
+printf 'gitlore: tier "%s" mounted at %s (%s).\n' "$name" "$tierpath" "$shown_url"
 if [ -n "$desc" ]; then
   printf 'gitlore: it describes itself as: %s\n' "$desc"
 fi
@@ -310,8 +316,6 @@ if [ -n "$size_line" ]; then printf '%s\n' "$size_line"; fi
 # message, the tier's routing description, then the memory gitlink staged in the
 # parent. A store with pending work keeps the mount staged for its own commit.
 if [ -z "$pending" ]; then
-  # The url is shown with its credential cut: a commit message is history too.
-  shown_url=$(gitlore_url_for_display "$url")
   if [ "$mode" = "create" ]; then
     head_line="create $name tier at $shown_url"
   else

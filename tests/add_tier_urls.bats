@@ -64,16 +64,19 @@ route_to_bare() {
   [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "https://github.com/acme/ddaanet-memory.git" ]
 }
 
-@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules or any commit" {
+@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules, a commit or the output" {
   make_parent_with_memory
   memory_before=$(git -C memory rev-parse HEAD)
-  parent_before=$(git rev-parse HEAD)
   bare=$(make_tier_remote ddaanet)
   route_to_bare "https://alice:s3cret@github.com/acme/ddaanet-memory.git" "$bare"
   write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@github.com/acme/ddaanet-memory.git"
 
   run --separate-stderr bash "$ADD_TIER" < "$INTENT"
   [ "$status" -eq 0 ]
+  # What the script prints reaches the agent, which drafts the commit of a
+  # mount left staged: the url is shown cut there too.
+  [[ "$output" == *"mounted at memory/ddaanet (https://github.com/acme/ddaanet-memory.git)"* ]] || false
+  [[ "$output$stderr" != *s3cret* ]] || false
 
   [ "$(git config --file memory/.gitmodules --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
   [ "$(git -C memory show :.gitmodules | git config --file - --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
@@ -84,8 +87,19 @@ route_to_bare() {
   memory_log=$(git -C memory log -p --format=%B "$memory_before..HEAD")
   [[ "$memory_log" == *"mount ddaanet tier from "* ]] || false
   run ! grep -F s3cret <<< "$memory_log"
-  parent_log=$(git log -p --format=%B "$parent_before..HEAD")
-  run ! grep -F s3cret <<< "$parent_log"
+}
+
+@test "add-tier: a failed mount relays git's words with the url's token cut" {
+  make_parent_with_memory
+  # Nothing listens on port 9: the clone fails, and git's message quotes the
+  # url as given.
+  write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@127.0.0.1:9/acme/ddaanet-memory.git"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"submodule add failed for https://127.0.0.1:9/acme/ddaanet-memory.git"* ]] || false
+  [[ "$output" == *"clone of 'https://127.0.0.1:9/acme/ddaanet-memory.git'"* ]] || false
+  [[ "$output" != *s3cret* ]] || false
 }
 
 @test "add-tier: mounting by a non-GitHub ssh url leaves it as given" {

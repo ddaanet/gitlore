@@ -4,7 +4,7 @@
 # sources this and defines die and check_url; source that, not this file. It
 # reads the script's globals name and description, reads and sets url, and sets
 # seed and created_visibility plus the scratch globals owner, full_name,
-# desc_quoted and push_err.
+# desc_quoted, push_err and shown_url.
 
 # shellcheck disable=SC2154,SC2034  # globals owned by add-tier.sh, the caller
 gitlore_add_tier_seed_remote() {
@@ -46,12 +46,17 @@ gitlore_add_tier_seed_remote() {
   git -C "$seed" commit -q -m "Seed $name tier index"
   git -C "$seed" branch live
   git -C "$seed" remote add origin "$url"
+  # Messages show the url as scripts/add-tier.sh's do: credential cut, in git's
+  # words too.
+  shown_url=$(gitlore_url_for_display "$url")
   # main first so the remote's default branch settles on it, live second.
   if ! push_err=$(git -C "$seed" push -q -u origin main 2>&1); then
-    die "could not push the seeded tier to $url. git said: $push_err"
+    push_err=${push_err//"$url"/"$shown_url"}
+    die "could not push the seeded tier to $shown_url. git said: $push_err"
   fi
   if ! push_err=$(git -C "$seed" push -q origin live 2>&1); then
-    die "pushed main but not live to $url. git said: $push_err"
+    push_err=${push_err//"$url"/"$shown_url"}
+    die "pushed main but not live to $shown_url. git said: $push_err"
   fi
   rm -rf "$seed"
   seed=""
