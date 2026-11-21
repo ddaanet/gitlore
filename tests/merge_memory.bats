@@ -319,6 +319,7 @@ strand_live_behind_head() {
   run --separate-stderr bash "$CMD"
   [ "$status" -eq 1 ]
   [[ "$output$stderr" == *"no remote configured"* ]]
+  [[ "$output$stderr" != *"against a remote"* && "$output$stderr" != *"unmount"* ]] || { printf 'a remedy is named:\n%s\n' "$stderr" >&2; return 1; }
 }
 
 @test "memory with no remote is nothing to take, and the tiers still reconcile" {

@@ -59,9 +59,7 @@ gitlore_push_stores() {
     # hold commits memory records: made from HEAD, so they go out.
     gitlore_ensure_live "$tierpath" || return 1
     if [ -z "$(git -C "$tierpath" config --get remote.origin.url || true)" ]; then
-      gitlore_say_for_agent_or_user \
-        "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared. Mount it against a remote or unmount it." \
-        "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared." >&2
+      printf '%s\n' "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared." >&2
       return 1
     fi
     # Never push on top of a half-finished merge, at any level.

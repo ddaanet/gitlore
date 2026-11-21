@@ -110,9 +110,8 @@ take repairs from scratch.
   memory's remote, which `/gitlore:resolve` and `revert-pin` do not read, so if
   that checkout is gone nothing in the plugin is known to revert it: say so
   rather than sending the user to `/gitlore:resolve`. When it goes on `the tier
-  has no remote and does not hold it …`, no push can supply the commit: the user
-  mounts the tier against a remote or unmounts it. Relay the line; the user
-  holds the urls.
+  has no remote and does not hold it …`, no push can supply the commit: tell the
+  user so. Relay the line; the user holds the urls.
 
 ## Correcting what arrived
 

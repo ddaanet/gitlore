@@ -180,6 +180,17 @@ add_memory_commit() {
   [[ "$output" == *"ddaanet"* ]]
 }
 
+@test "a mounted tier with no remote stops the push naming the missing remote and no remedy" {
+  wire_memory_remote
+  make_tier_in_memory ddaanet
+  set_tier_manifest ddaanet
+  git -C memory/ddaanet remote remove origin
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"tier 'ddaanet' has no remote configured"* ]]
+  [[ "$stderr" != *"against a remote"* && "$stderr" != *"unmount"* ]] || { printf 'a remedy is named:\n%s\n' "$stderr" >&2; return 1; }
+}
+
 @test "prepares a merge and yields when the memory remote has diverged" {
   wire_memory_remote
   add_memory_commit

@@ -157,9 +157,7 @@ $ff_err" >&2
       printf 'gitlore: memory has no remote of its own; nothing to take.\n'
       return 0
     fi
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label has no remote configured, so there is nothing to take. Mount it against a remote or unmount it." \
-      "gitlore: $label has no remote configured, so there is nothing to take." >&2
+    printf '%s\n' "gitlore: $label has no remote configured, so there is nothing to take." >&2
     return 2
   fi
   if [ "$fetched" -eq 0 ]; then

@@ -271,9 +271,8 @@ gitlore_tier_holds_gitlink() {
     agent="neither the tier nor its remote $tail The user has the remote's url and git's words."
   else
     # A retry refuses identically while there is no remote to supply the
-    # commit, so the tail is the remedy a take gives for the same state.
+    # commit, so the tail names no retry.
     shown="(none configured)"
-    tail="$tail Mount the tier against a remote or unmount it."
     agent="the tier has no remote and does not hold it, so nothing $tail The user has git's words."
   fi
   gitlore_say_for_agent_or_user \

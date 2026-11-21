@@ -78,7 +78,7 @@ review (FR 11).
    `<detected-provider>` named `<name>` with matching visibility, then paste the
    clone URL here." Wait for URL.
 3. **Parent has no remote** → skip memory remote creation. Memory stays
-   local-only. Informational message; user can add a remote later.
+   local-only. Informational message.
 
 **On creation failure** (auth, quota, network, name collision): fall back to
 method 2 (copy-paste). Do not abort install.

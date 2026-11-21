@@ -64,7 +64,6 @@ wire_and_push() {
 
 local_only_notice() {
   echo "gitlore: installed local-only — memory is versioned in-repo with no remote." >&2
-  echo "gitlore: add a remote later by re-running /gitlore:install and supplying a URL." >&2
 }
 
 # Idempotency: a real (non-placeholder) origin already wired → nothing to wire,
