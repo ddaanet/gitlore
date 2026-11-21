@@ -157,6 +157,11 @@ or a hook's.
   through a file; callers reach the three entry points by the plugin `bin/`
   names `gitlore-commit`, `gitlore-push` and `gitlore-merge`, and the
   `gitlore.*Command` keys retire
+- **D88** — a tier gitlink staged ahead of the one memory's `HEAD` records, as a
+  take on a root holding other work leaves it, lands in the take's canned
+  bookkeeping commit, root's index composed against `HEAD` for those tiers
+  alone, ahead of the approved commit, whose message stays the approved text; a
+  root holding nothing beyond tier-carried changes keeps one commit
 
 *Rejected:* the hook standing down on a missing approval · a `PreToolUse` hook
 constraining the agent's git operations · an intent file and a `PostToolBatch`
@@ -165,7 +170,9 @@ conversational approval · a bare `commit-memory.sh` retrying on an approval lef
 on disk · the summary transported through a well-known path in the parent
 working tree · unsetting `GIT_AUTHOR_*` and `GIT_COMMITTER_*` before every store
 commit · keeping the `gitlore.*Command` discovery keys alongside the `bin/`
-names.
+names · a canned paragraph naming the moves appended to the approved message · a
+summary paragraph the commit skill drafts for the staged moves · the staged
+moves riding the approved commit unmentioned.
 
 **Install-time and platform surfaces** — read while changing install, the memory
 remote, the hook wrappers, the upgrade notice or a Claude Code workaround, not

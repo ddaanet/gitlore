@@ -119,8 +119,9 @@ tier's HEAD, the adoption is a no-op, so a re-run after a completed bookkeeping
 commit does not project the carrier over root-index edits made since. The
 adoption fires for a tier alone: the memory root's own recovery would otherwise
 write and stage in the user's project index, outside every approval gate.
-Nothing is committed here — the staged pair rides the next approved memory
-commit.
+Nothing is committed here — the staged pair lands in a commit of its own when
+the next approved memory commit runs, or in that commit when root holds no other
+change of its own (D88).
 
 The artifacts are deleted rather than moved aside because the next preparation
 recomputes each of them from the two sides. One dead end remains: a state file

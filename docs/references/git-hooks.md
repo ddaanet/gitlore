@@ -221,10 +221,11 @@ orphan report skips it, since the take composes its lines. The commit reads the
 set before any tier commits, stages no yielded tier as its commit lands, keeps
 it out of memory's `add -A`, and prints, per tier:
 `tier '<tier>' is checked out off the commit the memory store records for it, so this commit recorded root's own changes and left the tier unrecorded. Run /gitlore:merge next, which takes the tier and records it.`
-The commit records less than the stores hold, never more, so the approved
-summary still covers it, and the gitlink stays root's true record of what it has
-seen. The predicate is read live: once the refused work is committed the take
-runs, its root merge records the tier, and the guard applies again.
+The commit records less than the stores hold, never more — a move a take staged
+lands in its own bookkeeping commit first (D88) — so the approved summary still
+covers it, and the gitlink stays root's true record of what it has seen. The
+predicate is read live: once the refused work is committed the take runs, its
+root merge records the tier, and the guard applies again.
 
 **A tier ahead of its pin is refused, naming the take.** A tier whose `HEAD`
 strictly descends the gitlink the index records holds lines the root index has
@@ -237,18 +238,19 @@ leave that shape: as each tier's commit lands, `gitlore_sync_tiers_to_live`
 stages the tier's gitlink in memory before advancing its `live`, and a staged
 gitlink is root's record of having seen the tier (D78). A retry completes when
 nothing has moved memory's index or the tier since that staging: its pin guard
-finds the tier on its index pin, and memory's `add -A` carries the staged
-gitlink into the commit. The retry takes a summary drafted for the stores as
-they stand — the landed tier is clean and has no section, which
-`/gitlore:commit` redrafts. A hand commit made on top of the landed one is ahead
-of the staged pin and is refused as above; a tier committed but not yet staged
-is the same shape, and ends at the take. A take or a push that would move memory
-onto its remote before the retry refuses it for the staged gitlink, naming the
-commit, while one with nothing to take for memory leaves the staging as it
-stands: the gate every merge preparation and root move runs
-(`gitlore_yield_merge`, `gitlore_store_dirty_for_take`) counts a staged entry as
-uncommitted work, since the record must reach a commit and git's merge refuses a
-staged entry in any case, unstaging it as it fails.
+finds the tier on its index pin, and the staged gitlink lands in a bookkeeping
+commit ahead of memory's own (D88, in
+[memory-commit-ownership.md](memory-commit-ownership.md)). The retry takes a
+summary drafted for the stores as they stand — the landed tier is clean and has
+no section, which `/gitlore:commit` redrafts. A hand commit made on top of the
+landed one is ahead of the staged pin and is refused as above; a tier committed
+but not yet staged is the same shape, and ends at the take. A take or a push
+that would move memory onto its remote before the retry refuses it for the
+staged gitlink, naming the commit, while one with nothing to take for memory
+leaves the staging as it stands: the gate every merge preparation and root move
+runs (`gitlore_yield_merge`, `gitlore_store_dirty_for_take`) counts a staged
+entry as uncommitted work, since the record must reach a commit and git's merge
+refuses a staged entry in any case, unstaging it as it fails.
 
 ## Rejected alternatives
 

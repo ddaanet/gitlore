@@ -61,7 +61,7 @@ gitlore_compose_moved_tiers() {
   fi
 
   if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all -- . ":(exclude)MEMORY.md")" ]; then
-    printf 'gitlore: the memory store has other uncommitted changes, so the moved %s pointer and the recomposed root index were staged rather than committed. They ride the next memory commit (approved summary).\n' "$names"
+    printf 'gitlore: the memory store has other uncommitted changes, so the moved %s pointer and the recomposed root index were staged rather than committed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own.\n' "$names"
     return 0
   fi
   # Nothing staged: the compose changed nothing and the staged gitlinks match what
@@ -74,7 +74,7 @@ gitlore_compose_moved_tiers() {
   # in. A store clean beyond those paths has nothing else staged to catch.
   # `-m`, not `-F -`: gitlore_git's lock retry cannot re-read stdin.
   if ! err=$(gitlore_git -C "$mempath" commit -q -m "$msg" 2>&1); then
-    printf 'gitlore: %s advanced and the moves are staged, but the bookkeeping commit failed, so they ride the next memory commit. git said:\n%s\n' "$names" "$err" >&2
+    printf 'gitlore: %s advanced and the moves are staged, but the bookkeeping commit failed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own. git said:\n%s\n' "$names" "$err" >&2
     return 0
   fi
 

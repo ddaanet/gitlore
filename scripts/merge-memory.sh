@@ -68,7 +68,7 @@ gitlore_merge_stores "$mempath"
 # degraded path — the root held unapproved work, and the moved tiers were staged
 # instead. Say so rather than leaving the user to discover it.
 if [ "$(gitlore_memory_dirty "$mempath")" = "1" ]; then
-  printf 'gitlore: the memory store has uncommitted changes. Anything this take staged rides the next memory commit (approved summary), and reaches the remote on the next /gitlore:push.\n'
+  printf 'gitlore: the memory store has uncommitted changes. Anything this take staged lands in a commit of its own when the next approved memory commit runs, or in that commit when memory holds no other change of its own, and reaches the remote on the next /gitlore:push.\n'
 fi
 
 exit 0

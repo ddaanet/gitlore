@@ -1,4 +1,4 @@
-# Who commits memory — decisions D58, D70
+# Who commits memory — decisions D58, D70, D88
 
 Why no parent git operation and no hook commits memory, and why the agent
 commits it itself: the decisions behind `commit-memory.sh`, which runs as
@@ -10,7 +10,8 @@ stays in `design.md`.
 - **D58** a memory commit is the agent's own act, never a side effect of a
   parent commit · **D70** the agent commits memory itself, the summary passed in
   the call and one section per store, the entry points reached by plugin `bin/`
-  name
+  name · **D88** a tier move a take staged lands in the take's bookkeeping
+  commit ahead of the approved one
 
 ---
 
@@ -21,7 +22,7 @@ Commit Entry Point section holds `commit-memory.sh`, the pointer the commit
 stages, discovery by `bin/` name and the shared body. The hook that remains,
 `pre-push`, is in [git-hooks.md](git-hooks.md).
 
-## Decisions — D58, D70
+## Decisions — D58, D70, D88
 
 **D58 — A memory commit is the agent's own act, never a side effect of a parent
 commit**
@@ -169,6 +170,41 @@ existence. The in-repo dogfood session gets the same names:
 unconditionally, and `just dogfood` ships `bin/` there because `dist.include`
 lists it.
 
+**D88 — A tier move a take staged lands in the take's bookkeeping commit, ahead
+of the approved commit**
+
+A take on a root holding other work stages each tier it moved and the recomposed
+root index rather than commit them, since a canned commit would sweep that work
+up (D43; step 4 in [take-and-compose.md](take-and-compose.md)). The tier is
+clean afterwards, so the summary drafted for the next commit has no section for
+it, and root's `MEMORY.md` takes no paragraph: committed with root's own
+changes, the moves would land under a summary that never names them. So before
+any tier commits, `gitlore_commit_staged_takes`
+(`scripts/lib/resolve-sync-memory.sh`) reads every tier, a yielded one excepted,
+whose staged gitlink strictly descends the one `HEAD` records and is where the
+tier sits, and lands them in the take's own commit:
+`Update MEMORY.md for <tiers> tier merge.`, its body from
+`gitlore_bookkeeping_message`. Its `MEMORY.md` is `gitlore_compose_up` for those
+tiers alone, run against `HEAD` in a scratch store: a fresh repository borrowing
+memory's objects, holding `HEAD`'s `MEMORY.md`, `.gitmodules` and
+`.gitlore-tiers`, with each tier linked to the real one. It is the take's own
+compose rerun on the base the take would have had on a clean root, and writes no
+file in the store, so D50's commit that writes no index stands. The commit is
+made through a scratch index on memory's own repository, so it moves `HEAD` and
+leaves the real index and working tree alone; root's own lines, written before
+the take or after it, land in the approved commit on top, whose message stays
+the approved text (D70 above). It runs only when root holds changes of its own
+beyond the ones that carry a tier's (`commit-memory.sh`'s `root_content`): a
+root holding nothing else commits under the `== memory ==` section drafted for
+exactly those moves, or the canned index commit naming their tiers, so the moves
+are named either way. That includes the retry's shape in
+[git-hooks.md](git-hooks.md), a gitlink the commit path staged for a landed
+tier, which with root content of its own lands apart like a take's. A compose
+that cannot settle the take apart from root's lines — a refusal, or a chunk
+whose resolution is in root's file — commits nothing there and says so, and the
+moves ride the approved commit. A root with no staged move, and a clean root,
+whose take commits itself, meet none of this.
+
 ## Rejected alternatives
 
 **The hook standing down on a missing approval.** Keeps the hook, its wiring,
@@ -223,3 +259,17 @@ session, an executable check every caller is told to make, and tests for each.
 The one caller they reach that PATH does not is a human in a terminal outside
 Claude Code, and the commit there is not the human's path: it is the agent's act
 (D58), and push and merge are skills (D20, D43).
+
+**A canned paragraph naming the moves appended to the approved message.** The
+commit would say what it recorded, but the approved text is no longer committed
+verbatim (D70), and the user still approves without seeing the moves (D88).
+
+**A summary paragraph the commit skill drafts for the staged moves.** Puts a
+check a script makes in the agent's text, changes the one summary format (D19),
+and nothing in the commit enforces it; a draft that misses the moves lands them
+unmentioned as before (D88).
+
+**The staged moves riding the approved commit unmentioned.** No code, but the
+commit records more than the summary approved, which the pin guard's yield in
+[git-hooks.md](git-hooks.md) relies on never happening, and the root commit is
+then the only record of the tier's arrival while saying nothing of it (D88).

@@ -123,9 +123,11 @@ gitlore_commit_root() {
 # Returns 0 on success. Returns 1 after emitting a directive when a stale merge
 # state is present, the compose or pin guard refuses, or a commit or a
 # fast-forward fails for a reason other than divergence.
-# Args: $1 = memory worktree path, $2 = the summary text.
+# Args: $1 = memory worktree path, $2 = the summary text, $3 = 1 when root
+# holds changes beyond the ones that only carry a tier's (commit-memory.sh's
+# root_content), which is when a take's staged moves land apart (D88).
 gitlore_sync_memory_to_live() {
-  local mempath="$1" summary="$2"
+  local mempath="$1" summary="$2" root_content="${3:-0}"
 
   # Stale merge-state precheck: never commit on top of a half-finished merge.
   gitlore_guard_stale_merge_state "$mempath" || return 1
@@ -239,6 +241,15 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
       ;;
   esac
 
+  # A take's staged records land on their own first, before any tier commit
+  # stages a gitlink of this run's, so the approved commit holds only root's
+  # own changes and the moves this run makes. A root holding nothing else
+  # keeps them: its commit is the section drafted for exactly those, or the
+  # canned commit naming the tiers.
+  if [ "$root_content" = 1 ]; then
+    gitlore_commit_staged_takes "$mempath" "$yielded" || return 1
+  fi
+
   # Tiers first: a tier commit moves its gitlink, and the root commit records
   # that move. Reversing the order would pin the tier SHA from before the commit.
   gitlore_sync_tiers_to_live "$mempath" "$summary" "$yielded" || return 1
@@ -249,6 +260,107 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
   done <<<"$yielded"
   gitlore_advance_live "$mempath" memory || return 1
   return 0
+}
+
+# Land the tier moves a take staged on a root holding other work
+# (take-and-compose.md, step 4) in the take's own canned bookkeeping commit,
+# ahead of the approved commit (D88): every tier, the yielded excepted, whose
+# staged gitlink strictly descends the one HEAD records and is where the tier
+# sits. Root's MEMORY.md is composed up for those tiers alone against HEAD, in a
+# scratch store borrowing memory's objects, and the commit is made through a
+# scratch index, so root's working tree and index stay as they are and the
+# approved commit records the rest. A compose that cannot settle the take alone
+# (a refusal, a chunk) commits nothing here, and the moves ride the approved
+# commit, as the printed line says.
+# Args: $1 = memory worktree, $2 = the yielded tiers, one per line. Returns 1
+# after git's message when the bookkeeping commit fails.
+gitlore_commit_staged_takes() {
+  local mempath="$1" yielded="$2" tier pin staged takes="" records="" names=""
+  local abs objects scratch store f rc=0 blob="" mode="" err
+  while IFS= read -r tier; do
+    [ -n "$tier" ] || continue
+    [ -e "$mempath/$tier/.git" ] || continue
+    ! grep -Fqx -- "$tier" <<<"$yielded" || continue
+    # `-q --verify` is silent on the expected misses: a tier HEAD does not
+    # record yet (mid-mount), and no stage-0 entry.
+    pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
+    staged=$(git -C "$mempath" rev-parse -q --verify ":$tier") || continue
+    [ "$staged" != "$pin" ] || continue
+    [ "$(git -C "$mempath/$tier" rev-parse -q --verify HEAD)" = "$staged" ] || continue
+    git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null || continue
+    git -C "$mempath/$tier" merge-base --is-ancestor "$pin" "$staged" || continue
+    takes="$takes$tier"$'\n'
+    # The sha first: it holds no space, so a tier path with one splits cleanly.
+    records="$records$staged $tier"$'\n'
+    names="${names:+$names, }$tier"
+  done < <(gitlore_tier_paths "$mempath")
+  [ -n "$takes" ] || return 0
+
+  abs=$(CDPATH='' cd -- "$mempath" && pwd) || return 1
+  objects=$(git -C "$mempath" rev-parse --git-path objects) || return 1
+  case "$objects" in /*) ;; *) objects="$abs/$objects" ;; esac
+  scratch=$(mktemp -d "${TMPDIR:-/tmp}/gitlore-take-record.XXXXXX") || return 1
+  scratch=$(CDPATH='' cd -- "$scratch" && pwd) || return 1
+  store="$scratch/store"
+  # The scratch store is memory at HEAD: its files the compose reads, its tiers
+  # linked to the real ones, and HEAD readable through memory's objects.
+  if ! { git init -q "$store" \
+      && printf '%s\n' "$objects" > "$store/.git/objects/info/alternates" \
+      && git -C "$store" update-ref HEAD "$(git -C "$mempath" rev-parse HEAD)"; }; then
+    rm -rf "$scratch"
+    return 1
+  fi
+  for f in MEMORY.md .gitmodules .gitlore-tiers; do
+    git -C "$mempath" rev-parse -q --verify "HEAD:$f" >/dev/null || continue
+    git -C "$mempath" cat-file blob "HEAD:$f" > "$store/$f" || { rm -rf "$scratch"; return 1; }
+  done
+  while IFS= read -r tier; do
+    [ -n "$tier" ] || continue
+    [ -e "$abs/$tier/.git" ] || continue
+    if ! { mkdir -p "$(dirname -- "$store/$tier")" && ln -s "$abs/$tier" "$store/$tier"; }; then
+      rm -rf "$scratch"
+      return 1
+    fi
+  done < <(gitlore_tier_paths "$store")
+
+  # Its report names the scratch path, so it is not relayed.
+  gitlore_compose_up "$store" "$takes" HEAD: >/dev/null || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    rm -rf "$scratch"
+    printf 'gitlore: the root index could not take the lines of %s apart from root'\''s own changes, so this commit also records the moves the take staged.\n' "$names" >&2
+    return 0
+  fi
+  if [ -f "$store/MEMORY.md" ]; then
+    blob=$(git -C "$mempath" hash-object -w --no-filters -- "$store/MEMORY.md") \
+      || { rm -rf "$scratch"; return 1; }
+    mode=$(git -C "$mempath" ls-tree HEAD -- MEMORY.md)
+    mode=${mode%% *}
+  fi
+
+  # A scratch index on memory's own repository: the commit moves HEAD and
+  # touches neither the real index nor the working tree. The message is read
+  # with that index holding HEAD, so its ranges start at HEAD's gitlinks.
+  # `-m`, not `-F -`: gitlore_git's lock retry cannot re-read stdin.
+  if ! err=$({
+    export GIT_INDEX_FILE="$scratch/index"
+    git -C "$mempath" read-tree HEAD || exit 1
+    msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || :
+    while IFS= read -r rec; do
+      [ -n "$rec" ] || continue
+      git -C "$mempath" update-index --cacheinfo "160000,${rec%% *},${rec#* }" || exit 1
+    done <<<"$records"
+    if [ -n "$blob" ]; then
+      git -C "$mempath" update-index --cacheinfo "$mode,$blob,MEMORY.md" || exit 1
+    fi
+    gitlore_git -C "$mempath" commit -q -m "$msg" || exit 1
+  } 2>&1); then
+    rm -rf "$scratch"
+    printf 'gitlore: the bookkeeping commit for the moves a take staged (%s) failed, and nothing was committed. git said:\n%s\n' "$names" "$err" >&2
+    return 1
+  fi
+  rm -rf "$scratch"
+  gitlore_advance_live "$mempath" memory || return 1
+  printf 'gitlore: memory — recorded %s, which a take staged, in its own bookkeeping commit ahead of this one.\n' "$names" >&2
 }
 
 # Stage the memory gitlink into the superproject index (D58) when this run moved

@@ -119,7 +119,8 @@ take repairs from scratch.
 Adopting a merged tier index into the root index is the run's work. Never
 rebuild the root index's block for a tier from the tier's `MEMORY.md` by hand;
 what a take leaves behind — a dirty memory store, the moved tier pointer and the
-recomposed root index — rides the next memory commit.
+recomposed root index — lands in a commit of its own when the next approved
+memory commit runs, or in that commit when memory holds no other change.
 
 Land upstream's lines first and author any correction to them as a later change
 of this repo's own. A take that also rewords what it took is indistinguishable

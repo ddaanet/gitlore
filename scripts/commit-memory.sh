@@ -14,8 +14,10 @@ set -euo pipefail
 # section is committed verbatim in its own store, tiers before root. Refused
 # (exit 2) when the summary is empty, has text before its first header, or does
 # not match the stores that have changes; no commit precedes a refusal. It
-# composes nothing: a store whose indexes a compose pass would change aborts
-# the run, naming `gitlore-compose`.
+# writes no index: a store whose indexes a compose pass would change aborts
+# the run, naming `gitlore-compose`. Tier moves a take staged on a root with
+# work of its own land first in the take's bookkeeping commit, recomposed
+# against HEAD in a scratch store (D88).
 # It never prepares or takes a merge: a `live` that cannot fast-forward is
 # reported. Callers run it as `gitlore-commit`, the plugin `bin/` name.
 
@@ -217,7 +219,7 @@ if [ "$root_content" = "1" ]; then
 fi
 
 memory_before=$(git -C "$mempath" rev-parse HEAD)
-gitlore_sync_memory_to_live "$mempath" "$summary" || exit 1
+gitlore_sync_memory_to_live "$mempath" "$summary" "$root_content" || exit 1
 memory_after=$(git -C "$mempath" rev-parse HEAD)
 if [ "$memory_before" != "$memory_after" ]; then
   gitlore_stage_memory_pointer "$mempath"
