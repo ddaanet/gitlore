@@ -99,7 +99,7 @@ Takes no arguments — there is nothing to approve, because FR11 gated this
 content when it was committed and publishing an already-approved commit adds no
 disclosure decision. Guards (exit 0): not a gitlore repo / no memory submodule /
 memory worktree absent / memory has no remote of its own once its tiers are out.
-Exit 1 carries a message on stderr naming the next action, including a prepared
+Exit 1 carries a message on stderr naming any next action, including a prepared
 merge routed to `/gitlore:resolve` when a remote has diverged.
 
 On success it reports what moved, per store — commits published and where

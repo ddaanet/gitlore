@@ -13,7 +13,7 @@ set -euo pipefail
 #
 # Guards exit 0 (FR12 coexistence, NFR8): not a gitlore repo, no memory
 # submodule, or a session-less worktree where memory was never checked out.
-# Exit 1 carries a message on stderr naming the next action — including a
+# Exit 1 carries a message on stderr naming any next action — including a
 # prepared merge routed to /gitlore:resolve when a remote has diverged.
 
 # Defensive: a caller's env may carry leaked repo-local GIT_* vars (see

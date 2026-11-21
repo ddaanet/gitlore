@@ -316,8 +316,7 @@ strand_live_behind_head() {
   make_tier_in_memory ddaanet
   set_tier_manifest ddaanet
   git -C memory/ddaanet remote remove origin
-  # The removed remedy was in the agent arm, chosen by CLAUDECODE, so each arm
-  # is run explicitly.
+  # Both CLAUDECODE channels are run: neither may name a remedy.
   for who in 1 ''; do
     CLAUDECODE=$who run --separate-stderr bash "$CMD"
     [ "$status" -eq 1 ]
