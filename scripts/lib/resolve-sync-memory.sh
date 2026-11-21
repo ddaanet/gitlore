@@ -266,9 +266,9 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
 # memory HEAD. A no-op run stages nothing. The staging is skipped during a replay
 # (rebase, cherry-pick, revert): a replayed commit must keep the pointer it
 # recorded, and the memory worktree does not move when the parent's HEAD does.
-# Args: $1 = memory worktree path.
+# Args: $1 = memory worktree path, $2 = the commit to stage (default: its HEAD).
 gitlore_stage_memory_pointer() {
-  local mempath="$1" super top rel p name op err
+  local mempath="$1" sha="${2-}" super top rel p name op err rc=0
   super=$(git -C "$mempath" rev-parse --show-superproject-working-tree)
   [ -n "$super" ] || return 0
   top=$(git -C "$mempath" rev-parse --show-toplevel)
@@ -285,7 +285,12 @@ gitlore_stage_memory_pointer() {
       return 0
     fi
   done
-  if ! err=$(git -C "$super" add -- "$rel" 2>&1); then
+  if [ -n "$sha" ]; then
+    err=$(git -C "$super" update-index --cacheinfo 160000 "$sha" "$rel" 2>&1) || rc=$?
+  else
+    err=$(git -C "$super" add -- "$rel" 2>&1) || rc=$?
+  fi
+  if [ "$rc" -ne 0 ]; then
     echo "gitlore: memory was committed, but its pointer could not be staged in the parent (git: $err). The pointer floats until you stage it." >&2
   fi
 }

@@ -206,15 +206,12 @@ beside them splits them off even when root holds nothing else, since a
 `== memory ==` section drafted for that tier's lines would otherwise cover them.
 That includes the retry's shape in [git-hooks.md](git-hooks.md), a gitlink the
 commit path staged for a landed tier, which beside other changes lands apart
-like a take's. A run that moved memory's `HEAD` stages the parent's pointer, and
-one that then failed stages it only when `HEAD` is on `live`: a bookkeeping
-commit that landed and advanced `live` ahead of a failed tier or root commit
-never leaves the gitlink silently behind, and a failed advance of `live` stages
-no pointer to a commit `live` does not hold. A compose that cannot settle the
-take apart from root's lines — a refusal, or a chunk whose resolution is in
-root's file — commits nothing there and says so, and the moves ride the approved
-commit. A root with no staged move, and a clean root, whose take commits itself,
-meet none of this.
+like a take's. A run that moved memory's `HEAD` stages the parent's pointer; one
+that failed stages it at `live`'s commit when it moved `live`, and stages
+nothing otherwise. A compose that cannot settle the take apart from root's lines
+— a refusal, or a chunk whose resolution is in root's file — commits nothing
+there and says so, and the moves ride the approved commit. A root with no staged
+move, and a clean root, whose take commits itself, meet none of this.
 
 ## Rejected alternatives
 

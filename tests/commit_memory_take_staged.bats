@@ -193,3 +193,25 @@ assert_take_landed_apart() {
   [ "$(git -C memory log -1 --format=%s HEAD)" = "Update MEMORY.md for ddaanet tier merge." ]
   [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$pointer" ]
 }
+
+@test "a failed final live advance stages the pointer at the bookkeeping commit live holds" {
+  take_staged_on_dirty_root
+  stub_commit_script "$(cat <<'STUB'
+eval "gitlore_real_advance_live() $(declare -f gitlore_advance_live | sed 1d)"
+memory_advances=0
+gitlore_advance_live() {
+  if [ "$2" = memory ]; then
+    memory_advances=$((memory_advances + 1))
+    [ "$memory_advances" -lt 2 ] || return 1
+  fi
+  gitlore_real_advance_live "$@"
+}
+STUB
+)"
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [ "$(git -C memory log -1 --format=%B HEAD)" = "$(printf 'memory: record dirty\n\n**New dirty:** an uncommitted root fact.\n')" ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
+  [ "$(git -C memory rev-parse live)" = "$(git -C memory rev-parse HEAD~1)" ]
+  [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$(git -C memory rev-parse HEAD~1)" ]
+}

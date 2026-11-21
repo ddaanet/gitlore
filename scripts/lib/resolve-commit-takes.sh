@@ -67,6 +67,8 @@ gitlore_commit_staged_takes() {
     mkdir -p "$store/$tier" || { rm -rf "$scratch"; return 1; }
     if grep -Fqx -- "$tier" <<<"$takes"; then
       pin=$(git -C "$mempath" rev-parse ":$tier") || { rm -rf "$scratch"; return 1; }
+      # That gitdir's core.worktree is the real checkout, so the compose runs
+      # only commit-reading git commands under the scratch tier.
       gitdir=$(git -C "$abs/$tier" rev-parse --absolute-git-dir) || { rm -rf "$scratch"; return 1; }
       printf 'gitdir: %s\n' "$gitdir" > "$store/$tier/.git" || { rm -rf "$scratch"; return 1; }
     else

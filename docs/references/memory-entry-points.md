@@ -57,17 +57,16 @@ everything else.
 
 **The pointer is staged by the commit.** After a run that moved memory's HEAD,
 the script stages the memory gitlink in the parent index, so the next parent
-commit records the pointer with no hook. A run that moved `HEAD` and then failed
-stages it only when `HEAD` is on `live`, so a failed advance of `live` stages no
-pointer to a commit `live` does not hold. A run that moved nothing stages
-nothing. Staging is skipped, with a notice, while the parent is in a rebase,
-cherry-pick or revert: a replay re-creates commits authored earlier while the
-memory worktree stays put, so staging would re-pin a historical commit to
-today's memory (detected through `--git-path` from `rebase-merge`,
-`rebase-apply`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`; `MERGE_HEAD` is absent, a
-merge being authored now). A `git add` that fails is reported and leaves the
-script's exit status the run's own: the memory commit landed, and the pointer
-floats until staged.
+commit records the pointer with no hook. A run that failed stages the gitlink at
+`live`'s commit when it moved `live`, and stages nothing otherwise. A run that
+moved nothing stages nothing. Staging is skipped, with a notice, while the
+parent is in a rebase, cherry-pick or revert: a replay re-creates commits
+authored earlier while the memory worktree stays put, so staging would re-pin a
+historical commit to today's memory (detected through `--git-path` from
+`rebase-merge`, `rebase-apply`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`;
+`MERGE_HEAD` is absent, a merge being authored now). A `git add` that fails is
+reported and leaves the script's exit status the run's own: the memory commit
+landed, and the pointer floats until staged.
 
 **Discovery.** `bin/gitlore-commit` is a thin `exec` of the script, resolved
 from its own location; Claude Code puts the plugin's `bin/` on the Bash tool's
