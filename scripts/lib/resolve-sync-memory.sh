@@ -123,11 +123,11 @@ gitlore_commit_root() {
 # Returns 0 on success. Returns 1 after emitting a directive when a stale merge
 # state is present, the compose or pin guard refuses, or a commit or a
 # fast-forward fails for a reason other than divergence.
-# Args: $1 = memory worktree path, $2 = the summary text, $3 = 1 when root
-# holds changes beyond the ones that only carry a tier's (commit-memory.sh's
-# root_content), which is when a take's staged moves land apart (D88).
+# Args: $1 = memory worktree path, $2 = the summary text, $3 = 1 when the
+# commit holds changes besides a take's staged records (a tier with changes, or
+# root changes of its own), which is when those records land apart (D88).
 gitlore_sync_memory_to_live() {
-  local mempath="$1" summary="$2" root_content="${3:-0}"
+  local mempath="$1" summary="$2" records_apart="${3:-0}"
 
   # Stale merge-state precheck: never commit on top of a half-finished merge.
   gitlore_guard_stale_merge_state "$mempath" || return 1
@@ -243,10 +243,10 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
 
   # A take's staged records land on their own first, before any tier commit
   # stages a gitlink of this run's, so the approved commit holds only root's
-  # own changes and the moves this run makes. A root holding nothing else
-  # keeps them: its commit is the section drafted for exactly those, or the
-  # canned commit naming the tiers.
-  if [ "$root_content" = 1 ]; then
+  # own changes and the moves this run makes. Records that are the commit's
+  # only change stay in it: its section is drafted for exactly those, or it is
+  # the canned commit naming the tiers.
+  if [ "$records_apart" = 1 ]; then
     gitlore_commit_staged_takes "$mempath" "$yielded" || return 1
   fi
 

@@ -15,9 +15,9 @@ set -euo pipefail
 # (exit 2) when the summary is empty, has text before its first header, or does
 # not match the stores that have changes; no commit precedes a refusal. It
 # writes no index: a store whose indexes a compose pass would change aborts
-# the run, naming `gitlore-compose`. Tier moves a take staged on a root with
-# work of its own land first in the take's bookkeeping commit, recomposed
-# against HEAD in a scratch store (D88).
+# the run, naming `gitlore-compose`. Tier moves a take staged land first in the
+# take's bookkeeping commit, recomposed against HEAD in a scratch store, unless
+# they are the run's only change (D88).
 # It never prepares or takes a merge: a `live` that cannot fast-forward is
 # reported. Callers run it as `gitlore-commit`, the plugin `bin/` name.
 
@@ -218,10 +218,18 @@ if [ "$root_content" = "1" ]; then
   grep -Fqx -- memory <<<"$headers" || refuse "the root store has changes beyond its tiers and no 'memory' section"
 fi
 
+# A take's staged records land in a commit of their own unless they are the
+# commit's only change: no tier has changes and root none of its own (D88).
+records_apart=0
+if [ "$root_content" = "1" ] || [ -n "$dirty_tiers" ]; then records_apart=1; fi
+
+# A run that moved memory's HEAD stages the pointer even when a later step of
+# it failed: the bookkeeping commit can land before a tier or root commit fails.
 memory_before=$(git -C "$mempath" rev-parse HEAD)
-gitlore_sync_memory_to_live "$mempath" "$summary" "$root_content" || exit 1
+sync_rc=0
+gitlore_sync_memory_to_live "$mempath" "$summary" "$records_apart" || sync_rc=$?
 memory_after=$(git -C "$mempath" rev-parse HEAD)
 if [ "$memory_before" != "$memory_after" ]; then
   gitlore_stage_memory_pointer "$mempath"
 fi
-exit 0
+exit "$sync_rc"

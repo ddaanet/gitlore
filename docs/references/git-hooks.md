@@ -239,7 +239,7 @@ stages the tier's gitlink in memory before advancing its `live`, and a staged
 gitlink is root's record of having seen the tier (D78). A retry completes when
 nothing has moved memory's index or the tier since that staging: its pin guard
 finds the tier on its index pin, and the staged gitlink lands in a bookkeeping
-commit ahead of memory's own (D88, in
+commit ahead of memory's own when the retry holds other changes (D88, in
 [memory-commit-ownership.md](memory-commit-ownership.md)). The retry takes a
 summary drafted for the stores as they stand — the landed tier is clean and has
 no section, which `/gitlore:commit` redrafts. A hand commit made on top of the

@@ -9,7 +9,8 @@
 # ahead of the approved commit (D88): every tier, the yielded excepted, whose
 # staged gitlink strictly descends the one HEAD records and is where the tier
 # sits. Root's MEMORY.md is composed up for those tiers alone against HEAD, in a
-# scratch store borrowing memory's objects, and the commit is made through a
+# scratch store borrowing memory's objects where every other tier holds its
+# carrier at the pin HEAD records, and the commit is made through a
 # scratch index, so root's working tree and index stay as they are and the
 # approved commit records the rest. A compose that cannot settle the take alone
 # (a refusal, a chunk) commits nothing here, and the moves ride the approved
@@ -45,7 +46,7 @@ gitlore_commit_staged_takes() {
   scratch=$(CDPATH='' cd -- "$scratch" && pwd) || return 1
   store="$scratch/store"
   # The scratch store is memory at HEAD: its files the compose reads, its tiers
-  # linked to the real ones, and HEAD readable through memory's objects.
+  # below, and HEAD readable through memory's objects.
   if ! { git init -q "$store" \
       && printf '%s\n' "$objects" > "$store/.git/objects/info/alternates" \
       && git -C "$store" update-ref HEAD "$(git -C "$mempath" rev-parse HEAD)"; }; then
@@ -56,13 +57,22 @@ gitlore_commit_staged_takes() {
     git -C "$mempath" rev-parse -q --verify "HEAD:$f" >/dev/null || continue
     git -C "$mempath" cat-file blob "HEAD:$f" > "$store/$f" || { rm -rf "$scratch"; return 1; }
   done
+  # A taken tier is linked whole, for the compose to read its history. Any
+  # other tier holds only its carrier at the commit HEAD records, so no line of
+  # an uncommitted carrier reaches the take's commit.
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$abs/$tier/.git" ] || continue
-    if ! { mkdir -p "$(dirname -- "$store/$tier")" && ln -s "$abs/$tier" "$store/$tier"; }; then
-      rm -rf "$scratch"
-      return 1
+    mkdir -p "$(dirname -- "$store/$tier")" || { rm -rf "$scratch"; return 1; }
+    if grep -Fqx -- "$tier" <<<"$takes"; then
+      ln -s "$abs/$tier" "$store/$tier" || { rm -rf "$scratch"; return 1; }
+      continue
     fi
+    mkdir "$store/$tier" || { rm -rf "$scratch"; return 1; }
+    pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
+    git -C "$abs/$tier" rev-parse -q --verify "$pin:MEMORY.md" >/dev/null || continue
+    git -C "$abs/$tier" cat-file blob "$pin:MEMORY.md" > "$store/$tier/MEMORY.md" \
+      || { rm -rf "$scratch"; return 1; }
   done < <(gitlore_tier_paths "$store")
 
   # Its report names the scratch path, so it is not relayed.

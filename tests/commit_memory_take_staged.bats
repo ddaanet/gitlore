@@ -30,6 +30,22 @@ take_staged_on_dirty_root() {
   BASE=$(git -C memory rev-parse HEAD)
 }
 
+# A take staged on a dirty root with tiers ddaanet and other mounted, then
+# root's own fact taken back out, so root's diff holds only the take's lines.
+take_staged_then_tier_dirty() {
+  take_base_store ddaanet other
+  TAKEN=$(push_tier_fact ddaanet '- [upstream](upstream.md) — published by another repo')
+  dirty_root
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"staged rather than committed"* ]]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$TAKEN" ]
+  BASE=$(git -C memory rev-parse HEAD)
+  rm memory/dirty.md
+  grep -vF '](dirty.md)' memory/MEMORY.md > "$BATS_TEST_TMPDIR/root" || true
+  cat "$BATS_TEST_TMPDIR/root" > memory/MEMORY.md
+}
+
 SUMMARY=$(printf '== memory ==\n\nmemory: record dirty\n\n**New dirty:** an uncommitted root fact.')
 
 # The bookkeeping commit sits between BASE and HEAD and holds the take alone;
@@ -80,4 +96,56 @@ assert_take_landed_apart() {
   git -C memory show HEAD:MEMORY.md | grep -qF '](later.md)'
   git -C memory show HEAD:MEMORY.md | grep -qF '](ddaanet/upstream.md)'
   [ -z "$(git -C memory status --porcelain)" ]
+}
+
+@test "a take staged beside a dirty tier lands apart though root holds no fact of its own" {
+  take_staged_then_tier_dirty
+  seed_tier_bullet other bfact.md "a fact of the other tier"
+  seed_root_bullet other/bfact.md "a fact of the other tier"
+  run --separate-stderr commit_with "$(printf '== other ==\n\nother: record bfact\n\n== memory ==\n\nmemory: index the other tier fact')"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory rev-parse HEAD~2)" = "$BASE" ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
+  [ "$(git -C memory rev-parse HEAD~1:ddaanet)" = "$TAKEN" ]
+  [ "$(git -C memory diff --name-only HEAD~1 HEAD | sort | tr '\n' ' ')" = "MEMORY.md other " ]
+  [ "$(git -C memory log -1 --format=%B HEAD)" = "$(printf 'memory: index the other tier fact\n')" ]
+  [ -z "$(git -C memory status --porcelain)" ]
+}
+
+# Tier `other`'s carrier holds no line at the pin HEAD records, so root's index
+# at HEAD has none of its lines; it then gains a first, uncommitted fact.
+@test "the bookkeeping commit takes no line of another tier's uncommitted carrier" {
+  take_base_store ddaanet other
+  : > memory/other/MEMORY.md
+  rm memory/other/shared.md
+  git -C memory/other add -A
+  git -C memory/other commit -qm "empty other"
+  git -C memory/other push -q . HEAD:refs/heads/live
+  grep -vF '](other/shared.md)' memory/MEMORY.md > "$BATS_TEST_TMPDIR/root" || true
+  cat "$BATS_TEST_TMPDIR/root" > memory/MEMORY.md
+  commit_memory_state
+  git -C memory push -q . HEAD:refs/heads/live
+  TAKEN=$(push_tier_fact ddaanet '- [upstream](upstream.md) — published by another repo')
+  dirty_root
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"staged rather than committed"* ]]
+  seed_tier_bullet other first.md "the other tier's first fact"
+  gitlore_compose memory >/dev/null
+  run --separate-stderr commit_with "$(printf '== other ==\n\nother: record first\n\n== memory ==\n\nmemory: record dirty and first')"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
+  git -C memory show HEAD~1:MEMORY.md | grep -qF '](ddaanet/upstream.md)'
+  run ! bash -c 'git -C memory show HEAD~1:MEMORY.md | grep -qF "](other/first.md)"'
+  git -C memory show HEAD:MEMORY.md | grep -qF '](other/first.md)'
+  [ -z "$(git -C memory status --porcelain)" ]
+}
+
+@test "a failure after the bookkeeping commit still stages the parent's memory pointer" {
+  take_staged_on_dirty_root
+  stub_commit_script 'gitlore_commit_root() { return 1; }'
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [ "$(git -C memory log -1 --format=%s HEAD)" = "Update MEMORY.md for ddaanet tier merge." ]
+  [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$(git -C memory rev-parse HEAD)" ]
 }

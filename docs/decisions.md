@@ -160,8 +160,9 @@ or a hook's.
 - **D88** — a tier gitlink staged ahead of the one memory's `HEAD` records, as a
   take on a root holding other work leaves it, lands in the take's canned
   bookkeeping commit, root's index composed against `HEAD` for those tiers
-  alone, ahead of the approved commit, whose message stays the approved text; a
-  root holding nothing beyond tier-carried changes keeps one commit
+  alone, ahead of the approved commit, whose message stays the approved text;
+  records that are the commit's only change, with no dirty tier and no root
+  change of its own, keep one commit
 
 *Rejected:* the hook standing down on a missing approval · a `PreToolUse` hook
 constraining the agent's git operations · an intent file and a `PostToolBatch`

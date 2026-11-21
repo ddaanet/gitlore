@@ -80,9 +80,10 @@ Three outcomes of step 4 other than the commit:
 - A root store holding other uncommitted work gets the moves *staged*, not
   committed, for the next approved memory commit: a canned commit would sweep
   that work up. That commit lands them first, in this same bookkeeping commit
-  composed against its `HEAD` (D88, in [git-hooks](git-hooks.md)). Root's
-  `MEMORY.md` and the tier paths are outside that question, since the compose
-  rewrites the file whatever it held (D31) and a take is moving the tiers.
+  composed against its `HEAD` (D88, in
+  [memory-commit-ownership](memory-commit-ownership.md)). Root's `MEMORY.md` and
+  the tier paths are outside that question, since the compose rewrites the file
+  whatever it held (D31) and a take is moving the tiers.
 - A refusal by the compose records nothing and moves nothing back. Every tier
   stays where its take put it and the next take retries the write.
 - A compose that leaves a diff3 chunk writes root with the markers, stages the

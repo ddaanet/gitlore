@@ -56,12 +56,13 @@ mounted tier mid-merge → the stale-merge guard's directive (exit 1), ahead of
 everything else.
 
 **The pointer is staged by the commit.** After a run that moved memory's HEAD,
-the script stages the memory gitlink in the parent index, so the next parent
-commit records the pointer with no hook. A run that moved nothing stages
-nothing. Staging is skipped, with a notice, while the parent is in a rebase,
-cherry-pick or revert: a replay re-creates commits authored earlier while the
-memory worktree stays put, so staging would re-pin a historical commit to
-today's memory (detected from `--git-path rebase-merge|rebase-apply|
+whether or not a later step of it failed, the script stages the memory gitlink
+in the parent index, so the next parent commit records the pointer with no hook.
+A run that moved nothing stages nothing. Staging is skipped, with a notice,
+while the parent is in a rebase, cherry-pick or revert: a replay re-creates
+commits authored earlier while the memory worktree stays put, so staging would
+re-pin a historical commit to today's memory (detected from `--git-path
+rebase-merge|rebase-apply|
 CHERRY_PICK_HEAD|REVERT_HEAD`; `MERGE_HEAD` is absent, a merge being authored
 now). A `git add` that fails is reported and the script still exits 0: the
 memory commit landed, and the pointer floats until staged.

@@ -187,23 +187,30 @@ where the tier sits, and lands them in the take's own commit:
 `gitlore_bookkeeping_message`. Its `MEMORY.md` is `gitlore_compose_up` for those
 tiers alone, run against `HEAD` in a scratch store: a fresh repository borrowing
 memory's objects, holding `HEAD`'s `MEMORY.md`, `.gitmodules` and
-`.gitlore-tiers`, with each tier linked to the real one. It is the take's own
+`.gitlore-tiers`, with each taken tier linked to the real one and every other
+holding only its carrier at the commit `HEAD` records for it, so no line of a
+tier's uncommitted carrier lands under the take's message. It is the take's own
 compose rerun on the base the take would have had on a clean root, and writes no
 file in the store, so D50's commit that writes no index stands. The commit is
 made through a scratch index on memory's own repository, so it moves `HEAD` and
 leaves the real index and working tree alone; root's own lines, written before
 the take or after it, land in the approved commit on top, whose message stays
-the approved text (D70 above). It runs only when root holds changes of its own
-beyond the ones that carry a tier's (`commit-memory.sh`'s `root_content`): a
-root holding nothing else commits under the `== memory ==` section drafted for
-exactly those moves, or the canned index commit naming their tiers, so the moves
-are named either way. That includes the retry's shape in
-[git-hooks.md](git-hooks.md), a gitlink the commit path staged for a landed
-tier, which with root content of its own lands apart like a take's. A compose
-that cannot settle the take apart from root's lines — a refusal, or a chunk
-whose resolution is in root's file — commits nothing there and says so, and the
-moves ride the approved commit. A root with no staged move, and a clean root,
-whose take commits itself, meet none of this.
+the approved text (D70 above). It runs unless the take's records are the
+commit's only change — no tier with changes, and no root change beyond the ones
+that carry a tier's (`commit-memory.sh`'s `root_content`): there the commit
+lands under the `== memory ==` section drafted for exactly those moves, or the
+canned index commit naming their tiers, so the moves are named either way. A
+dirty tier beside them splits them off even when root holds nothing else, since
+a `== memory ==` section drafted for that tier's lines would otherwise cover
+them. That includes the retry's shape in [git-hooks.md](git-hooks.md), a gitlink
+the commit path staged for a landed tier, which beside other changes lands apart
+like a take's. A run that moved memory's `HEAD` stages the parent's pointer even
+when a later step fails, so a bookkeeping commit that landed ahead of a failed
+tier or root commit never leaves the gitlink silently behind. A compose that
+cannot settle the take apart from root's lines — a refusal, or a chunk whose
+resolution is in root's file — commits nothing there and says so, and the moves
+ride the approved commit. A root with no staged move, and a clean root, whose
+take commits itself, meet none of this.
 
 ## Rejected alternatives
 
