@@ -211,3 +211,8 @@ moment, so a line would pay every session for a fetch the skill makes anyway
 reproduced few redirections and almost no rejections; a second agent with the
 same rules adds a round without the inventory or the per-fact question that
 carried the missing signal (D69).
+
+**A Trigger line of its own** in the written verdict, naming the moment a fact
+fires at. The forward-value line already carries the moment as its "when
+\<moment\>" clause; few challenges were about the moment, and a moment with no
+changed act is not value (D69).

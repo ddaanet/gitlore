@@ -30,7 +30,8 @@ Exit codes:
   diverged. Go to **Diverged** below.
 - Non-zero **without** it — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, an unreachable host, uncommitted
-  changes in a store) and the next action.
+  changes in a store) and any next action. A missing remote is stated with no
+  action: relay it as it stands.
 
 If the call is denied rather than failing, nothing has happened — no ref moved
 and no merge was prepared. Hand the user the same command with a `!` prefix to
@@ -110,8 +111,8 @@ take repairs from scratch.
   memory's remote, which `/gitlore:resolve` and `revert-pin` do not read, so if
   that checkout is gone nothing in the plugin is known to revert it: say so
   rather than sending the user to `/gitlore:resolve`. When it goes on `the tier
-  has no remote and does not hold it …`, no push can supply the commit: tell the
-  user so. Relay the line; the user holds the urls.
+  has no remote and does not hold it …`, no push can supply the commit: relay the
+  line.
 
 ## Correcting what arrived
 

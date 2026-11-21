@@ -185,10 +185,14 @@ add_memory_commit() {
   make_tier_in_memory ddaanet
   set_tier_manifest ddaanet
   git -C memory/ddaanet remote remove origin
-  run --separate-stderr bash "$CMD"
-  [ "$status" -eq 1 ]
-  [[ "$stderr" == *"tier 'ddaanet' has no remote configured"* ]]
-  [[ "$stderr" != *"against a remote"* && "$stderr" != *"unmount"* ]] || { printf 'a remedy is named:\n%s\n' "$stderr" >&2; return 1; }
+  # The removed remedy was in the agent arm, chosen by CLAUDECODE, so each arm
+  # is run explicitly.
+  for who in 1 ''; do
+    CLAUDECODE=$who run --separate-stderr bash "$CMD"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"tier 'ddaanet' has no remote configured"* ]] || false
+    [[ "$stderr" != *"against a remote"* && "$stderr" != *"unmount"* ]] || { printf 'a remedy is named (CLAUDECODE=%s):\n%s\n' "$who" "$stderr" >&2; return 1; }
+  done
 }
 
 @test "prepares a merge and yields when the memory remote has diverged" {

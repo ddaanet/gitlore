@@ -13,7 +13,7 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Skill(gitlore:memory-writing)"
      > Memory pushed to this remote may contain any context Claude has recorded — project details, decisions, or incidental session content. Each memory commit is reviewed and confirmed before it's pushed, so you control what goes up.
      Ask for explicit confirmation. Treat only a clear affirmative as approval.
    - If the user prefers a different host or already has an empty remote, ask for the clone URL and use **url mode**.
-   - If `gh` is unavailable/unauthed and the user has no URL, or the user declines remote creation, use **local-only mode** (memory works in-repo; a remote can be added later).
+   - If `gh` is unavailable/unauthed and the user has no URL, or the user declines remote creation, use **local-only mode** (memory works in-repo).
 
 3. **Run the installer** with the confirmed mode. This step writes `.gitmodules`, absorbs the memory submodule gitdir under `.git/`, and pushes a remote — all of which the Claude Code command sandbox blocks. Run it with the sandbox **disabled**.
    - Auto-create (default): `"${CLAUDE_PLUGIN_ROOT}/scripts/install/run.sh" "<memory-path>"`

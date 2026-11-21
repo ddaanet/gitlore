@@ -40,7 +40,8 @@ Exit codes:
   diverged. Go to **Diverged** below.
 - Non-zero **without** it — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, unreachable host, a refusal git did
-  not attribute to divergence) and the next action.
+  not attribute to divergence) and any next action. A missing remote is stated
+  with no action: relay it as it stands.
 
 If the call is denied rather than failing, nothing has happened — no ref moved
 and no merge was prepared. Hand the user the same command with a `!` prefix to
