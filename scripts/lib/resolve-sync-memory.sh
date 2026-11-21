@@ -262,8 +262,9 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
   return 0
 }
 
-# Stage the memory gitlink into the superproject index (D58) when this run moved
-# memory HEAD. A no-op run stages nothing. The staging is skipped during a replay
+# Stage the memory gitlink into the superproject index (D58): at memory HEAD by
+# default, or at the commit $2 names (a failed run's `live`). A no-op run stages
+# nothing. The staging is skipped during a replay
 # (rebase, cherry-pick, revert): a replayed commit must keep the pointer it
 # recorded, and the memory worktree does not move when the parent's HEAD does.
 # Args: $1 = memory worktree path, $2 = the commit to stage (default: its HEAD).

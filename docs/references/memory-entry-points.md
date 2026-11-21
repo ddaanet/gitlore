@@ -64,9 +64,9 @@ parent is in a rebase, cherry-pick or revert: a replay re-creates commits
 authored earlier while the memory worktree stays put, so staging would re-pin a
 historical commit to today's memory (detected through `--git-path` from
 `rebase-merge`, `rebase-apply`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`;
-`MERGE_HEAD` is absent, a merge being authored now). A `git add` that fails is
-reported and leaves the script's exit status the run's own: the memory commit
-landed, and the pointer floats until staged.
+`MERGE_HEAD` is absent, a merge being authored now). A staging that fails,
+`git add` or `update-index`, is reported and leaves the script's exit status the
+run's own: the memory commit landed, and the pointer floats until staged.
 
 **Discovery.** `bin/gitlore-commit` is a thin `exec` of the script, resolved
 from its own location; Claude Code puts the plugin's `bin/` on the Bash tool's
