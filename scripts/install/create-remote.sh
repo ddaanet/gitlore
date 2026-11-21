@@ -17,11 +17,12 @@ mode="${2:-auto}"
 url_arg="${3:-}"
 
 record_gitmodules_url() {
-  # Args: $1 = origin's url. Writes its tracked https form into .gitmodules and
-  # stages it; the one writer for both wiring a remote and repairing a stale
-  # placeholder.
+  # Args: $1 = origin's url. Writes its tracked https form, credentials cut,
+  # into .gitmodules and stages it; the one writer for both wiring a remote and
+  # repairing a stale placeholder. A hand-added origin can carry a token, and
+  # .gitmodules is tracked.
   git config --file .gitmodules "submodule.${GITLORE_SUBMODULE_NAME}.url" \
-    "$(gitlore_github_https_url "$1")"
+    "$(gitlore_url_without_userinfo "$(gitlore_github_https_url "$1")" login)"
   git add .gitmodules
 }
 

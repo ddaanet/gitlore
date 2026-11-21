@@ -157,11 +157,13 @@ teardown() { teardown_tmp_repo; }
   git -C memory cat-file -e live:HEAD_SIDE.md
 }
 
-# A `push . HEAD:live` that fails and says nothing carries no reason, and the
-# continuation's `live` is then still the merge commit's parent: treating the
-# silence as divergence prepared a merge with nothing to reconcile. git itself
-# prints `failed to push some refs` even when a pre-push hook exits silently,
-# so a shim on PATH stands in for whatever would fail with no text.
+# A move of `live` that fails and says nothing names no divergence, and the
+# continuation's `live` is still the merge commit's parent, so a merge prepared
+# on it would have nothing to reconcile: the refusal is reported. The merge is
+# committed and its state cleared before the move, so the merge stays on HEAD
+# and `live` stays where it was. git itself prints `failed to push some refs`
+# even when a pre-push hook exits silently, so a shim on PATH stands in for
+# whatever would fail with no text.
 @test "head-vs-live: a silent refusal of the live move is reported, not re-prepared as a merge" {
   run --separate-stderr merge_gate
   [ "$status" -ne 0 ]
@@ -174,9 +176,15 @@ for a in "\$@"; do case "\$a" in *:refs/heads/live) exit 1 ;; esac; done
 exec "$real_git" "\$@"
 SHIM
   chmod +x "$shim/git"
+  live_before=$(git -C memory rev-parse live)
+  theirs=$(git -C memory rev-parse MERGE_HEAD)
   PATH="$shim:$PATH" run --separate-stderr run_stub_synth memory
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"not because of divergence"* ]]
   [[ "$stderr" != *"memory merge prepared"* ]]
   [ ! -f "$(git -C memory rev-parse --git-path gitlore-merge-state)" ]
+  run ! git -C memory rev-parse -q --verify refs/gitlore/pending
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  [ "$(git -C memory rev-parse HEAD^1)" = "$live_before" ]
+  [ "$(git -C memory rev-parse HEAD^2)" = "$theirs" ]
 }

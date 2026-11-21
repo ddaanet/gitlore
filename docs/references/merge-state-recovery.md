@@ -54,12 +54,12 @@ progress.
 The accepted trade is a merge whose authority moved while it waited — someone
 pushed to `origin/live` meanwhile. It lands against the authority it was built
 on. A moved local `live` refuses the continuation's own fast-forward
-(`push . HEAD:live`) as a non-fast-forward, which can re-prepare the merge
-against the current authority and yield again, and a moved remote is met by the
-next `/gitlore:push`, which prepares the next merge. One extra cycle, against
-re-synthesizing every merge that outlives its session — and re-preparing on
-sight never avoided it either, since that too merely fixed the authority as of
-whenever the gate happened to run.
+(`push . <merge commit>:refs/heads/live`) as a non-fast-forward, which can
+re-prepare the merge against the current authority and yield again, and a moved
+remote is met by the next `/gitlore:push`, which prepares the next merge. One
+extra cycle, against re-synthesizing every merge that outlives its session — and
+re-preparing on sight never avoided it either, since that too merely fixed the
+authority as of whenever the gate happened to run.
 
 The continuation's move of `live` names the merge commit by its id, not `HEAD`:
 `HEAD` is shared with any session using the worktree, and one that checks out

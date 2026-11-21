@@ -163,6 +163,15 @@ fake_github_repo() {
   [ "$(git config --blob :.gitmodules submodule.gitlore-memory.url)" = "https://github.com/alice/project-memory.git" ]
 }
 
+@test "a token in origin's url never reaches the tracked .gitmodules" {
+  bash "$RUN_INSTALL" memory local
+  git -C memory remote add origin "https://alice:s3cret@github.com/alice/project-memory.git"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/create-remote.sh" memory
+  [ "$status" -eq 0 ]
+  [ "$(git config --blob :.gitmodules submodule.gitlore-memory.url)" = "https://github.com/alice/project-memory.git" ]
+  run ! grep -F s3cret .gitmodules
+}
+
 @test "a real origin under a real .gitmodules url leaves .gitmodules alone" {
   bash "$RUN_INSTALL" memory local
   git config --file .gitmodules submodule.gitlore-memory.url "https://example.com/kept.git"

@@ -82,7 +82,9 @@ content now lives.
 3. On an approving reply, run it from the memory store, the path the
    `gitlore: the memory store is at <path>` line in your context names, in a
    subshell so your shell stays where it is, with the approved text verbatim on
-   stdin through a quoted heredoc so the shell expands nothing:
+   stdin through a quoted heredoc so the shell expands nothing. With no such
+   line in your context, run it from the repository root and tell the user the
+   line was missing:
 
 ```bash
 (cd "<memory store path>" && gitlore-commit <<'EOF'
