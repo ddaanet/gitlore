@@ -223,13 +223,18 @@ fi
 records_apart=0
 if [ "$root_content" = "1" ] || [ -n "$dirty_tiers" ]; then records_apart=1; fi
 
-# A run that moved memory's HEAD stages the pointer even when a later step of
-# it failed: the bookkeeping commit can land before a tier or root commit fails.
+# A run that moved memory's HEAD stages the pointer. One that failed stages it
+# only when HEAD is on `live`: the bookkeeping commit can land and advance
+# `live` before a tier or root commit fails, but a pointer to a commit `live`
+# does not hold would break the parent's lockstep with `live`.
 memory_before=$(git -C "$mempath" rev-parse HEAD)
 sync_rc=0
 gitlore_sync_memory_to_live "$mempath" "$summary" "$records_apart" || sync_rc=$?
 memory_after=$(git -C "$mempath" rev-parse HEAD)
 if [ "$memory_before" != "$memory_after" ]; then
-  gitlore_stage_memory_pointer "$mempath"
+  if [ "$sync_rc" -eq 0 ] \
+      || [ "$(git -C "$mempath" rev-parse -q --verify refs/heads/live)" = "$memory_after" ]; then
+    gitlore_stage_memory_pointer "$mempath"
+  fi
 fi
 exit "$sync_rc"

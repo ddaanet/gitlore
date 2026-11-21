@@ -46,6 +46,28 @@ take_staged_then_tier_dirty() {
   cat "$BATS_TEST_TMPDIR/root" > memory/MEMORY.md
 }
 
+# The take of ddaanet is staged on a dirty root whose index at HEAD holds no
+# line of ddaanet's, so the compose takes the tier's carrier whole. Leaves TAKEN
+# and BASE as take_staged_on_dirty_root does.
+take_staged_of_unindexed_tier() {
+  take_base_store ddaanet other
+  : > memory/ddaanet/MEMORY.md
+  git -C memory/ddaanet commit -qam "empty ddaanet"
+  git -C memory/ddaanet push -q origin HEAD:live
+  git -C memory/ddaanet push -q . HEAD:refs/heads/live
+  grep -vF '](ddaanet/' memory/MEMORY.md > "$BATS_TEST_TMPDIR/root" || true
+  cat "$BATS_TEST_TMPDIR/root" > memory/MEMORY.md
+  commit_memory_state
+  git -C memory push -q . HEAD:refs/heads/live
+  TAKEN=$(push_tier_fact ddaanet '- [upstream](upstream.md) — published by another repo')
+  dirty_root
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"staged rather than committed"* ]]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$TAKEN" ]
+  BASE=$(git -C memory rev-parse HEAD)
+}
+
 SUMMARY=$(printf '== memory ==\n\nmemory: record dirty\n\n**New dirty:** an uncommitted root fact.')
 
 # The bookkeeping commit sits between BASE and HEAD and holds the take alone;
@@ -148,4 +170,26 @@ assert_take_landed_apart() {
   [ "$status" -eq 1 ]
   [ "$(git -C memory log -1 --format=%s HEAD)" = "Update MEMORY.md for ddaanet tier merge." ]
   [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$(git -C memory rev-parse HEAD)" ]
+}
+
+@test "the bookkeeping commit takes no line of the taken tier's uncommitted carrier" {
+  take_staged_of_unindexed_tier
+  seed_tier_bullet ddaanet first.md "an uncommitted ddaanet fact"
+  run --separate-stderr commit_with "$(printf '== ddaanet ==\n\nddaanet: record first\n\n== memory ==\n\nmemory: record dirty')"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory rev-parse HEAD~2)" = "$BASE" ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
+  git -C memory show HEAD~1:MEMORY.md | grep -qF '](ddaanet/upstream.md)'
+  run ! bash -c 'git -C memory show HEAD~1:MEMORY.md | grep -qF "](ddaanet/first.md)"'
+}
+
+@test "a live advance that fails after the bookkeeping commit stages no pointer" {
+  take_staged_on_dirty_root
+  local pointer
+  pointer=$(git ls-files -s -- memory | awk '{ print $2 }')
+  stub_commit_script 'gitlore_advance_live() { return 1; }'
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [ "$(git -C memory log -1 --format=%s HEAD)" = "Update MEMORY.md for ddaanet tier merge." ]
+  [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$pointer" ]
 }

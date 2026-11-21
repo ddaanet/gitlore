@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Land the tier moves a take staged on a root holding other work in the take's
-# own bookkeeping commit, ahead of the approved commit (D88). Called by
-# gitlore_sync_memory_to_live in resolve-sync-memory.sh, never on its own.
-# Part of lib/resolve.sh; source that, not this file.
+# Land the tier moves a take staged, when they are not the commit's only
+# change, in the take's own bookkeeping commit, ahead of the approved commit
+# (D88). Called by gitlore_sync_memory_to_live in resolve-sync-memory.sh, never
+# on its own. Part of lib/resolve.sh; source that, not this file.
 
-# Land the tier moves a take staged on a root holding other work
-# (take-and-compose.md, step 4) in the take's own canned bookkeeping commit,
-# ahead of the approved commit (D88): every tier, the yielded excepted, whose
-# staged gitlink strictly descends the one HEAD records and is where the tier
-# sits. Root's MEMORY.md is composed up for those tiers alone against HEAD, in a
-# scratch store borrowing memory's objects where every other tier holds its
-# carrier at the pin HEAD records, and the commit is made through a
-# scratch index, so root's working tree and index stay as they are and the
+# Land the tier moves a take staged (take-and-compose.md, step 4), when a tier
+# has changes or root has changes of its own, in the take's canned bookkeeping
+# commit, ahead of the approved commit (D88): every tier, the yielded excepted,
+# whose staged gitlink strictly descends the one HEAD records and is where the
+# tier sits. Root's MEMORY.md is composed up for those tiers alone against HEAD,
+# in a scratch store borrowing memory's objects where no tier's working tree is
+# read (every carrier is at its recorded commit), and the commit is made through
+# a scratch index, so root's working tree and index stay as they are and the
 # approved commit records the rest. A compose that cannot settle the take alone
 # (a refusal, a chunk) commits nothing here, and the moves ride the approved
 # commit, as the printed line says.
@@ -19,7 +19,7 @@
 # after git's message when the bookkeeping commit fails.
 gitlore_commit_staged_takes() {
   local mempath="$1" yielded="$2" tier pin staged takes="" records="" names=""
-  local abs objects scratch store f rc=0 blob="" mode="" err
+  local abs objects scratch store f gitdir rc=0 blob="" mode="" err
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$mempath/$tier/.git" ] || continue
@@ -57,19 +57,21 @@ gitlore_commit_staged_takes() {
     git -C "$mempath" rev-parse -q --verify "HEAD:$f" >/dev/null || continue
     git -C "$mempath" cat-file blob "HEAD:$f" > "$store/$f" || { rm -rf "$scratch"; return 1; }
   done
-  # A taken tier is linked whole, for the compose to read its history. Any
-  # other tier holds only its carrier at the commit HEAD records, so no line of
-  # an uncommitted carrier reaches the take's commit.
+  # No tier's working tree reaches the compose: every tier holds its carrier
+  # at the commit it is recorded at, a taken tier at its staged sha and any
+  # other at the pin HEAD records. A taken tier also gets a gitfile naming its
+  # repository, for the compose to read its history and HEAD (the staged sha).
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$abs/$tier/.git" ] || continue
-    mkdir -p "$(dirname -- "$store/$tier")" || { rm -rf "$scratch"; return 1; }
+    mkdir -p "$store/$tier" || { rm -rf "$scratch"; return 1; }
     if grep -Fqx -- "$tier" <<<"$takes"; then
-      ln -s "$abs/$tier" "$store/$tier" || { rm -rf "$scratch"; return 1; }
-      continue
+      pin=$(git -C "$mempath" rev-parse ":$tier") || { rm -rf "$scratch"; return 1; }
+      gitdir=$(git -C "$abs/$tier" rev-parse --absolute-git-dir) || { rm -rf "$scratch"; return 1; }
+      printf 'gitdir: %s\n' "$gitdir" > "$store/$tier/.git" || { rm -rf "$scratch"; return 1; }
+    else
+      pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
     fi
-    mkdir "$store/$tier" || { rm -rf "$scratch"; return 1; }
-    pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
     git -C "$abs/$tier" rev-parse -q --verify "$pin:MEMORY.md" >/dev/null || continue
     git -C "$abs/$tier" cat-file blob "$pin:MEMORY.md" > "$store/$tier/MEMORY.md" \
       || { rm -rf "$scratch"; return 1; }
