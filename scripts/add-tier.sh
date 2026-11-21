@@ -187,7 +187,8 @@ fi
 # ---------------------------------------------------------------- mount branch
 # --name pins the submodule's registered name to the mount path, so discovery by
 # enclosure and the manifest agree on one identifier. Re-check the url: in create
-# mode it may have been derived from gh since the check above.
+# mode it may have been derived from gh since the check in
+# scripts/lib/add-tier-seed.sh.
 check_url "$url"
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
   die "submodule add failed for $url. git said: $add_err"

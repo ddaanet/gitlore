@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # gitlore_add_tier_seed_remote: the create branch of scripts/add-tier.sh — seed
 # the tier repo and push it to its remote. Part of scripts/add-tier.sh, which
-# sources this and defines die; source that, not this file. It reads and sets
-# the script's globals (mode, name, url, description, seed, created_visibility).
+# sources this and defines die and check_url; source that, not this file. It
+# reads the script's globals name and description, reads and sets url, and sets
+# seed and created_visibility plus the scratch globals owner, full_name,
+# desc_quoted and push_err.
 
 # shellcheck disable=SC2154,SC2034  # globals owned by add-tier.sh, the caller
 gitlore_add_tier_seed_remote() {
   # A url supplied for create is pushed to before anything is mounted, so it is
-  # checked here as well as at the mount below.
+  # checked here as well as at scripts/add-tier.sh's mount.
   if [ -n "$url" ]; then check_url "$url"; fi
   if [ -z "$url" ]; then
     command -v gh >/dev/null 2>&1 || \
