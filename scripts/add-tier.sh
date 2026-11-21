@@ -200,14 +200,15 @@ tierpath="$mempath/$name"
 
 # `submodule add` recorded $url as given: the tier's own remote keeps it, so
 # pushes stay on the transport the person chose. The tracked entry takes the
-# https form, which a clone fetches with no GitHub SSH key. The rewrite dirties
+# https form, which a clone fetches with no GitHub SSH key, with any userinfo
+# cut: a url may carry a token, and .gitmodules is tracked. The rewrite dirties
 # the .gitmodules `submodule add` staged, so it is staged again.
-https_url=$(gitlore_github_https_url "$url")
-if [ "$https_url" != "$url" ]; then
-  git config --file "$mempath/.gitmodules" "submodule.${name}.url" "$https_url" || \
-    die "could not record the https url for tier '$name' in $mempath/.gitmodules."
+recorded_url=$(gitlore_url_without_userinfo "$(gitlore_github_https_url "$url")" login)
+if [ "$recorded_url" != "$url" ]; then
+  git config --file "$mempath/.gitmodules" "submodule.${name}.url" "$recorded_url" || \
+    die "could not record the tracked url for tier '$name' in $mempath/.gitmodules."
   git -C "$mempath" add -- .gitmodules || \
-    die "could not stage $mempath/.gitmodules after recording the https url for tier '$name'."
+    die "could not stage $mempath/.gitmodules after recording the tracked url for tier '$name'."
 fi
 gitlore_warn_private_under_public "tier remote" "$url" "$created_visibility"
 

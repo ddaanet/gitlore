@@ -64,6 +64,20 @@ route_to_bare() {
   [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "https://github.com/acme/ddaanet-memory.git" ]
 }
 
+@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  route_to_bare "https://alice:s3cret@github.com/acme/ddaanet-memory.git" "$bare"
+  write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@github.com/acme/ddaanet-memory.git"
+
+  run --separate-stderr bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+
+  [ "$(git config --file memory/.gitmodules --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
+  [ "$(git -C memory show :.gitmodules | git config --file - --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
+  run ! grep -F s3cret memory/.gitmodules
+}
+
 @test "add-tier: mounting by a non-GitHub ssh url leaves it as given" {
   make_parent_with_memory
   bare=$(make_tier_remote ddaanet)

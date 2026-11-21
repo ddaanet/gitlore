@@ -91,7 +91,9 @@ pushes stay on that transport. The tracked `.gitmodules` records the https form
 (`https://github.com/<owner>/<repo>.git`), so a recursive clone, including
 Claude Code's `/plugin install`, needs no GitHub SSH key. Only a GitHub ssh url
 (`git@github.com:o/r[.git]`, `ssh://git@github.com/o/r[.git]`) is rewritten; an
-https url, another host and a local path are recorded as given.
+https url, another host and a local path are recorded as given, except that
+userinfo is cut from every recorded url (`gitlore_url_without_userinfo … login`,
+which keeps only an ssh login), so a token never reaches the tracked file.
 
 No script compares `.gitmodules`'s url with the remote's, so the two may differ
 in protocol. Every reader of `remote.origin.url` tests only for empty or the
