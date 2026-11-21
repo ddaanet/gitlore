@@ -47,15 +47,17 @@ its transport. The memory store's tracked `.gitmodules` then takes the https
 form (`gitlore_github_https_url`: `git@github.com:o/r.git` and
 `ssh://git@github.com/o/r` become `https://github.com/o/r.git`; any other url is
 recorded as given), with userinfo cut as `gitlore_url_without_userinfo … login`
-does, so a `https://user:token@host/…` url never puts its token into the tracked
-file (the tier's own remote still keeps it), re-staged because `submodule add`
-had staged the url as given. A recursive clone of a repo mounting the tier then
-needs no GitHub SSH key. A tier created by `gh` is private, and a private
-repository anywhere in the chain aborts an anonymous recursive clone whatever
-the url form, so a mount under a confirmed-public parent prints one stderr line
-naming the private tier remote. Visibility is read with `gh repo view` — known
-outright for a tier this script just created — and a repository whose visibility
-`gh` cannot read stays silent. Changing visibility is never done from here.
+does. `.gitmodules` is re-staged, because `submodule add` had staged the url as
+given. The mount's commit message names the url through
+`gitlore_url_for_display`, the same cut, so a `https://user:token@host/…` url
+puts its token into no tracked file and no commit; the tier's own remote still
+keeps it. A recursive clone of a repo mounting the tier then needs no GitHub SSH
+key. A tier created by `gh` is private, and a private repository anywhere in the
+chain aborts an anonymous recursive clone whatever the url form, so a mount
+under a confirmed-public parent prints one stderr line naming the private tier
+remote. Visibility is read with `gh repo view` — known outright for a tier this
+script just created — and a repository whose visibility `gh` cannot read stays
+silent. Changing visibility is never done from here.
 
 Both modes end by **appending `name` to `memory/.gitlore-tiers`** — activating
 the tier at the bottom, the lowest precedence, the position that cannot outrank

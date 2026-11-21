@@ -309,10 +309,12 @@ if [ -n "$size_line" ]; then printf '%s\n' "$size_line"; fi
 # message, the tier's routing description, then the memory gitlink staged in the
 # parent. A store with pending work keeps the mount staged for its own commit.
 if [ -z "$pending" ]; then
+  # The url is shown with its credential cut: a commit message is history too.
+  shown_url=$(gitlore_url_for_display "$url")
   if [ "$mode" = "create" ]; then
-    head_line="create $name tier at $url"
+    head_line="create $name tier at $shown_url"
   else
-    head_line="mount $name tier from $url"
+    head_line="mount $name tier from $shown_url"
   fi
   # The description is the tier publisher's text, and its JSON-quoted form can
   # decode to several lines: folded to one, so no line of it can open a

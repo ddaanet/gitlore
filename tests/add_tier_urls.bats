@@ -64,8 +64,10 @@ route_to_bare() {
   [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "https://github.com/acme/ddaanet-memory.git" ]
 }
 
-@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules" {
+@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules or any commit" {
   make_parent_with_memory
+  memory_before=$(git -C memory rev-parse HEAD)
+  parent_before=$(git rev-parse HEAD)
   bare=$(make_tier_remote ddaanet)
   route_to_bare "https://alice:s3cret@github.com/acme/ddaanet-memory.git" "$bare"
   write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@github.com/acme/ddaanet-memory.git"
@@ -76,6 +78,14 @@ route_to_bare() {
   [ "$(git config --file memory/.gitmodules --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
   [ "$(git -C memory show :.gitmodules | git config --file - --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
   run ! grep -F s3cret memory/.gitmodules
+  # The mount committed in memory on this clean store: its message names the
+  # url too, so every commit the mount made is searched, message and content.
+  [ "$(git -C memory rev-parse HEAD)" != "$memory_before" ]
+  memory_log=$(git -C memory log -p --format=%B "$memory_before..HEAD")
+  [[ "$memory_log" == *"mount ddaanet tier from "* ]] || false
+  run ! grep -F s3cret <<< "$memory_log"
+  parent_log=$(git log -p --format=%B "$parent_before..HEAD")
+  run ! grep -F s3cret <<< "$parent_log"
 }
 
 @test "add-tier: mounting by a non-GitHub ssh url leaves it as given" {
