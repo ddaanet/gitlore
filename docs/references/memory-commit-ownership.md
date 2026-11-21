@@ -180,9 +180,9 @@ clean afterwards, so the summary drafted for the next commit has no section for
 it, and root's `MEMORY.md` takes no paragraph: committed with root's own
 changes, the moves would land under a summary that never names them. So before
 any tier commits, `gitlore_commit_staged_takes`
-(`scripts/lib/resolve-sync-memory.sh`) reads every tier, a yielded one excepted,
-whose staged gitlink strictly descends the one `HEAD` records and is where the
-tier sits, and lands them in the take's own commit:
+(`scripts/lib/resolve-commit-takes.sh`) reads every tier, a yielded one
+excepted, whose staged gitlink strictly descends the one `HEAD` records and is
+where the tier sits, and lands them in the take's own commit:
 `Update MEMORY.md for <tiers> tier merge.`, its body from
 `gitlore_bookkeeping_message`. Its `MEMORY.md` is `gitlore_compose_up` for those
 tiers alone, run against `HEAD` in a scratch store: a fresh repository borrowing
