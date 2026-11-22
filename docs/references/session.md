@@ -30,8 +30,9 @@ has no memory submodule entry, no-op.
    itself.
 3. **Emit the wrapper** `gitlore-pre-push` into the git common dir, and delete
    the `gitlore-pre-commit` stub an earlier install left there, once no
-   `pre-commit` hook names it. Idempotent and worktree-agnostic (D11, in
-   [hook-wrappers.md](hook-wrappers.md)).
+   `pre-commit` hook names it. The emission is idempotent and worktree-agnostic
+   (D11, in [hook-wrappers.md](hook-wrappers.md)); the stub check reads the hook
+   of the worktree the session runs in.
 4. **Read the hook-manager sentinel** after a clone or a new machine (`direct`
    re-runs the direct wiring; `manual` is a keyword; the three manager commands
    are printed for the user to run and nothing else is run, D45 — see

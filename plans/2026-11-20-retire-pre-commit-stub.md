@@ -201,4 +201,7 @@ The deletion is conditional: `emit-wrappers.sh` resolves the hook with
 and keeps the stub while that file names `gitlore-pre-commit`, so a hook the
 sentinel does not clean up never fails a commit with `not found`. Install and
 `SessionStart` both emit before `wire-direct.sh`, so under `direct` the hook is
-removed after the pass and the next `SessionStart` deletes the stub.
+removed after the pass and the next `SessionStart` deletes the stub. The check
+reads the hook of the worktree it runs in; a hook that differs per worktree is
+not seen from another one. This condition departs from "deletes the stub
+outright" above, and whether it stays is my human partner's call.

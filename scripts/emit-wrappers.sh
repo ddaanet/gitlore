@@ -19,7 +19,10 @@ gitlore_emit_hook_wrapper "$common_dir/gitlore-pre-push" pre-push
 # once no pre-commit hook names it. A hook that still execs the stub would fail
 # every commit with `not found`. Install and session start both emit before
 # wire-direct.sh runs, so under `direct` the hook is removed after this pass and
-# the next session start deletes the stub.
+# the next session start deletes the stub. Bound: the hook read is the one of
+# the worktree this runs in; where hooks differ per worktree (a relative
+# core.hooksPath, extensions.worktreeConfig), another worktree's hook is not
+# seen.
 hook=$(git rev-parse --git-path hooks/pre-commit)
 if [ ! -f "$hook" ] || ! grep -qF 'gitlore-pre-commit' "$hook"; then
   rm -f "$common_dir/gitlore-pre-commit"

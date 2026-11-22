@@ -24,8 +24,10 @@ wrapper path · a per-worktree wrapper anchor.
 wrapper below, into the repo's **git common dir** on every startup, resolved via
 `git rev-parse --git-common-dir`. There is no `pre-commit` wrapper (D58); the
 same step deletes the exit-0 `gitlore-pre-commit` stub an earlier install left
-in the common dir, once the repo's `pre-commit` hook (`core.hooksPath` honoured)
-does not name it.
+in the common dir, once the `pre-commit` hook of the worktree the session runs
+in (`core.hooksPath` honoured) does not name it. Where hooks differ per
+worktree, through a relative `core.hooksPath` or `extensions.worktreeConfig`,
+another worktree's hook is not read.
 
 The common dir is shared across all worktrees (`--git-common-dir` → `.git` in
 the main worktree, `<main>/.git` in a linked one), so one emission is reachable
