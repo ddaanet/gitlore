@@ -251,8 +251,8 @@ beta reaches the second pass checked out with no `live`, as in scenario 3.
 Through both `push-memory.sh` and `pre-push`:
 
 - With the skip: exit 0, beta's remote `live` unmoved, no refused push.
-- With resolve-push.sh:163 deleted: both entry points exit non-zero, so both
-  tests are red on the status assertion.
+- With the second pass's `rev-parse -q --verify live || continue` deleted: both
+  entry points exit non-zero, so both tests are red on the status assertion.
 
 The race is reached by two gitlore runs at once, so the skip is not only
 hand-made-state insurance. The second open item (`submodule.recurse` with

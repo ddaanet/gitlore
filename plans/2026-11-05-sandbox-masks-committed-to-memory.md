@@ -124,15 +124,17 @@ Order matters: task 1 before any fix.
   because their git shadow matches `memory add -A` literally. The prototype was
   reverted. Fork A needs a rule for which untracked paths a memory commit takes.
 
-- Proposed on 2026-11-22, not decided: each store's local `.git/info/exclude`
-  ignores root dot-entries (`/.*`) except `.gitlore-tiers`, `.gitmodules`,
-  `.gitignore` and `.gitattributes`, and the staging code stays as it is. Probed
-  in a scratch repository: with that exclude, `git add -A -- .` takes
-  `notes.md`, `.gitlore-tiers` and `.gitignore` and leaves `.claude/*`,
-  `.mcp.json` and `.bashrc`. Its cost: a store takes no other new root dotfile
-  without `git add -f`. Not probed: a mask left inside a tier, and whether the
-  section check in `scripts/commit-memory.sh` stops counting ignored entries as
-  root content.
+- Proposed on 2026-11-22, not decided: each store's exclude file, the one
+  `git -C <store> rev-parse --git-path info/exclude` names (under the parent's
+  `.git/modules/`, since a store's `.git` is a gitlink file, and shared by its
+  linked worktrees), ignores root dot-entries (`/.*`) except `.gitlore-tiers`,
+  `.gitmodules`, `.gitignore` and `.gitattributes`, and the staging code stays
+  as it is. Probed in a scratch repository: with that exclude, `git add -A -- .`
+  takes `notes.md`, `.gitlore-tiers`, `.gitignore` and a nested dot-entry
+  (`sub/.hidden`), and leaves `.claude/*`, `.mcp.json` and `.bashrc`. Its cost:
+  a store takes no other new root dotfile without `git add -f`. Not probed: a
+  mask left inside a tier, and whether the section check in
+  `scripts/commit-memory.sh` stops counting ignored entries as root content.
 
 ### Design forks (awaiting my human partner)
 

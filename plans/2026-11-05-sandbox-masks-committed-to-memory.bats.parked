@@ -96,7 +96,8 @@ gitlore_commit_root() {
   # The masks are left where the sandbox put them, untracked and untouched.
   local m
   for m in "${MASKS[@]}"; do
-    [ -f "$m" ] && [ ! -s "$m" ]
+    [ -f "$m" ]
+    [ ! -s "$m" ]
     [ -z "$(git ls-files -- "$m")" ]
   done
   # The parent records the memory commit the run made.

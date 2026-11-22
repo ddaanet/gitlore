@@ -54,6 +54,10 @@ fi
 "$SHIM_REAL_GIT" "$@"; rc=$?
 case "$*" in
   "-C "*"memory/alpha push -q origin live") : > "$SHIM_STATE/alpha-pushed" ;;
+  # Every probe of beta's `live`, with its status: the skip's own probe is the
+  # one the test expects, and it fails.
+  "-C "*"memory/beta rev-parse -q --verify live")
+    printf '%s\n' "$rc" >> "$SHIM_STATE/beta-live-probes" ;;
 esac
 exit $rc
 SHIM
@@ -65,8 +69,11 @@ SHIM
 assert_beta_left_alone() {
   local printed="$1"
   # The init ran between the walks, so the second pass met the checkout.
-    [ -e "$BATS_TEST_TMPDIR/init-ran" ]
+  [ -e "$BATS_TEST_TMPDIR/init-ran" ]
   [ -e memory/beta/.git ]
+  # Beta's `live` was probed once, by the second pass, and was absent: a beta
+  # given `live` in the first pass never reaches the skip.
+  [ "$(cat "$BATS_TEST_TMPDIR/beta-live-probes")" = 1 ]
   [ "$(git --git-dir="$TMP_REPO/.bare-beta.git" rev-parse live)" = "$beta_remote_live" ]
   [[ "$printed" != *"push origin live"* ]]
   [[ "$printed" != *"src refspec"* ]]

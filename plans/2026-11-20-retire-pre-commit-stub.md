@@ -96,28 +96,43 @@ reasoning goes with it.
 
 ## Cause of task 1
 
-No early exit in `session-start.sh` keeps the managed shim, and current code
-removes it.
+The cause is not established. The current code removes the managed shim, and the
+three early exits the script names are ruled out for the three repositories; two
+other ways the hook ends before the `wire-direct.sh` call, and the old-gitlore
+candidate, are not.
 
 - `cwd-safety`, `edify` and `micro-contrib` each hold a `.claude/settings.json`
   with `gitlore.enabled` true, a `memory/` directory with a `gitlore-memory`
   submodule entry in `.gitmodules`, and `.claude/gitlore-hook-setup` reading
-  `direct`. All three guards and the sentinel arm pass, so none of the three
-  early exits (no settings file, parse error or not enabled, no submodule) sits
-  behind the survey's repositories.
+  `direct` (`direct\n`, no carriage return). So none of the three named early
+  exits (no settings file, parse error or not enabled, no submodule) applies to
+  them, and the sentinel takes the `direct` arm.
+- Not ruled out: any failure under `set -euo pipefail` before the
+  `wire-direct.sh` call ends the script there, for example the `source` of
+  `util.sh` on a bad `CLAUDE_PLUGIN_ROOT`, `gitlore_cd_project_root || exit 0`
+  when `CLAUDE_PROJECT_DIR` cannot be entered, or a failing
+  `git config gitlore.hooksDir` or `emit-wrappers.sh`. Nor is the hook not
+  running at all, for example with the plugin not enabled in that repository's
+  sessions; none of the three `.claude/settings.json` files has
+  `enabledPlugins`.
 - The fixture in `tests/cc_hook_session_start_sentinel.bats`
   (`a SessionStart under sentinel 'direct' removes a managed pre-commit shim`)
   plants the 102-byte shim, runs `session-start.sh` with a payload on stdin, and
   finds the shim gone and `pre-push` wired. It fails if SessionStart exits
   before the sentinel block, if the sentinel is not `direct`, or if the `direct`
   arm stops calling `wire-direct.sh`.
-- The removal is in `wire-direct.sh` since commit `0bbab92c` (2026-10-11), first
-  tagged `v0.10.0` (2026-10-15). The three shims are dated 2026-06-04,
-  2026-06-04 and 2026-07-08, all before that tag. A session on gitlore older
-  than `v0.10.0` runs a `wire-direct.sh` that does not know the shim, so the
-  shim survives. This is the one candidate left, but nothing in the repositories
-  records which gitlore version their sessions ran, so it is inferred by
-  elimination, not observed. No code change follows from task 1.
+- Candidate, unchecked: sessions there on a gitlore older than `v0.10.0`. The
+  removal is in `wire-direct.sh` since commit `0bbab92c` (2026-10-11), first
+  tagged `v0.10.0` (2026-10-15), and the three shims are dated 2026-06-04,
+  2026-06-04 and 2026-07-08. The candidate holds only if no SessionStart on
+  `v0.10.0` or later ran in any of the three between 2026-10-15 and the survey.
+  The commit dates give reason to doubt it: each repository has commits after
+  2026-10-15 (`edify` on 2026-10-16, 2026-11-17 and 2026-11-20; `cwd-safety` on
+  2026-10-23, 2026-11-13, 2026-11-18 and 2026-11-20; `micro-contrib` on
+  2026-10-16), each with a memory gitlink commit on 2026-10-16. Whether those
+  came from Claude Code sessions there is not known: no session transcripts
+  remain for the three, and my human partner has since deleted the shims.
+- No code change follows from task 1.
 
 ## Tasks
 
