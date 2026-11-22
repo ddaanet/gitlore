@@ -48,7 +48,7 @@ form (`gitlore_github_https_url`: `git@github.com:o/r.git` and
 `ssh://git@github.com/o/r` become `https://github.com/o/r.git`; any other url is
 recorded as given). `.gitmodules` is re-staged, because `submodule add` had
 staged the url as given. A url carrying a secret never gets this far: add-tier
-refuses it before any git call, in both modes (D80), so a
+refuses it before any git call takes it, in both modes (D80), so a
 `https://user:token@host/…` url mounts nothing, and the url the tier's remote,
 `.gitmodules` and the mount's commit message name holds no token. With the https
 form recorded, a recursive clone of a repo mounting the tier needs no GitHub SSH

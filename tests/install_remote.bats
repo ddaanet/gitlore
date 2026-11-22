@@ -167,7 +167,7 @@ fake_github_repo() {
   fake_github_repo "https://alice:s3cret@github.com/alice/project-memory.git" project-memory
   run --separate-stderr bash "$RUN_INSTALL" memory url "https://alice:s3cret@github.com/alice/project-memory.git"
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"url 'https://github.com/alice/project-memory.git' carries a credential"* ]] || false
+  [[ "$stderr" == *"carries userinfo that can hold a secret, so nothing was installed. Give gitlore 'https://github.com/alice/project-memory.git'"* ]] || false
   [[ "$stderr" == *"gh auth setup-git"* ]] || false
   [[ "$output$stderr" != *s3cret* ]] || false
   [ ! -e memory ]
@@ -179,7 +179,7 @@ fake_github_repo() {
   fake_github_repo "ssh://git:s3cret@github.com/alice/project-memory.git" project-memory
   run --separate-stderr bash "$RUN_INSTALL" memory url "ssh://git:s3cret@github.com/alice/project-memory.git"
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"url 'ssh://git@github.com/alice/project-memory.git' carries a credential"* ]] || false
+  [[ "$stderr" == *"Give gitlore 'ssh://git@github.com/alice/project-memory.git'"* ]] || false
   [[ "$output$stderr" != *s3cret* ]] || false
   [ ! -e memory ]
 }

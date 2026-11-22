@@ -139,9 +139,11 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
     config: a credential there (a `pushurl`, an `insteadOf`, a hand-run
     `remote set-url`) is theirs, git prints it in every terminal they use, and
     gitlore does not police it, only showing such a url cut where it names one.
-    The one place gitlore wires a url it did not resolve itself is where a
-    person hands one over, install's url mode and `gitlore-add-tier`, and there
-    a url carrying a secret is refused before git takes it (D80).
+    gitlore accepts a url from a person in two places, install's url mode and
+    `gitlore-add-tier`, and there a url carrying a secret is refused before git
+    takes it (D80). A url already tracked in the repository, such as a tier's in
+    a `.gitmodules` that `SessionStart` initializes, is the repository's,
+    trusted with it.
 
 ---
 

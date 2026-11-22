@@ -79,9 +79,9 @@ assert_mount_refused() {
 
   run --separate-stderr bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"url '$shown' carries a credential"* ]] || false
+  [[ "$stderr" == *"carries userinfo that can hold a secret, so nothing was mounted. Give gitlore '$shown'"* ]] || false
   [[ "$stderr" == *"gh auth setup-git"* ]] || false
-  [[ "$stderr" == *"ssh url"* ]] || false
+  [[ "$stderr" == *"ssh key"* ]] || false
   [[ "$output$stderr" != *"$secret"* ]] || false
 
   [ ! -e memory/ddaanet ]
@@ -111,6 +111,43 @@ assert_mount_refused() {
     "alice@git.example.org:acme/ddaanet-memory.git" s3cret
 }
 
+# A login that is not plain goes with the password: the url offered names no
+# account rather than a wrong one.
+@test "add-tier: refuses an ssh:// url whose non-plain login sits beside a password, showing no login" {
+  assert_mount_refused "ssh://al%69ce:s3cret@git.example.org/acme/ddaanet-memory.git" \
+    "ssh://git.example.org/acme/ddaanet-memory.git" s3cret
+}
+
+# git decodes a percent-encoded `ssh://` userinfo to `alice:s3cret` and hands
+# the scp form's to ssh as written: only a plain login is accepted, so neither
+# passes.
+@test "add-tier: refuses an ssh:// url carrying a percent-encoded password, upper-case hex" {
+  assert_mount_refused "ssh://alice%3As3cret@git.example.org/acme/ddaanet-memory.git" \
+    "ssh://git.example.org/acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: refuses an ssh:// url carrying a percent-encoded password, lower-case hex" {
+  assert_mount_refused "ssh://alice%3as3cret@git.example.org/acme/ddaanet-memory.git" \
+    "ssh://git.example.org/acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: refuses an scp-form url carrying a percent-encoded password, upper-case hex" {
+  assert_mount_refused "alice%3As3cret@git.example.org:acme/ddaanet-memory.git" \
+    "git.example.org:acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: refuses an scp-form url carrying a percent-encoded password, lower-case hex" {
+  assert_mount_refused "alice%3as3cret@git.example.org:acme/ddaanet-memory.git" \
+    "git.example.org:acme/ddaanet-memory.git" s3cret
+}
+
+# A helper transport is refused by check_url too, which shows the url as given:
+# the credential refusal comes first, so the secret never reaches that message.
+@test "add-tier: refuses a helper-transport url carrying a credential without showing it" {
+  assert_mount_refused "ext::https://alice:s3cret@git.example.org/acme/ddaanet-memory.git" \
+    "ext::https://git.example.org/acme/ddaanet-memory.git" s3cret
+}
+
 @test "add-tier: mounting by an ssh:// url with a login alone is accepted" {
   make_parent_with_memory
   bare=$(make_tier_remote ddaanet)
@@ -120,6 +157,17 @@ assert_mount_refused() {
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -eq 0 ]
   [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "ssh://alice@git.example.org/acme/ddaanet-memory.git" ]
+}
+
+@test "add-tier: mounting by an ssh:// url with a login and an IPv6 host is accepted" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  route_to_bare "ssh://alice@[::1]:22/r.git" "$bare"
+  write_intent "mode=mount" "name=ddaanet" "url=ssh://alice@[::1]:22/r.git"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "ssh://alice@[::1]:22/r.git" ]
 }
 
 @test "add-tier: create refuses a url carrying a token before anything is pushed" {
@@ -133,7 +181,7 @@ assert_mount_refused() {
 
   run --separate-stderr bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"url 'https://github.com/alice/orgwide-memory.git' carries a credential"* ]] || false
+  [[ "$stderr" == *"carries userinfo that can hold a secret, so no tier was created and nothing was mounted. Give gitlore 'https://github.com/alice/orgwide-memory.git'"* ]] || false
   [[ "$output$stderr" != *s3cret* ]] || false
   [ -z "$(git -C "$bare" for-each-ref)" ]
   [ ! -e memory/orgwide ]

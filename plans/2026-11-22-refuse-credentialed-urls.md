@@ -11,7 +11,7 @@ one place gitlore wires such a url is where it accepts it:
 `gitlore-add-tier https://user:token@host/…`, and a memory url a person supplies
 at install. Commit 3a51698d cut the credential from git's words at the relays
 instead; its review (`plans/2026-11-22-report-credential-relay-review.md`)
-produced five forms the cut missed and eleven relays outside the helper, an open
+produced five forms the cut missed and ten relays outside the helper, an open
 list. That commit is reverted.
 
 The premise, also my human partner's, stated on 2026-11-22 about the launcher

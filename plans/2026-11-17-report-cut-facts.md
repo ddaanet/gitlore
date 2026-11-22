@@ -1,5 +1,8 @@
 # Report: the shared-tier cut, tier facts
 
+Status: done. My human partner approved the cut's summary on 2026-11-18 and the
+cut is committed.
+
 Split from `plans/2026-11-17-report-cut.md` for size.
 `C=~/.claude/plugins/cache/ddaanet`.
 

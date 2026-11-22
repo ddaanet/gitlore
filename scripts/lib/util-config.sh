@@ -155,21 +155,10 @@ gitlore_github_https_url() {
   esac
 }
 
-# Print url $1 as it may be shown. Userinfo in a non-ssh `scheme://` url is a
-# credential whatever its shape — `https://user:token@host`, `https://TOKEN@host`
-# — and goes whole. An ssh url names the login the reader needs to reach the
-# host, so `ssh://user:pw@host/path` and the scp form `user:pw@host:path` keep
-# the user and lose the `:pw`. A url with no userinfo, a local path and a `@`
-# that sits in a path or a query are printed as given.
-# Args: $1 = a url.
-gitlore_url_for_display() {
-  gitlore_url_without_userinfo "$1" login
-}
-
 # Succeed when url $1 carries a secret: any userinfo in a non-ssh `scheme://`
-# url, a password in an ssh url (`ssh://` or the scp form). An ssh login alone
-# is not one. The secret is exactly what the display rule cuts, so the two share
-# one parser. gitlore refuses such a url where a person hands it over
+# url, and in an ssh url (`ssh://` or the scp form) any userinfo but a plain
+# login standing alone. The secret is exactly what the display rule cuts, so the two share one
+# parser. gitlore refuses such a url where a person hands it over
 # (`gitlore-add-tier`, install's url mode); one in the user's own config is
 # theirs, and is only shown cut.
 # Args: $1 = a url.
@@ -177,18 +166,39 @@ gitlore_url_has_credential() {
   [ "$(gitlore_url_for_display "$1")" != "$1" ]
 }
 
-# Print the refusal of url $1, which carries a secret, for $2, the act it
-# refuses ("nothing was mounted"). The url is shown cut, never as given.
+# Print the refusal of url $1, which carries a secret, for $2, what the refusal
+# leaves undone ("nothing was mounted"). The url is shown cut, never as given,
+# and the cut form is the one to give: an ssh url whose userinfo does not open
+# with a plain login loses all of it, so the message says one may go back on.
 # Args: $1 = a url, $2 = what the refusal leaves undone.
 gitlore_credential_url_refusal() {
-  printf "url '%s' carries a credential, so %s. gitlore never hands git a url holding a secret: let a credential helper supply it ('gh auth setup-git' for GitHub), or use an ssh url, then try again.\n" \
-    "$(gitlore_url_for_display "$1")" "$2"
+  printf "the url given carries userinfo that can hold a secret, so %s. Give gitlore '%s' instead (an ssh url may name a plain login, as in git@host) and let a credential helper ('gh auth setup-git' for GitHub) or an ssh key authenticate, then try again.\n" \
+    "$2" "$(gitlore_url_for_display "$1")"
 }
 
-# Print url $1 with its userinfo cut back to what $2 keeps: `login`, the user
-# of an ssh url, or `none`. The scp form `[user[:pw]@]host:path` is told from a
-# `@` in a plain path by the `:` that follows its `@`. Bound: a password holding
-# `@` is not parsed — the text after the authority's last `@` is the host.
+# Print url $1 as it may be shown. Userinfo in a non-ssh `scheme://` url is a
+# credential whatever its shape — `https://user:token@host`, `https://TOKEN@host`
+# — and goes whole. An ssh url keeps a plain login, which names the account
+# that reaches the host: the userinfo up to its first literal `:` is kept alone
+# when it is one (`user:pw@` shows `user@`), and otherwise the userinfo goes
+# whole (a percent-encoded `user%3Apw@`). Only a plain login is ever printed, so
+# no encoding of a secret gets through. A url
+# with no userinfo, a local path and a `@` that sits in a path or a query are
+# printed as given.
+# Args: $1 = a url.
+gitlore_url_for_display() {
+  gitlore_url_without_userinfo "$1" login
+}
+
+# Print url $1 with its userinfo cut back to what $2 keeps: `login`, or `none`.
+# Under `login`, an ssh url's userinfo up to its first literal `:` is kept, with
+# nothing after it, when it is a plain login: made solely of ASCII letters,
+# digits, `.`, `_` and `-`, a class spelled out letter by letter so no locale
+# widens it. Otherwise, empty included, the userinfo goes whole, so what is
+# printed is only ever a plain login and no encoding of a secret survives.
+# The scp form `[userinfo@]host:path` is told from a `@` in a plain path by the
+# `:` that follows its `@`. Bound: a password holding `@` is not parsed — the
+# text after the authority's last `@` is the host.
 # Args: $1 = a url, $2 = `login` or `none`.
 gitlore_url_without_userinfo() {
   local url="$1" keep="$2" scheme rest authority userinfo host path
@@ -209,19 +219,33 @@ gitlore_url_without_userinfo() {
       esac
       case "$keep:$scheme" in
         login:ssh|login:git+ssh|login:ssh+git)
-          printf '%s://%s@%s%s\n' "$scheme" "${userinfo%%:*}" "$host" "$path" ;;
+          if gitlore_is_plain_login "${userinfo%%:*}"; then
+            printf '%s://%s@%s%s\n' "$scheme" "${userinfo%%:*}" "$host" "$path"
+          else
+            printf '%s://%s%s\n' "$scheme" "$host" "$path"
+          fi ;;
         *) printf '%s://%s%s\n' "$scheme" "$host" "$path" ;;
       esac ;;
     /*|./*|../*) printf '%s\n' "$url" ;;
     *@*:*)
       userinfo=${url%%@*}
       rest=${url#*@}
-      if [ "$keep" = login ]; then
+      if [ "$keep" = login ] && gitlore_is_plain_login "${userinfo%%:*}"; then
         printf '%s@%s\n' "${userinfo%%:*}" "$rest"
       else
         printf '%s\n' "$rest"
       fi ;;
     *) printf '%s\n' "$url" ;;
+  esac
+}
+
+# Succeed when $1 is a plain ssh login: non-empty, and made solely of ASCII
+# letters, digits, `.`, `_` and `-`. The class is enumerated, not a range, so
+# the locale cannot widen it.
+# Args: $1 = an ssh url's userinfo.
+gitlore_is_plain_login() {
+  case "$1" in
+    ""|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;;
   esac
 }
 
@@ -265,5 +289,5 @@ gitlore_warn_private_under_public() {
   [ -n "$vis" ] || vis=$(gitlore_repo_visibility "$url")
   [ "$vis" = "private" ] || return 0
   [ "$(gitlore_parent_visibility)" = "public" ] || return 0
-  echo "gitlore: warning: the $label $(gitlore_url_for_display "$url") is private but this repository is public, so an anonymous recursive clone of this repository fails at it whatever url .gitmodules records; making it public is the repository owner's call." >&2
+  echo "gitlore: warning: the $label $url is private but this repository is public, so an anonymous recursive clone of this repository fails at it whatever url .gitmodules records; making it public is the repository owner's call." >&2
 }

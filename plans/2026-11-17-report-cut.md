@@ -1,5 +1,8 @@
 # Report: the shared-tier cut
 
+Status: done. My human partner approved the cut's summary on 2026-11-18 and the
+cut is committed.
+
 2026-11-17. Working tree only, nothing committed or staged. Pre-cut copies:
 `/tmp/claude/gitlore-shared-claude/{shared-claude.before.md,cutwork/}`.
 `C=~/.claude/plugins/cache/ddaanet` below; every grep ran against the installed

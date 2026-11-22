@@ -20,7 +20,7 @@ The install command's own steps are in
   never changed, and a visibility `gh` cannot read is silent
 - **D80** — a url a person hands gitlore, at install or to `gitlore-add-tier`,
   is refused when it carries a secret, before any git call takes it; a url read
-  from the user's config is shown without credentials (an ssh login kept),
+  from the user's config is shown without credentials (a plain ssh login kept),
   compared in https form with userinfo dropped, and a remote-chosen url never
   reaches the agent channel
 
@@ -29,10 +29,9 @@ memory push optional in v1 · recording the ssh url in `.gitmodules` · rewritin
 the remote to https as well · rewriting an existing install's `.gitmodules` from
 `SessionStart` or install · creating tiers public by default · refusing the
 mount over visibility · a new flag or command for the visibility check · warning
-on an unknown visibility · showing a url as configured · stripping an ssh login
-with its password · comparing two urls as strings · a url on both channels ·
-cutting the credential from git's relayed words · keeping a mounted url's
-credential.
+on an unknown visibility · showing a url as configured · stripping a plain ssh
+login · comparing two urls as strings · a url on both channels · cutting the
+credential from git's relayed words · keeping a mounted url's credential.
 
 ---
 
@@ -98,8 +97,8 @@ Claude Code's `/plugin install`, needs no GitHub SSH key. Only a GitHub ssh url
 https url, another host and a local path are recorded as given. A url the person
 supplies carries no secret, because install refuses one that does (D80); an
 origin added by hand inside memory can, so the url recorded from it has its
-userinfo cut (`gitlore_url_without_userinfo … login`, which keeps only an ssh
-login), and a token never reaches the tracked file.
+userinfo cut (`gitlore_url_without_userinfo … login`, which keeps only a plain
+ssh login), and a token never reaches the tracked file.
 
 No script compares `.gitmodules`'s url with the remote's, so the two may differ
 in protocol. Every reader of `remote.origin.url` tests only for empty or the
@@ -192,11 +191,13 @@ a url of its own, so a report that names one is a channel for both. Four rules
   mode (`scripts/install/run.sh`), the `url=` of a `gitlore-add-tier` mount or
   create — is refused when it carries a secret, before any git call takes it and
   before anything is installed or mounted. The secret is what the Shown rule
-  cuts: any userinfo in a `scheme://` url other than ssh, a password in an ssh
-  url; an ssh login alone is accepted. The refusal is one message showing the
-  url cut and naming the remedies, a credential helper (`gh auth setup-git`) or
-  an ssh url. Git prints a url as given, in its errors, in the tier's config and
-  in a recorded `.gitmodules`, so a secret it is handed reaches every one of
+  cuts: any userinfo in a `scheme://` url other than ssh, and in an ssh url any
+  userinfo but a plain login standing alone; a plain login alone is accepted.
+  The refusal is one message: it shows the url cut, says to give that url, an
+  ssh one with a plain login put back if the host needs one, and says
+  authentication comes from a credential helper (`gh auth setup-git` for GitHub)
+  or an ssh key. Git prints a url as given, in its errors, in the tier's config
+  and in a recorded `.gitmodules`, so a secret it is handed reaches every one of
   them; refusing at the one place gitlore accepts a url closes that, where
   cutting the secret out of git's relayed words leaves an open list of forms and
   relays. A url `gh` resolves never carries one. Someone who relies on a token
@@ -204,10 +205,16 @@ a url of its own, so a report that names one is a channel for both. Four rules
   that way, and can run `git remote set-url` by hand afterwards.
 - **Shown.** In a `scheme://` url other than ssh, all userinfo goes, whatever
   its shape (`user:token@host`, `TOKEN@host`). An ssh url, `ssh://` or the scp
-  form, keeps its login, which the reader needs to know which account reaches
-  the host, and loses the password. A url with no userinfo, a local path and an
-  `@` in a path or query print as given. A password holding `@` is not parsed:
-  the text after the authority's last `@` is the host.
+  form, keeps a plain login, made solely of ASCII letters, digits, `.`, `_` and
+  `-`, which the reader needs to know which account reaches the host: the
+  userinfo up to its first literal `:` is kept alone when it is one (`user:pw@`
+  shows `user@`), and otherwise the userinfo goes whole (a percent-encoded
+  `user%3Apw@`, which git decodes to the same password in an `ssh://` url and
+  passes as written in the scp form). Only a plain login is ever printed, so no
+  encoding of a secret passes; the bound is that a login outside the class is
+  treated as a secret too. A url with no userinfo, a local path and an `@` in a
+  path or query print as given. A password holding `@` is not parsed: the text
+  after the authority's last `@` is the host.
 - **Compared.** Two urls name one repository when both, put through D64's https
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote
@@ -215,8 +222,6 @@ a url of its own, so a report that names one is a channel for both. Four rules
 - **Placed.** The user's line shows the url; the agent's line says the user has
   it. A url a remote or a contributor chose, and git's own words about it, reach
   the user only, with the url as shown.
-
-The private-under-public warning (D65) shows its url through the same rule.
 
 ## Rejected alternatives
 
@@ -229,8 +234,8 @@ diminished product. An opt-out can be added later as a preference.
 **Showing a url as configured.** A credential in the configured url prints on
 whichever channel reads the line (D80).
 
-**Stripping an ssh login with the password.** The login names which account
-reaches the host, which the reader needs; only the password is a secret (D80).
+**Stripping a plain ssh login.** The login names which account reaches the host,
+which the reader needs; it is no secret (D80).
 
 **Comparing two urls as strings.** `.gitmodules` records a GitHub repo in https
 form while the module's remote stays on ssh, so a string comparison calls one

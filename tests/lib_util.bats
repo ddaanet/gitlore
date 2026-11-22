@@ -107,27 +107,40 @@ EOF
   [ "$(gitlore_github_https_url "git@github.com:acme/my.repo-memory.git")" = "https://github.com/acme/my.repo-memory.git" ]
 }
 
-@test "gitlore_url_for_display drops a credential and keeps an ssh login" {
+@test "gitlore_url_for_display drops a credential and keeps a plain ssh login" {
   [ "$(gitlore_url_for_display "https://user:tok3n@github.com/acme/tier.git")" = "https://github.com/acme/tier.git" ]
   [ "$(gitlore_url_for_display "https://ghp_tok3n@github.com/acme/tier.git")" = "https://github.com/acme/tier.git" ]
   [ "$(gitlore_url_for_display "https://user@host")" = "https://host" ]
+  # The userinfo up to its first literal `:` is kept alone when it is a plain
+  # login; otherwise the userinfo goes whole, percent-encoded or not.
   [ "$(gitlore_url_for_display "ssh://user:tok3n@github.com/acme/tier.git")" = "ssh://user@github.com/acme/tier.git" ]
+  [ "$(gitlore_url_for_display "ssh://us%65r:tok3n@github.com/acme/tier.git")" = "ssh://github.com/acme/tier.git" ]
+  [ "$(gitlore_url_for_display "us%65r:pw@h:r")" = "h:r" ]
+  [ "$(gitlore_url_for_display "ssh://user%3Atok3n@github.com/acme/tier.git")" = "ssh://github.com/acme/tier.git" ]
+  [ "$(gitlore_url_for_display "user%3atok3n@host:acme/tier.git")" = "host:acme/tier.git" ]
+  [ "$(gitlore_url_for_display "ssh://@host/x")" = "ssh://host/x" ]
   [ "$(gitlore_url_for_display "ssh://git@github.com/acme/tier.git")" = "ssh://git@github.com/acme/tier.git" ]
   [ "$(gitlore_url_for_display "ssh://user@[::1]:2222/x")" = "ssh://user@[::1]:2222/x" ]
   [ "$(gitlore_url_for_display "git@github.com:acme/tier.git")" = "git@github.com:acme/tier.git" ]
   [ "$(gitlore_url_for_display "user:tok3n@host:acme/tier.git")" = "user@host:acme/tier.git" ]
+  [ "$(gitlore_url_for_display "my.user_name-2@host:acme/tier.git")" = "my.user_name-2@host:acme/tier.git" ]
   [ "$(gitlore_url_for_display "https://host/p?x=a@b")" = "https://host/p?x=a@b" ]
   [ "$(gitlore_url_for_display "host:path@x")" = "host:path@x" ]
   [ "$(gitlore_url_for_display "/tmp/a@b/tier.git")" = "/tmp/a@b/tier.git" ]
   [ "$(gitlore_url_for_display "https://u:p@h/a b/c")" = "https://h/a b/c" ]
 }
 
-@test "gitlore_warn_private_under_public shows the remote url through the display rule" {
-  gitlore_parent_visibility() { printf 'public\n'; }
-  run gitlore_warn_private_under_public "tier remote" "https://user:tok3n@github.com/alice/x.git" private
+@test "gitlore_url_has_credential accepts a plain ssh login and refuses any other userinfo" {
+  run gitlore_url_has_credential "git@github.com:o/r.git"
+  [ "$status" -eq 1 ]
+  run gitlore_url_has_credential "ssh://alice@[::1]:22/r.git"
+  [ "$status" -eq 1 ]
+  run gitlore_url_has_credential "alice@[::1]:r.git"
+  [ "$status" -eq 1 ]
+  run gitlore_url_has_credential "ssh://alice%3As3cret@git.example.org/acme/t.git"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"the tier remote https://github.com/alice/x.git is private"* ]] || { printf 'the remote is not shown clean:\n%s\n' "$output" >&2; return 1; }
-  [[ "$output" != *"tok3n"* ]]
+  run gitlore_url_has_credential "alice%3as3cret@git.example.org:acme/t.git"
+  [ "$status" -eq 0 ]
 }
 
 @test "gitlore_same_repo_url compares the https form of each url with its userinfo removed" {

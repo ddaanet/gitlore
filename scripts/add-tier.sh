@@ -164,19 +164,23 @@ while IFS= read -r existing; do
   if [ "$existing" = "$name" ]; then die "'$name' is already a mounted tier."; fi
 done < <(gitlore_tier_paths "$mempath")
 
+# A url holding a secret is refused before any git call takes it, in both
+# modes, and before check_url, so no message shows it as given: git prints a
+# url as given, in its errors, in .gitmodules and in the tier's config, so a
+# token handed over here would reach all of them. A url derived from gh below
+# never carries one.
+if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
+  if [ "$mode" = "create" ]; then
+    die "$(gitlore_credential_url_refusal "$url" "no tier was created and nothing was mounted")"
+  fi
+  die "$(gitlore_credential_url_refusal "$url" "nothing was mounted")"
+fi
 if [ "$mode" = "mount" ]; then
   [ -n "$url" ] || die "mount needs a 'url=' for the existing tier remote."
   check_url "$url"
 else
   [ -n "$description" ] || \
     die "create needs a 'description=' — it becomes the tier's routing guidance, which is how every consumer learns what belongs in it."
-fi
-# A url holding a secret is refused before any git call takes it, in both
-# modes: git prints a url as given, in its errors, in .gitmodules and in the
-# tier's config, so a token handed over here would reach all of them. A url
-# derived from gh below never carries one.
-if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
-  die "$(gitlore_credential_url_refusal "$url" "nothing was mounted")"
 fi
 
 # --------------------------------------------------------------- create branch
