@@ -226,11 +226,14 @@ a url of its own, so a report that names one is a channel for both. Four rules
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote
   can stay on ssh, so a string comparison reads the same repo as two.
-- **Placed.** At the unresolvable-pin report, the user's line shows the url and
-  git's own words about it, and the agent's line says the user has them: that
-  url is one a remote or a contributor chose. Every other relay of a git failure
-  hands git's words to the agent as well as the user, since a failed fetch or
-  push cannot be diagnosed in the session without them.
+- **Placed.** Where gitlore writes one line for the user and another for the
+  agent, git's own words about a remote, and its url as shown, stay on the
+  user's line, and the agent's line, where there is one, says the user has them.
+  The unresolvable-pin report and a failed fetch at session start are written
+  this way, since a url and a `remote:` line are text a remote or a contributor
+  chose. A script that lets git's stderr through as it is, as
+  `scripts/resolve.sh` does on a failed fetch, hands git's words to whoever ran
+  it, the agent included.
 
 ## Rejected alternatives
 

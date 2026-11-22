@@ -195,3 +195,10 @@ cleanup it drives (the managed shim, the appended block, the pasted exec line),
 with its tests and the `installation.md` sentence describing it. A hook left
 calling the removed stub fails every commit with `not found`, and that cleanup
 is what removes it. Whether it goes too waits on my human partner's answer.
+
+The deletion is conditional: `emit-wrappers.sh` resolves the hook with
+`git rev-parse --git-path hooks/pre-commit` (so `core.hooksPath` is honoured)
+and keeps the stub while that file names `gitlore-pre-commit`, so a hook the
+sentinel does not clean up never fails a commit with `not found`. Install and
+`SessionStart` both emit before `wire-direct.sh`, so under `direct` the hook is
+removed after the pass and the next `SessionStart` deletes the stub.

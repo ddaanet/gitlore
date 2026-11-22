@@ -106,6 +106,28 @@ teardown() { teardown_tmp_repo; }
   git -C memory cat-file -e HEAD:MEMORY.md
 }
 
+@test "install tracks the root dot-entries it migrates and then writes the mask exclude" {
+  fake_home="$TMP_REPO/.fake-home"
+  encoded=$(printf '%s' "$TMP_REPO" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')
+  src="$fake_home/.claude/projects/$encoded/memory"
+  mkdir -p "$src/.archive"
+  printf '[user]\n\tname = Test\n\temail = test@example.com\n' > "$fake_home/.gitconfig"
+  printf '# Memory Index\n' > "$src/MEMORY.md"
+  printf 'note\n' > "$src/.notes.md"
+  printf 'old\n' > "$src/.archive/old.md"
+
+  run env HOME="$fake_home" bash "$RUN_INSTALL" memory
+  [ "$status" -eq 0 ]
+  run git -C memory ls-files
+  [ "$status" -eq 0 ]
+  [[ "$output" == *".notes.md"* ]]
+  [[ "$output" == *".archive/old.md"* ]]
+  [[ "$output" == *"MEMORY.md"* ]]
+  exclude=$(git -C memory rev-parse --git-path info/exclude)
+  case "$exclude" in /*) ;; *) exclude="memory/$exclude" ;; esac
+  grep -Fqx '# gitlore: root dot-entries are sandbox masks; a store commits only the four named below' "$exclude"
+}
+
 @test "install migration stub is idempotent across re-runs" {
   fake_home="$TMP_REPO/.fake-home"
   encoded=$(printf '%s' "$TMP_REPO" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')

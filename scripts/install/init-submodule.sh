@@ -41,10 +41,6 @@ fi
 if [ "$already_registered" -eq 0 ] && [ "$partial_install" -eq 0 ]; then
   # 1. Plain init at the target path.
   git init -q "$mempath"
-  # The store ignores the sandbox's masks from its first commit on: a session
-  # start writes this block only from the next session (D89). The absorb in
-  # step 4 carries the exclude into the module gitdir.
-  gitlore_exclude_store_masks "$mempath"
 
   # 2. Seed content: migrate an auto-memory dir, then scaffold the root index
   #    if what landed has none.
@@ -85,6 +81,12 @@ EOF
     gitlore_git add -A
     gitlore_git commit -q --allow-empty -m "Initial memory"
   )
+  # The store ignores the sandbox's masks once the initial commit holds whatever
+  # the migration brought: a root dot-entry from the auto-memory dir is tracked
+  # before the block exists, and a later commit in the same session stages no
+  # mask. A session start would write the block only from the next session
+  # (D89). The absorb in step 4 carries the exclude into the module gitdir.
+  gitlore_exclude_store_masks "$mempath"
 
   # 4. Absorb gitdir manually: move <mempath>/.git into .git/modules/gitlore-memory
   #    and replace it with a gitfile pointer. This mirrors what `git submodule add`

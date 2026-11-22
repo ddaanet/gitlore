@@ -16,13 +16,14 @@
 # Whitespace safety: `-z` emits one NUL-terminated "key\nvalue" record per match,
 # so a submodule name or path containing spaces survives intact. (A field split on
 # the plain output loses both: for `[submodule "a b"]` it yields `b.path`, part of
-# the KEY.) Paths containing a newline are out of scope by construction — the
-# activation manifest is line-oriented, so such a tier could never be listed.
+# the KEY.)
 # No stderr redirect: --get-regexp is silent on no-match (rc=1, verified), so any
 # message here is a real failure worth seeing.
 # A path that is empty, absolute, or holds a `..` segment is not printed: the
 # `.gitmodules` arrives from a shared remote, and callers run git in
-# "$mempath/<path>", so such a path would act outside the store. Bound: the
+# "$mempath/<path>", so such a path would act outside the store. A path holding
+# a newline is not printed either: the output is one path per line, so a caller
+# would read each of its lines as a path of its own, unchecked. Bound: the
 # check reads the path as text; a symlink inside the store is not followed or
 # checked.
 gitlore_tier_paths() {
@@ -33,7 +34,7 @@ gitlore_tier_paths() {
   while IFS= LC_ALL=C read -r -d '' rec; do
     path="${rec#*$'\n'}"
     case "$path" in
-      '' | /* | .. | ../* | */.. | */../*) continue ;;
+      '' | /* | .. | ../* | */.. | */../* | *$'\n'*) continue ;;
     esac
     printf '%s\n' "$path"
   done < <(git config --file "$mempath/.gitmodules" -z --get-regexp '^submodule\..*\.path$')

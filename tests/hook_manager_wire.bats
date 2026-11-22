@@ -31,8 +31,7 @@ EOF
   grep -q '# gitlore: managed' lefthook.yml
   grep -qF 'git rev-parse --git-common-dir' lefthook.yml
   grep -q 'gitlore-pre-push' lefthook.yml
-  # One wrapper reference: the pre-push one, so nothing is wired under pre-commit.
-  [ "$(grep -c 'git rev-parse --git-common-dir' lefthook.yml)" -eq 1 ]
+  run ! grep -q 'gitlore-pre-commit' lefthook.yml
 }
 
 @test "wire-lefthook is idempotent (marker present → no change)" {
@@ -70,8 +69,7 @@ pre-commit:
 EOF
   bash "$WIRE_LEFTHOOK"
   grep -q 'eslint' lefthook.yml
-  # One wrapper reference: the pre-push one, so nothing is wired under pre-commit.
-  [ "$(grep -c 'git rev-parse --git-common-dir' lefthook.yml)" -eq 1 ]
+  run ! grep -q 'gitlore-pre-commit' lefthook.yml
   grep -q 'gitlore-pre-push' lefthook.yml
 }
 

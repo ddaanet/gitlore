@@ -15,5 +15,12 @@ common_dir=$(git rev-parse --git-common-dir)
 
 gitlore_emit_hook_wrapper "$common_dir/gitlore-pre-push" pre-push
 
-# No pre-commit wrapper (D58): delete the exit-0 stub an earlier version wrote.
-rm -f "$common_dir/gitlore-pre-commit"
+# No pre-commit wrapper (D58): delete the exit-0 stub an earlier version wrote,
+# once no pre-commit hook names it. A hook that still execs the stub would fail
+# every commit with `not found`. Install and session start both emit before
+# wire-direct.sh runs, so under `direct` the hook is removed after this pass and
+# the next session start deletes the stub.
+hook=$(git rev-parse --git-path hooks/pre-commit)
+if [ ! -f "$hook" ] || ! grep -qF 'gitlore-pre-commit' "$hook"; then
+  rm -f "$common_dir/gitlore-pre-commit"
+fi

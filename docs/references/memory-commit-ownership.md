@@ -49,11 +49,12 @@ recorded. FR11's approval stays: summarize, ask, then commit.
 
 **No `pre-commit` wiring is left behind.** New wiring installs `pre-push` only,
 and every `SessionStart` deletes the exit-0 `gitlore-pre-commit` stub an earlier
-install left in the common dir. A `.git/hooks/pre-commit` that calls the stub
-would fail every commit with `not found`; `wire-direct.sh` removes the shim it
-once wrote and a hook whose whole content is the exec line the manual wiring
-once printed, strips the appended gitlore block from a hand-rolled hook, and
-leaves any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
+install left in the common dir once no `pre-commit` hook names it. A
+`pre-commit` hook that calls the stub would fail every commit with `not found`,
+so the stub stays while one does; `wire-direct.sh` removes the shim it once
+wrote and a hook whose whole content is the exec line the manual wiring once
+printed, strips the appended gitlore block from a hand-rolled hook, and leaves
+any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
 `gitlore.precommitCommand`.
 
 **D70 — The agent commits memory itself, with the summary passed in the call**

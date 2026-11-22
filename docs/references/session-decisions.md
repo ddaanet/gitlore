@@ -233,11 +233,12 @@ file holding it is left alone, so a rerun writes nothing; otherwise the block is
 appended, and every line the file holds stays. The exclude is local to the
 checkout's git directory, so nothing about it is committed or published, and a
 store that comes into being mid-session gets it from the script that makes it:
-install writes it into the memory store right after `git init`, before the
-store's first commit, and the absorb into `.git/modules/` carries it; `add-tier`
-writes it into the tier it mounts or creates once `submodule add` has checked
-the tier out, before anything commits in the tier. Each calls the one-store
-`gitlore_exclude_store_masks` from the same library.
+install writes it into the memory store once the store's initial commit holds
+whatever the migration brought, so a root dot-entry the auto-memory dir carried
+is tracked and published, and the absorb into `.git/modules/` carries it;
+`add-tier` writes it into the tier it mounts or creates once `submodule add` has
+checked the tier out, before anything commits in the tier. Each calls the
+one-store `gitlore_exclude_store_masks` from the same library.
 
 ## Rejected alternatives
 

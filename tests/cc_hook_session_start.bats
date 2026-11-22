@@ -88,6 +88,20 @@ assert_session_start_did_nothing() {
   [ -x .git/gitlore-pre-push ]
 }
 
+@test "a SessionStart keeps the gitlore-pre-commit stub while a pre-commit hook names it" {
+  make_parent_with_memory
+  mkdir -p .claude
+  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
+  printf '#!/usr/bin/env sh\nexit 0\n' > .git/gitlore-pre-commit
+  chmod +x .git/gitlore-pre-commit
+  # shellcheck disable=SC2016  # the line is literal; the hook expands it when it runs
+  printf '#!/usr/bin/env sh\nexec "$(git rev-parse --git-common-dir)/gitlore-pre-commit" "$@"\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  run bash "$SESSION_START"
+  [ "$status" -eq 0 ]
+  [ -x .git/gitlore-pre-commit ]
+}
+
 # D70: the entry points are plugin bin/ names; SessionStart pins no discovery
 # key for them and no approval-clause file key (gitlore.hooksDir stays, above).
 @test "pins no discovery key and no approval-clause key" {

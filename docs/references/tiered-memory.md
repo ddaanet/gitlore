@@ -131,11 +131,11 @@ a path through `.gitmodules`), so a repo's unrelated submodules stay foreign;
 but a submodule nested *inside the memory store* is a tier *by definition* —
 `SessionStart` enumerates the memory submodule's own `memory/.gitmodules` and
 treats every entry as a tier, except a path that is empty, absolute or holds a
-`..` segment, which `gitlore_tier_paths` does not list. No tier-name constant
-exists, nor should one: at the memory level the enclosure is the signal, which
-is why "don't hardcode the tier name" falls out for free. The first concrete
-tier is org-scoped `ddaanet`; a truly-global tier waits until there is anyone to
-share it with.
+`..` segment or a newline, which `gitlore_tier_paths` does not list. No
+tier-name constant exists, nor should one: at the memory level the enclosure is
+the signal, which is why "don't hardcode the tier name" falls out for free. The
+first concrete tier is org-scoped `ddaanet`; a truly-global tier waits until
+there is anyone to share it with.
 
 **D28 — Routing is a generation choice, not a content classifier**
 

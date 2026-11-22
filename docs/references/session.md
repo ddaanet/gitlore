@@ -29,8 +29,9 @@ has no memory submodule entry, no-op.
 2. **Re-pin the plugin-path key** `gitlore.hooksDir`, so a plugin upgrade heals
    itself.
 3. **Emit the wrapper** `gitlore-pre-push` into the git common dir, and delete
-   the `gitlore-pre-commit` stub an earlier install left there. Idempotent and
-   worktree-agnostic (D11, in [hook-wrappers.md](hook-wrappers.md)).
+   the `gitlore-pre-commit` stub an earlier install left there, once no
+   `pre-commit` hook names it. Idempotent and worktree-agnostic (D11, in
+   [hook-wrappers.md](hook-wrappers.md)).
 4. **Read the hook-manager sentinel** after a clone or a new machine (`direct`
    re-runs the direct wiring; `manual` is a keyword; the three manager commands
    are printed for the user to run and nothing else is run, D45 — see
@@ -75,7 +76,7 @@ has no memory submodule entry, no-op.
    `info/` is created. A store whose exclude cannot be read or written is left,
    silently, and the session goes on. Install writes the same block into the
    memory store it creates and `add-tier` into the tier it creates or mounts, so
-   a store made mid-session has it before anything commits in it.
+   a store made mid-session has it before a later commit in it.
 9. **Report the store's diagnostics** and write no index (D74, in
    [session-decisions.md](session-decisions.md)): the rule problems of the
    indexes, a pending compose, then the dangling-pointer report (D34), which

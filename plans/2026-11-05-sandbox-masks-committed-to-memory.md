@@ -180,8 +180,8 @@ Order matters: task 1 before any fix.
 ### Status (2026-11-22, install and add-tier)
 
 - Install and `add-tier` write the block for the store they make:
-  `scripts/install/init-submodule.sh` right after `git init`, before the store's
-  first commit, and `scripts/add-tier.sh` once `submodule add` has checked the
-  tier out. Covered by the two mid-session tests in
+  `scripts/install/init-submodule.sh` once the store's initial commit holds the
+  migrated content, and `scripts/add-tier.sh` once `submodule add` has checked
+  the tier out. Covered by the two mid-session tests in
   `tests/commit_memory_sandbox_masks.bats` and by the exclude tests in
   `tests/install_remote.bats` and `tests/add_tier.bats`.

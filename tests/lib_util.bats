@@ -304,10 +304,21 @@ EOF
 @test "gitlore_tier_paths omits an empty, absolute or parent-escaping path" {
   mkdir memory
   local i=0 p
-  for p in '..' '../..' 'a/../../x' 'a/..' '/abs/path' ''; do
+  for p in '..' '../x' '../..' 'a/../../x' 'a/..' '/abs/path' ''; do
     i=$((i + 1))
     git config --file memory/.gitmodules "submodule.bad$i.path" "$p"
   done
+  git config --file memory/.gitmodules "submodule.ok.path" "ok"
+  run gitlore_tier_paths memory
+  [ "$status" -eq 0 ]
+  [ "$output" = "ok" ]
+}
+
+# The output is one path per line: a path holding a newline would reach a
+# caller as several paths, none of them checked.
+@test "gitlore_tier_paths omits a path holding a newline" {
+  mkdir memory
+  git config --file memory/.gitmodules "submodule.nl.path" $'safe\n..'
   git config --file memory/.gitmodules "submodule.ok.path" "ok"
   run gitlore_tier_paths memory
   [ "$status" -eq 0 ]

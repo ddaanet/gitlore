@@ -53,8 +53,9 @@ has no `.git` (registered but not checked out).
    stays local-only.
 5. `git submodule add <remote-url> <path>` (or a local path if no remote) —
    registers the submodule in `.gitmodules` and initializes the empty working
-   tree. The store's local exclude takes the sandbox-mask block as soon as the
-   store exists, before its initial commit (D89, in
+   tree. The store's local exclude takes the sandbox-mask block once its initial
+   commit holds whatever the migration brought, so a later commit in the same
+   session stages no mask (D89, in
    [session-decisions.md](session-decisions.md)).
 6. Seed memory content inside the submodule worktree:
    - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
@@ -134,12 +135,12 @@ through `$(git rev-parse --git-common-dir)/gitlore-pre-push` rather than a
 literal path (D11), so what differs per manager is only how that command is
 spelled and whether a shell expands it. The common dir holds no `pre-commit`
 wrapper: every `SessionStart` deletes the exit-0 `gitlore-pre-commit` stub an
-earlier install left there. The direct wiring removes the `pre-commit` shim it
-once wrote, removes a `pre-commit` whose whole content is the exec line the
-manual wiring once printed for pasting (an optional first-line `#!` shebang,
-that line, an optional final newline, nothing else), or strips the appended
-gitlore block from a hand-rolled one, leaving any other `pre-commit` hook
-byte-for-byte alone.
+earlier install left there, once no `pre-commit` hook names it. The direct
+wiring removes the `pre-commit` shim it once wrote, removes a `pre-commit` whose
+whole content is the exec line the manual wiring once printed for pasting (an
+optional first-line `#!` shebang, that line, an optional final newline, nothing
+else), or strips the appended gitlore block from a hand-rolled one, leaving any
+other `pre-commit` hook byte-for-byte alone.
 
 *Lefthook* (`lefthook install`) — a `gitlore` command under `pre-push` in
 `lefthook.yml`, `run: '$(git rev-parse --git-common-dir)/gitlore-pre-push'`.

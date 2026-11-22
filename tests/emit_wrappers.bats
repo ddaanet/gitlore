@@ -27,6 +27,35 @@ teardown() {
   [ -x .git/gitlore-pre-push ]
 }
 
+# The line gitlore once printed for pasting into a pre-commit hook.
+write_stub_and_exec_hook() {
+  printf '#!/usr/bin/env sh\nexit 0\n' > .git/gitlore-pre-commit
+  chmod +x .git/gitlore-pre-commit
+  # shellcheck disable=SC2016  # the line is literal; the hook expands it when it runs
+  printf '#!/usr/bin/env sh\nexec "$(git rev-parse --git-common-dir)/gitlore-pre-commit" "$@"\n' > "$1"
+  chmod +x "$1"
+}
+
+@test "emit-wrappers keeps the stub while a pre-commit hook names it, and the commit passes" {
+  write_stub_and_exec_hook .git/hooks/pre-commit
+  run bash "$EMIT"
+  [ "$status" -eq 0 ]
+  [ -x .git/gitlore-pre-commit ]
+  run git commit --allow-empty -q -m x
+  [ "$status" -eq 0 ]
+}
+
+@test "emit-wrappers keeps the stub while a pre-commit hook under core.hooksPath names it" {
+  mkdir -p "$TMP_REPO/my hooks"
+  git config core.hooksPath "$TMP_REPO/my hooks"
+  write_stub_and_exec_hook "$TMP_REPO/my hooks/pre-commit"
+  run bash "$EMIT"
+  [ "$status" -eq 0 ]
+  [ -x .git/gitlore-pre-commit ]
+  run git commit --allow-empty -q -m x
+  [ "$status" -eq 0 ]
+}
+
 @test "wrapper exits 0 with hint when gitlore.hooksDir unset" {
   bash "$EMIT"
   run .git/gitlore-pre-push
