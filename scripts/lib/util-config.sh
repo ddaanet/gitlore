@@ -155,38 +155,6 @@ gitlore_github_https_url() {
   esac
 }
 
-# Print git's words $1 with the credential of url $2 cut wherever they quote
-# it: the url whole, shown as gitlore_url_for_display shows it, and a
-# `scheme://` url's authority alone, which git's host lookup (`unable to look
-# up user:pw@host`) and ssh's destination (`user:pw@host: Permission denied`)
-# repeat, and so does git's `could not read Password for 'https://TOKEN@host'`
-# for a bare-token url. git percent-decodes the userinfo before handing it on,
-# so the authority is cut decoded as well: each `%XX` becomes the byte it names
-# (backslashes doubled first, so `printf %b` reads no other escape).
-# Args: $1 = git's words, $2 = the url the failed command used.
-gitlore_cut_url_credential() {
-  local text="$1" url="$2" shown authority shown_authority decoded
-  local bs=\\ hex=\\x
-  shown=$(gitlore_url_for_display "$url")
-  text=${text//"$url"/"$shown"}
-  case "$url" in
-    *://*)
-      authority=${url#*://}
-      authority=${authority%%/*}
-      shown_authority=${shown#*://}
-      shown_authority=${shown_authority%%/*}
-      text=${text//"$authority"/"$shown_authority"}
-      decoded=${authority//"$bs"/"$bs$bs"}
-      # The quoted `%` is a literal: a bare one there would anchor the match.
-      # An assignment of its own: inside double quotes bash 3.2 keeps the
-      # quotes of a quoted replacement as characters.
-      decoded=${decoded//"%"/"$hex"}
-      decoded=$(printf '%b' "$decoded")
-      text=${text//"$decoded"/"$shown_authority"} ;;
-  esac
-  printf '%s\n' "$text"
-}
-
 # Print url $1 as it may be shown. Userinfo in a non-ssh `scheme://` url is a
 # credential whatever its shape — `https://user:token@host`, `https://TOKEN@host`
 # — and goes whole. An ssh url names the login the reader needs to reach the

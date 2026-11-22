@@ -195,7 +195,7 @@ check_url "$url"
 # of a mount it leaves staged. Only git's own calls take $url.
 shown_url=$(gitlore_url_for_display "$url")
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
-  add_err=$(gitlore_cut_url_credential "$add_err" "$url")
+  add_err=${add_err//"$url"/"$shown_url"}
   die "submodule add failed for $shown_url. git said: $add_err"
 fi
 
@@ -227,7 +227,7 @@ if ! fetch_err=$(LC_ALL=C git -C "$tierpath" fetch origin "live:live" 2>&1); the
       warnings="$warnings
   - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $shown_url (main and live together, main default) before this tier can carry facts." ;;
     *)
-      fetch_err=$(gitlore_cut_url_credential "$fetch_err" "$url")
+      fetch_err=${fetch_err//"$url"/"$shown_url"}
       warnings="$warnings
   - could not fetch 'live' from the tier remote. git said: $fetch_err" ;;
   esac

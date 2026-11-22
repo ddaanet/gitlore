@@ -52,11 +52,11 @@ gitlore_add_tier_seed_remote() {
   shown_url=$(gitlore_url_for_display "$url")
   # main first so the remote's default branch settles on it, live second.
   if ! push_err=$(git -C "$seed" push -q -u origin main 2>&1); then
-    push_err=$(gitlore_cut_url_credential "$push_err" "$url")
+    push_err=${push_err//"$url"/"$shown_url"}
     die "could not push the seeded tier to $shown_url. git said: $push_err"
   fi
   if ! push_err=$(git -C "$seed" push -q origin live 2>&1); then
-    push_err=$(gitlore_cut_url_credential "$push_err" "$url")
+    push_err=${push_err//"$url"/"$shown_url"}
     die "pushed main but not live to $shown_url. git said: $push_err"
   fi
   rm -rf "$seed"

@@ -139,7 +139,7 @@ gitlore_same_repo_url() {
 # its remote holds is a take's business, not an integrity error.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
-  local mempath="$1" tier pin found=0 repo root revert err
+  local mempath="$1" tier pin found=0 repo root revert
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
   while IFS= read -r tier; do
@@ -165,11 +165,7 @@ $revert" >&2
 
   pin=$(gitlore_parent_pin_absent "$mempath")
   if [ -n "$pin" ]; then
-    # Non-fatal: the pin is read again below either way. git's words quote the
-    # remote as configured, credential included.
-    err=$(gitlore_git -C "$mempath" fetch -q --no-recurse-submodules origin live 2>&1) || true
-    [ -z "$err" ] || gitlore_cut_url_credential "$err" \
-      "$(git -C "$mempath" config --get remote.origin.url)" >&2
+    gitlore_git -C "$mempath" fetch -q --no-recurse-submodules origin live || true
     pin=$(gitlore_parent_pin_absent "$mempath")
   fi
   if [ -n "$pin" ]; then
@@ -181,8 +177,7 @@ $revert" >&2
   [ "$found" -eq 0 ]
 }
 
-# Fetch `origin live` into tier checkout $1, passing git's message through with
-# the remote's credential cut.
+# Fetch `origin live` into tier checkout $1, passing git's message through.
 # Return 1 when the fetch failed, so the remote was never read; a tier with no
 # remote, or a remote with no `live` yet, holds nothing more and returns 0.
 # Args: $1 = tier checkout path.
@@ -192,8 +187,7 @@ gitlore_tier_fetch_live() {
   if err=$(LC_ALL=C gitlore_git -C "$tierpath" fetch -q --no-recurse-submodules origin live 2>&1); then
     return 0
   fi
-  [ -z "$err" ] || gitlore_cut_url_credential "$err" \
-    "$(git -C "$tierpath" config --get remote.origin.url)" >&2
+  [ -z "$err" ] || printf '%s\n' "$err" >&2
   case "$err" in
     *"couldn't find remote ref"*) return 0 ;;
   esac
