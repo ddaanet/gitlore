@@ -1,3 +1,7 @@
+Status on 2026-11-22: declined by my human partner, all three findings. "If you
+are running in claude, you already trusted the repository, there's no threat
+model." Nothing below is scheduled; the file stays as a record.
+
 Provenance: dropped for gitlore by a session in the autodrive-handoff repository
 on 2026-11-18; promoted from `inbox/` to `plans/` on 2026-11-22. The brief below
 is kept as written; the sections after it are added. Subject file:
