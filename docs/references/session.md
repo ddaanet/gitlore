@@ -28,9 +28,9 @@ has no memory submodule entry, no-op.
    (D10).
 2. **Re-pin the plugin-path key** `gitlore.hooksDir`, so a plugin upgrade heals
    itself.
-3. **Emit the wrapper** `gitlore-pre-push` and the `gitlore-pre-commit` stub
-   into the git common dir. Idempotent and worktree-agnostic (D11, in
-   [hook-wrappers.md](hook-wrappers.md)).
+3. **Emit the wrapper** `gitlore-pre-push` into the git common dir, and delete
+   the `gitlore-pre-commit` stub an earlier install left there. Idempotent and
+   worktree-agnostic (D11, in [hook-wrappers.md](hook-wrappers.md)).
 4. **Read the hook-manager sentinel** after a clone or a new machine (`direct`
    re-runs the direct wiring; `manual` is a keyword; the three manager commands
    are printed for the user to run and nothing else is run, D45 — see

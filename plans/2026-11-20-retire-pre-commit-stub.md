@@ -179,4 +179,20 @@ brief's position is that the text is gitlore's own and the survey found one such
 file. Default: do it, matching the whole content exactly, nothing looser.
 
 Removal in task 3 adds no surface, the brief having settled that no other user
+
+## Status, 2026-11-22: task 3
+
+`emit-wrappers.sh` writes no `gitlore-pre-commit` and deletes an existing one
+from the common dir. The deletion sits there rather than in `wire-direct.sh`
+because `emit-wrappers.sh` runs on every `SessionStart` and install whatever the
+hook-manager sentinel says, while `wire-direct.sh` runs only under `direct`. The
+installation reference's "published boundary" paragraph and every statement that
+the stub is emitted are gone, and the tests assert the file absent after
+emission and after a `SessionStart` that found a stale one.
+
+What stays, against this task's wording: `exec_line` in `wire-direct.sh` and the
+cleanup it drives (the managed shim, the appended block, the pasted exec line),
+with its tests and the `installation.md` sentence describing it. A hook left
+calling the removed stub fails every commit with `not found`, and that cleanup
+is what removes it. Whether it goes too waits on my human partner's answer.
 exists.

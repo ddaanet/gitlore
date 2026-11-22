@@ -20,12 +20,11 @@ wrapper path · a per-worktree wrapper anchor.
 
 ## Hook Wrappers
 
-`SessionStart` writes two flat files into the repo's **git common dir** on every
-startup, resolved via `git rev-parse --git-common-dir`:
-
-- `<common-dir>/gitlore-pre-push`, the wrapper below
-- `<common-dir>/gitlore-pre-commit`, an exit-0 stub kept for tracked
-  hook-manager configs that still name it (D58)
+`SessionStart` writes one flat file, `<common-dir>/gitlore-pre-push`, the
+wrapper below, into the repo's **git common dir** on every startup, resolved via
+`git rev-parse --git-common-dir`. There is no `pre-commit` wrapper (D58); the
+same step deletes the exit-0 `gitlore-pre-commit` stub an earlier install left
+in the common dir.
 
 The common dir is shared across all worktrees (`--git-common-dir` → `.git` in
 the main worktree, `<main>/.git` in a linked one), so one emission is reachable

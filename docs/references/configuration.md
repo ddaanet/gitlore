@@ -50,17 +50,15 @@ its own report) or by the seven-day sweep (D51).
 > therefore injected at launch by the Memory Redirect Launcher, not written to a
 > settings file. See D10.
 
-**Hook wrappers:** `SessionStart` writes `gitlore-pre-commit` and
-`gitlore-pre-push` into the repo's **git common dir** on every startup.
-`gitlore-pre-push` delegates to the current plugin through
+**Hook wrappers:** `SessionStart` writes `gitlore-pre-push` into the repo's
+**git common dir** on every startup. It delegates to the current plugin through
 `git config gitlore.hooksDir` — so hook-manager configs name a stable path and
-plugin updates are transparent. `gitlore-pre-commit` is an exit-0 stub, kept for
-tracked hook-manager configs that still name it (D58). Resolving through
-`git rev-parse --git-common-dir` rather than a literal `.git/` is load-bearing
-(D11): the common dir is shared across worktrees, so one emission is reachable
-and executable from every worktree — including one where no Claude session has
-ever run — where `.git/` is a gitlink *file*. Every producer and every consumer
-resolves it that way; none hardcode it.
+plugin updates are transparent. There is no `pre-commit` wrapper (D58).
+Resolving through `git rev-parse --git-common-dir` rather than a literal `.git/`
+is load-bearing (D11): the common dir is shared across worktrees, so one
+emission is reachable and executable from every worktree — including one where
+no Claude session has ever run — where `.git/` is a gitlink *file*. Every
+producer and every consumer resolves it that way; none hardcode it.
 
 `autoMemoryDirectory` is deliberately absent from this inventory: a project tier
 honors only an absolute value, fixed at launch, so a value written from

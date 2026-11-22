@@ -31,7 +31,8 @@ EOF
   grep -q '# gitlore: managed' lefthook.yml
   grep -qF 'git rev-parse --git-common-dir' lefthook.yml
   grep -q 'gitlore-pre-push' lefthook.yml
-  run ! grep -q 'gitlore-pre-commit' lefthook.yml
+  # One wrapper reference: the pre-push one, so nothing is wired under pre-commit.
+  [ "$(grep -c 'git rev-parse --git-common-dir' lefthook.yml)" -eq 1 ]
 }
 
 @test "wire-lefthook is idempotent (marker present → no change)" {
@@ -69,7 +70,8 @@ pre-commit:
 EOF
   bash "$WIRE_LEFTHOOK"
   grep -q 'eslint' lefthook.yml
-  run ! grep -q 'gitlore-pre-commit' lefthook.yml
+  # One wrapper reference: the pre-push one, so nothing is wired under pre-commit.
+  [ "$(grep -c 'git rev-parse --git-common-dir' lefthook.yml)" -eq 1 ]
   grep -q 'gitlore-pre-push' lefthook.yml
 }
 
@@ -143,7 +145,8 @@ EOF
   run bash "$WIRE_OVERCOMMIT"
   [ "$status" -eq 0 ]
   grep -q '# gitlore: managed' .overcommit.yml
-  run ! grep -q 'gitlore-pre-commit' .overcommit.yml
+  # One wrapper reference: the PrePush one, so nothing is wired under PreCommit.
+  [ "$(grep -c 'git rev-parse --git-common-dir' .overcommit.yml)" -eq 1 ]
   grep -q 'gitlore-pre-push' .overcommit.yml
   grep -qF 'git rev-parse --git-common-dir' .overcommit.yml
   [ "$(cat .claude/gitlore-hook-setup)" = "overcommit --install" ]
@@ -394,5 +397,5 @@ WIRE_MANUAL="$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh"
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"git rev-parse --git-common-dir"* ]]
   [[ "$stderr" == *"gitlore-pre-push"* ]]
-  [[ "$stderr" != *"gitlore-pre-commit"* ]]
+  [[ "$stderr" != *"pre-commit"* ]]
 }

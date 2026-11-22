@@ -89,8 +89,6 @@ teardown() { teardown_tmp_repo; }
   bash "$RUN_INSTALL" memory
   [ -x .git/gitlore-pre-push ]
   [ -x .git/hooks/pre-push ]
-  # The stub stays for a consumer's tracked hook-manager config that names it.
-  [ -x .git/gitlore-pre-commit ]
   [ ! -e .git/hooks/pre-commit ]
 }
 

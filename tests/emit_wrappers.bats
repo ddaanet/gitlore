@@ -10,10 +10,20 @@ teardown() {
   teardown_tmp_repo
 }
 
-@test "emit-wrappers writes the pre-push wrapper and the pre-commit stub, both executable" {
+@test "emit-wrappers writes the pre-push wrapper, executable" {
   run bash "$EMIT"
   [ "$status" -eq 0 ]
-  [ -x .git/gitlore-pre-commit ]
+  [ -x .git/gitlore-pre-push ]
+}
+
+# The exit-0 stub an earlier version wrote, byte for byte. Fails as well when
+# emission writes the stub again.
+@test "emit-wrappers deletes a gitlore-pre-commit stub an earlier version left" {
+  printf '#!/usr/bin/env sh\n# Kept so hook-manager configs that still name this file keep working; it does nothing.\nexit 0\n' > .git/gitlore-pre-commit
+  chmod +x .git/gitlore-pre-commit
+  run bash "$EMIT"
+  [ "$status" -eq 0 ]
+  [ ! -e .git/gitlore-pre-commit ]
   [ -x .git/gitlore-pre-push ]
 }
 
@@ -114,26 +124,4 @@ stale_remedy_command() {
   # The wrapper must land in the shared common dir (= the main worktree's .git),
   # NOT next to the gitlink file (which would fail to write).
   [ -x "$TMP_REPO/.git/gitlore-pre-push" ]
-}
-
-# A consumer's tracked Lefthook/Husky/Overcommit config may still name
-# `gitlore-pre-commit` (a published boundary, D58), so the file stays and does
-# nothing: no hint, no exec of a real hook, exit 0.
-@test "the gitlore-pre-commit stub exits 0 silently when hooksDir is unset" {
-  bash "$EMIT"
-  run .git/gitlore-pre-commit
-  [ "$status" -eq 0 ]
-  [ -z "$output" ]
-}
-
-@test "the gitlore-pre-commit stub never execs a hook from gitlore.hooksDir" {
-  bash "$EMIT"
-  fake="$TMP_REPO/fakehooks"
-  mkdir -p "$fake"
-  printf '#!/usr/bin/env bash\necho real-hook-ran\nexit 1\n' > "$fake/pre-commit"
-  chmod +x "$fake/pre-commit"
-  git config gitlore.hooksDir "$fake"
-  run .git/gitlore-pre-commit
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"real-hook-ran"* ]]
 }

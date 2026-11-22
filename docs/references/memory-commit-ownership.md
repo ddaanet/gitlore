@@ -47,15 +47,13 @@ no hook; between the memory commit and that parent commit the gitlink floats
 the staging and says so, because a replayed commit must keep the pointer it
 recorded. FR11's approval stays: summarize, ask, then commit.
 
-**Hook-manager configs are a published boundary; `.git/hooks/pre-commit` is
-not.** A tracked `lefthook.yml`, `.husky/pre-commit` or `.overcommit.yml`
-written by an earlier install names `gitlore-pre-commit` and travels to every
-clone, so the installer cannot assume it was rewritten: `gitlore-pre-commit`
-stays in the common dir as an exit-0 stub, and new wiring installs `pre-push`
-only. The direct wiring wrote a file in the clone's own `.git/hooks`, which no
-one else reads; `wire-direct.sh` removes that shim when it is byte-for-byte what
-it wrote, strips the appended gitlore block from a hand-rolled hook, and leaves
-any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
+**No `pre-commit` wiring is left behind.** New wiring installs `pre-push` only,
+and every `SessionStart` deletes the exit-0 `gitlore-pre-commit` stub an earlier
+install left in the common dir. A `.git/hooks/pre-commit` that calls the stub
+would fail every commit with `not found`; `wire-direct.sh` removes the shim it
+once wrote and a hook whose whole content is the exec line the manual wiring
+once printed, strips the appended gitlore block from a hand-rolled hook, and
+leaves any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
 `gitlore.precommitCommand`.
 
 **D70 — The agent commits memory itself, with the summary passed in the call**

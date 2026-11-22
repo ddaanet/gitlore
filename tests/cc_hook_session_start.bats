@@ -19,7 +19,6 @@ assert_session_start_did_nothing() {
   [ -z "$output" ]                                  # no JSON on the CC channel
   run git config --get gitlore.hooksDir
   [ "$status" -ne 0 ]
-  [ ! -e .git/gitlore-pre-commit ]
   [ ! -e .git/gitlore-pre-push ]
 }
 
@@ -54,7 +53,6 @@ assert_session_start_did_nothing() {
   hook_output="$output"   # `run` below would otherwise overwrite it
   run git config --get gitlore.hooksDir
   [ "$status" -ne 0 ]
-  [ ! -e .git/gitlore-pre-commit ]
   [ ! -e .git/gitlore-pre-push ]
   # The user-visible channel: SessionStart's own JSON systemMessage, not stderr.
   [[ "$(printf '%s' "$hook_output" | jq -r '.systemMessage')" == *"could not be parsed"* ]]
@@ -75,7 +73,18 @@ assert_session_start_did_nothing() {
   [ "$status" -eq 0 ]
   [ ! -f .claude/settings.local.json ]
   [ "$(git config gitlore.hooksDir)" = "$CLAUDE_PLUGIN_ROOT/scripts/git-hooks" ]
-  [ -x .git/gitlore-pre-commit ]
+  [ -x .git/gitlore-pre-push ]
+}
+
+@test "a SessionStart deletes a gitlore-pre-commit stub an earlier version left" {
+  make_parent_with_memory
+  mkdir -p .claude
+  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
+  printf '#!/usr/bin/env sh\nexit 0\n' > .git/gitlore-pre-commit
+  chmod +x .git/gitlore-pre-commit
+  run bash "$SESSION_START"
+  [ "$status" -eq 0 ]
+  [ ! -e .git/gitlore-pre-commit ]
   [ -x .git/gitlore-pre-push ]
 }
 
