@@ -113,8 +113,8 @@ candidate, are not.
   when `CLAUDE_PROJECT_DIR` cannot be entered, or a failing
   `git config gitlore.hooksDir` or `emit-wrappers.sh`. Nor is the hook not
   running at all, for example with the plugin not enabled in that repository's
-  sessions; none of the three `.claude/settings.json` files has
-  `enabledPlugins`.
+  sessions; none of the three `.claude/settings.json` files enables gitlore
+  under `enabledPlugins`.
 - The fixture in `tests/cc_hook_session_start_sentinel.bats`
   (`a SessionStart under sentinel 'direct' removes a managed pre-commit shim`)
   plants the 102-byte shim, runs `session-start.sh` with a payload on stdin, and
@@ -127,8 +127,7 @@ candidate, are not.
   2026-06-04 and 2026-07-08. The candidate holds only if no SessionStart on
   `v0.10.0` or later ran in any of the three between 2026-10-15 and the survey.
   The commit dates give reason to doubt it: each repository has commits after
-  2026-10-15 (`edify` on 2026-10-16, 2026-11-17 and 2026-11-20; `cwd-safety` on
-  2026-10-23, 2026-11-13, 2026-11-18 and 2026-11-20; `micro-contrib` on
+  2026-10-15 (`edify` and `cwd-safety` as late as 2026-11-20, `micro-contrib` on
   2026-10-16), each with a memory gitlink commit on 2026-10-16. Whether those
   came from Claude Code sessions there is not known: no session transcripts
   remain for the three, and my human partner has since deleted the shims.
@@ -179,6 +178,7 @@ brief's position is that the text is gitlore's own and the survey found one such
 file. Default: do it, matching the whole content exactly, nothing looser.
 
 Removal in task 3 adds no surface, the brief having settled that no other user
+exists.
 
 ## Status, 2026-11-22: task 3
 
@@ -195,4 +195,3 @@ cleanup it drives (the managed shim, the appended block, the pasted exec line),
 with its tests and the `installation.md` sentence describing it. A hook left
 calling the removed stub fails every commit with `not found`, and that cleanup
 is what removes it. Whether it goes too waits on my human partner's answer.
-exists.

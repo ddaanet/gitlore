@@ -124,6 +124,12 @@ EOF
   [ "$(gitlore_url_for_display "git@github.com:acme/tier.git")" = "git@github.com:acme/tier.git" ]
   [ "$(gitlore_url_for_display "user:tok3n@host:acme/tier.git")" = "user@host:acme/tier.git" ]
   [ "$(gitlore_url_for_display "my.user_name-2@host:acme/tier.git")" = "my.user_name-2@host:acme/tier.git" ]
+  # An scp url whose userinfo is not a plain login has its host after the
+  # last `@`, so no part of a password holding `@` is printed; a plain login
+  # keeps a path holding `@`.
+  [ "$(gitlore_url_for_display "alice:s3c@ret@host:r")" = "alice@host:r" ]
+  [ "$(gitlore_url_for_display "al%69ce:s3c@ret@host:r")" = "host:r" ]
+  [ "$(gitlore_url_for_display "git@host:path@v2")" = "git@host:path@v2" ]
   [ "$(gitlore_url_for_display "https://host/p?x=a@b")" = "https://host/p?x=a@b" ]
   [ "$(gitlore_url_for_display "host:path@x")" = "host:path@x" ]
   [ "$(gitlore_url_for_display "/tmp/a@b/tier.git")" = "/tmp/a@b/tier.git" ]
@@ -291,4 +297,30 @@ EOF
   git rev-parse HEAD > "$(git rev-parse --git-path MERGE_HEAD)"
   run gitlore_store_mid_merge "$TMP_REPO"
   [ "$status" -eq 0 ]
+}
+
+# The store's .gitmodules comes from a shared remote; a tier path that leaves
+# the store is not listed, so no caller runs git outside it.
+@test "gitlore_tier_paths omits an empty, absolute or parent-escaping path" {
+  mkdir memory
+  local i=0 p
+  for p in '..' '../..' 'a/../../x' 'a/..' '/abs/path' ''; do
+    i=$((i + 1))
+    git config --file memory/.gitmodules "submodule.bad$i.path" "$p"
+  done
+  git config --file memory/.gitmodules "submodule.ok.path" "ok"
+  run gitlore_tier_paths memory
+  [ "$status" -eq 0 ]
+  [ "$output" = "ok" ]
+}
+
+@test "gitlore_tier_paths lists a spaced, nested or dotted-name path" {
+  mkdir memory
+  git config --file memory/.gitmodules "submodule.org tier.path" "org tier"
+  git config --file memory/.gitmodules "submodule.nest.path" "a/b"
+  git config --file memory/.gitmodules "submodule.d1.path" "a..b"
+  git config --file memory/.gitmodules "submodule.d2.path" "..a"
+  run gitlore_tier_paths memory
+  [ "$status" -eq 0 ]
+  [ "$output" = $'org tier\na/b\na..b\n..a' ]
 }

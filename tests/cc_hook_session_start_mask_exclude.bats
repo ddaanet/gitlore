@@ -132,3 +132,42 @@ has_block_once() {
   start_session
   has_block_once memory
 }
+
+# A scratch store with an in-tree .git directory inside the parent repository:
+# git names its exclude `.git/info/exclude`, relative to the store.
+make_dir_gitdir_store() {
+  mkdir -p "$TMP_REPO/dirstore"
+  git -C "$TMP_REPO/dirstore" init -q
+}
+
+@test "a store whose .git is a directory gets the block in its own exclude, not the caller's repository" {
+  make_dir_gitdir_store
+  [ "$(git -C dirstore rev-parse --git-path info/exclude)" = ".git/info/exclude" ]
+  source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+  # The caller's cwd is the parent repository, not the store.
+  gitlore_exclude_store_masks dirstore
+  grep -Fqx -- "$GITLORE_MASK_EXCLUDE_MARKER" dirstore/.git/info/exclude
+  [ -f .git/info/exclude ]
+  run ! grep -Fqx -- "$GITLORE_MASK_EXCLUDE_MARKER" .git/info/exclude
+}
+
+@test "a directory with no .git inside a parent repository leaves the parent's exclude alone" {
+  mkdir -p "$TMP_REPO/unchecked"
+  mkdir -p .git/info
+  : > .git/info/exclude
+  source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+  gitlore_exclude_store_masks unchecked
+  [ ! -s .git/info/exclude ]
+  # Without the guard the call would make a gitdir of its own in the directory.
+  [ ! -e unchecked/.git ]
+}
+
+@test "a tier path of .. in the store's .gitmodules writes no block into the parent repository" {
+  make_parent_with_memory
+  mount_tier_at_live ddaanet
+  git config --file memory/.gitmodules submodule.escape.path ..
+  start_session
+  has_block_once memory/ddaanet
+  [ -f .git/info/exclude ]
+  run ! grep -Fqx -- "$(printf '%s' "$BLOCK" | head -n 1)" .git/info/exclude
+}

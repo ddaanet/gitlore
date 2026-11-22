@@ -20,13 +20,22 @@
 # activation manifest is line-oriented, so such a tier could never be listed.
 # No stderr redirect: --get-regexp is silent on no-match (rc=1, verified), so any
 # message here is a real failure worth seeing.
+# A path that is empty, absolute, or holds a `..` segment is not printed: the
+# `.gitmodules` arrives from a shared remote, and callers run git in
+# "$mempath/<path>", so such a path would act outside the store. Bound: the
+# check reads the path as text; a symlink inside the store is not followed or
+# checked.
 gitlore_tier_paths() {
-  local mempath="$1" rec
+  local mempath="$1" rec path
   [ -f "$mempath/.gitmodules" ] || return 0
   # LC_ALL=C: a NUL-delimited `read`,
   # against the bash 5.0-5.3 multibyte `read -d ''` overshoot (BP#65).
   while IFS= LC_ALL=C read -r -d '' rec; do
-    printf '%s\n' "${rec#*$'\n'}"
+    path="${rec#*$'\n'}"
+    case "$path" in
+      '' | /* | .. | ../* | */.. | */../*) continue ;;
+    esac
+    printf '%s\n' "$path"
   done < <(git config --file "$mempath/.gitmodules" -z --get-regexp '^submodule\..*\.path$')
   return 0
 }
@@ -181,10 +190,12 @@ gitlore_credential_url_refusal() {
 # — and goes whole. An ssh url keeps a plain login, which names the account
 # that reaches the host: the userinfo up to its first literal `:` is kept alone
 # when it is one (`user:pw@` shows `user@`), and otherwise the userinfo goes
-# whole (a percent-encoded `user%3Apw@`). Only a plain login is ever printed, so
-# no encoding of a secret gets through. A url
-# with no userinfo, a local path and a `@` that sits in a path or a query are
-# printed as given.
+# whole (a percent-encoded `user%3Apw@`). Of the text before the authority's
+# last `@`, or before an scp url's last `@` when its userinfo is not a plain
+# login, only a plain login is printed. A url with no userinfo, a local path and
+# a `@` that sits in a path or a query are printed as given. Bound: a
+# `scheme://` url whose password holds a literal `/` is not seen as carrying
+# one, because the authority ends at the first `/`; it prints as given.
 # Args: $1 = a url.
 gitlore_url_for_display() {
   gitlore_url_without_userinfo "$1" login
@@ -194,11 +205,17 @@ gitlore_url_for_display() {
 # Under `login`, an ssh url's userinfo up to its first literal `:` is kept, with
 # nothing after it, when it is a plain login: made solely of ASCII letters,
 # digits, `.`, `_` and `-`, a class spelled out letter by letter so no locale
-# widens it. Otherwise, empty included, the userinfo goes whole, so what is
-# printed is only ever a plain login and no encoding of a secret survives.
+# widens it. Otherwise, empty included, the userinfo goes whole.
 # The scp form `[userinfo@]host:path` is told from a `@` in a plain path by the
-# `:` that follows its `@`. Bound: a password holding `@` is not parsed — the
-# text after the authority's last `@` is the host.
+# `:` that follows its `@`. The host follows the authority's last `@` in a
+# `scheme://` url; in the scp form it follows the first `@` when the text before
+# that `@` is a plain login (`git@host:path@v2` keeps its path), and the last
+# `@` otherwise, so a password holding `@` leaves nothing of itself printed. So
+# of the userinfo only a plain login is printed. Bound: an scp url whose
+# userinfo is not a plain login and whose path holds `@` (`alice:pw@host:r@x`)
+# prints mangled, and is refused all the same; a `scheme://` url whose password
+# holds a literal `/` is not seen as carrying one, because the authority ends at
+# the first `/`, and prints as given.
 # Args: $1 = a url, $2 = `login` or `none`.
 gitlore_url_without_userinfo() {
   local url="$1" keep="$2" scheme rest authority userinfo host path
@@ -229,7 +246,11 @@ gitlore_url_without_userinfo() {
     /*|./*|../*) printf '%s\n' "$url" ;;
     *@*:*)
       userinfo=${url%%@*}
-      rest=${url#*@}
+      if gitlore_is_plain_login "$userinfo"; then
+        rest=${url#*@}
+      else
+        rest=${url##*@}
+      fi
       if [ "$keep" = login ] && gitlore_is_plain_login "${userinfo%%:*}"; then
         printf '%s@%s\n' "${userinfo%%:*}" "$rest"
       else

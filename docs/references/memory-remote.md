@@ -210,11 +210,18 @@ a url of its own, so a report that names one is a channel for both. Four rules
   userinfo up to its first literal `:` is kept alone when it is one (`user:pw@`
   shows `user@`), and otherwise the userinfo goes whole (a percent-encoded
   `user%3Apw@`, which git decodes to the same password in an `ssh://` url and
-  passes as written in the scp form). Only a plain login is ever printed, so no
-  encoding of a secret passes; the bound is that a login outside the class is
-  treated as a secret too. A url with no userinfo, a local path and an `@` in a
-  path or query print as given. A password holding `@` is not parsed: the text
-  after the authority's last `@` is the host.
+  passes as written in the scp form). The host follows the authority's last `@`
+  in a `scheme://` url; in the scp form it follows the first `@` when the text
+  before that `@` is a plain login (`git@host:path@v2` keeps its path), and the
+  last `@` otherwise. So of the text before that `@` only a plain login is
+  printed, and a password holding `@` leaves nothing of itself printed. A url
+  with no userinfo, a local path and an `@` in a path or query print as given.
+  The bounds: a login outside the class is treated as a secret too; an scp url
+  whose userinfo is not a plain login and whose path holds `@`
+  (`alice:pw@host:r@x`) prints mangled, and is refused all the same; and a
+  `scheme://` url whose password holds a literal `/` is not seen as carrying
+  one, because the authority ends at the first `/`, so it prints as given and is
+  not refused.
 - **Compared.** Two urls name one repository when both, put through D64's https
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote

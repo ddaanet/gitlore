@@ -8,8 +8,11 @@
 # worktree, including session-less ones.
 #
 # pre-commit is not wired (D58): a memory commit is the agent's own act. A
-# pre-commit file this script wrote in an earlier version is removed or has its
-# gitlore block stripped; any other pre-commit hook is left byte-for-byte alone.
+# pre-commit file whose whole content is gitlore's own text is removed: the
+# shim an earlier version wrote, or the exec line gitlore printed for pasting,
+# with or without a shebang line. A pre-commit hook ending in the block an
+# earlier version appended has that block stripped. Any other pre-commit hook
+# is left byte-for-byte alone.
 #
 # Exec semantics: the appended `exec ...` replaces the shell process, so any
 # lines AFTER the gitlore block in an existing hook will not run. Refuses
@@ -20,7 +23,8 @@ set -euo pipefail
 # shellcheck disable=SC2016  # $(...) and $@ are literal; the hook expands them
 exec_line='exec "$(git rev-parse --git-common-dir)/gitlore-pre-commit" "$@"'
 
-# Retire the pre-commit file an earlier version wrote. Compared byte for byte
+# Retire gitlore's own pre-commit text, the shim or the pasted exec line, and
+# the block appended to another hook. Compared byte for byte
 # (the trailing `x` keeps command substitution from eating a final newline).
 f=$(git rev-parse --git-path hooks/pre-commit)
 if [ -f "$f" ]; then

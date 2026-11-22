@@ -67,7 +67,7 @@ masks_in() {
   done
 }
 
-@test "the root commit stage, not the tier sync or a take, is what reaches the masks" {
+@test "once the exclude is written, no stage of the commit holds a mask" {
   seed_commit_with_masks
   # gitlore_commit_root wrapped: what is staged in memory when it is entered,
   # after the tier sync and the take records ran, and what its commit holds.

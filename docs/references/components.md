@@ -43,17 +43,18 @@ the git and decides (D7).
   fast-forward take (D76, D84), because an unpublished merge is redone at every
   upstream update ([publishing-divergence.md](publishing-divergence.md), and for
   D84 [session-decisions.md](session-decisions.md)).
-- **Claude Code hooks** — `SessionStart` reports and writes no index and moves
-  no module (D59, D74), and does the most work; it is also where a new
-  worktree's memory worktree is created, lazily, so worktree support is uniform
-  however the worktree came to be (no `WorktreeCreate` hook; `WorktreeRemove`
-  tears it down, advisory only). The rest are single-purpose: `PostToolBatch`
-  reports a mid-session plugin upgrade (D21), the `PreToolUse`/`PostToolBatch`
-  index pair keys on what changed rather than on what the call declared (D31),
-  per agent so a parent batch cannot consume a subagent's baseline, a
-  `PostToolBatch` relay drainer delivers — as `SessionStart` does at a
-  compaction or resume — the reports hooks write from inside a subagent, whose
-  own output reaches nobody else (D51), and
+- **Claude Code hooks** — `SessionStart` reports, writes no index, moves no
+  module (D59, D74), and writes each store's local exclude, which keeps a
+  sandbox mask at a store root out of a commit (D89), and does the most work; it
+  is also where a new worktree's memory worktree is created, lazily, so worktree
+  support is uniform however the worktree came to be (no `WorktreeCreate` hook;
+  `WorktreeRemove` tears it down, advisory only). The rest are single-purpose:
+  `PostToolBatch` reports a mid-session plugin upgrade (D21), the
+  `PreToolUse`/`PostToolBatch` index pair keys on what changed rather than on
+  what the call declared (D31), per agent so a parent batch cannot consume a
+  subagent's baseline, a `PostToolBatch` relay drainer delivers — as
+  `SessionStart` does at a compaction or resume — the reports hooks write from
+  inside a subagent, whose own output reaches nobody else (D51), and
   `PostToolUse(EnterWorktree|ExitWorktree)` guards against in-process worktree
   drift (D15); `SubagentStart` tells each subagent but a fork where the store is
   and that its index is not loaded there (D87, in
