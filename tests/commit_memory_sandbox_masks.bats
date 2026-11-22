@@ -14,7 +14,8 @@ load helpers/commit-memory
 # the store root while the commit stages. The fixture stands them in as regular
 # empty files, the shape the brief's commit recorded (blob e69de29). A
 # character-device mask is not reproduced: mknod needs root, and the suite runs
-# unprivileged.
+# unprivileged. A session start has run before the masks appear, as in any
+# session that commits: its exclude stage (D89) is what keeps them out.
 MASKS=(.claude/agents .claude/commands .claude/hooks .claude/launch.json
   .claude/loop.md .claude/output-styles .claude/routines
   .claude/scheduled_tasks.json .claude/settings.json .claude/skills
@@ -22,16 +23,18 @@ MASKS=(.claude/agents .claude/commands .claude/hooks .claude/launch.json
 
 # The approved commit the brief describes: a new root fact and its index line,
 # and a tier fact whose commit moves the tier gitlink the root commit records.
-# Leaves the masks in place at the store root.
+# Leaves the masks in place at the root of the store at $1 (default memory).
 seed_commit_with_masks() {
+  local at="${1:-memory}"
   make_parent_with_memory
   mount_tier_at_live ddaanet
+  start_session
   seed_tier_bullet ddaanet org-fact.md "org hook"
   seed_root_bullet sandbox-fact.md "root hook"
   printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
-  mkdir -p memory/.claude
+  mkdir -p "$at/.claude"
   local m
-  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  for m in "${MASKS[@]}"; do : > "$at/$m"; done
   SUMMARY='== ddaanet ==
 
 ddaanet: record the org fact
@@ -39,6 +42,14 @@ ddaanet: record the org fact
 == memory ==
 
 memory: record the sandbox fact'
+}
+
+# Run SessionStart in the fixture as a launched, enabled session does.
+start_session() {
+  mkdir -p .claude
+  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
+  GITLORE_LAUNCHED=1 run --separate-stderr bash "$PLUGIN_ROOT/scripts/cc-hooks/session-start.sh"
+  [ "$status" -eq 0 ]
 }
 
 # The paths commit $2 of store $1 adds or changes, one per line, sorted.
@@ -102,4 +113,51 @@ gitlore_commit_root() {
   done
   # The parent records the memory commit the run made.
   [ "$(git -C "$TMP_REPO" rev-parse :memory)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "masks at a tier's root stay out of the tier's commit and memory's" {
+  seed_commit_with_masks memory/ddaanet
+  cd memory
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<"$SUMMARY"
+  [ "$status" -eq 0 ]
+  [ "$(commit_paths ddaanet HEAD)" = "$(printf '%s\n' MEMORY.md org-fact.md)" ]
+  [ "$(commit_paths . HEAD)" = "$(printf '%s\n' MEMORY.md ddaanet sandbox-fact.md)" ]
+  [ -z "$(git -C ddaanet ls-files -- .claude .mcp.json)" ]
+  [ -z "$(git -C ddaanet status --porcelain)" ]
+}
+
+@test "ignored masks at the root are not root content: a tier-only summary commits" {
+  make_parent_with_memory
+  mount_tier_at_live ddaanet
+  start_session
+  seed_tier_bullet ddaanet org-fact.md "org hook"
+  mkdir -p memory/.claude
+  local m
+  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  cd memory
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== ddaanet ==
+
+ddaanet: record the org fact'
+  [ "$status" -eq 0 ]
+  [[ "$stderr" != *"no 'memory' section"* ]] || false
+  [ "$(git -C ddaanet log -1 --pretty=%s)" = "ddaanet: record the org fact" ]
+  [ -z "$(commit_paths . HEAD | masks_in)" ]
+}
+
+@test "ignored masks at a tier's root do not make the tier a store with changes" {
+  make_parent_with_memory
+  mount_tier_at_live ddaanet
+  start_session
+  seed_root_bullet sandbox-fact.md "root hook"
+  printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
+  mkdir -p memory/ddaanet/.claude
+  local m
+  for m in "${MASKS[@]}"; do : > "memory/ddaanet/$m"; done
+  cd memory
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== memory ==
+
+memory: record the sandbox fact'
+  [ "$status" -eq 0 ]
+  [ "$(git log -1 --pretty=%s)" = "memory: record the sandbox fact" ]
+  [ "$(commit_paths . HEAD)" = "$(printf '%s\n' MEMORY.md sandbox-fact.md)" ]
 }

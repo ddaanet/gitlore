@@ -33,6 +33,9 @@ source "$PLUGIN_ROOT/scripts/lib/session-diagnostics.sh"
 # gitlore_retire_store_gates, the retired-gate cleanup stage below.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/session-gate-cleanup.sh"
+# gitlore_exclude_masks, the sandbox-mask exclude after the tier stage (D89).
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
 
 # Guard 1: gitlore.enabled
 # Guard on the file rather than suppressing jq: "no settings.json" is the normal
@@ -232,6 +235,8 @@ fi
 # unresolvable in unresolvable_tiers, which the two reports below read.
 unresolvable_tiers=""
 gitlore_sync_nested_tiers "$mempath"
+# Every store, a tier this stage cloned included, ignores root dot-entries.
+gitlore_exclude_masks "$mempath"
 if [ -n "$gitlore_line_stores" ]; then
   case "$gitlore_line_cmd" in
     push|merge) add_report "gitlore: Run /gitlore:$gitlore_line_cmd ($gitlore_line_stores)" ;;

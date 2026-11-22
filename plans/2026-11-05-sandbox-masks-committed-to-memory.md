@@ -149,3 +149,31 @@ Order matters: task 1 before any fix.
   Default: explicit-path staging, no refusal.
 - Fork B: nothing is decided about the continuation and tier-sync `add -A` sites
   until task 1 shows whether they stage masks. Do not change them first.
+
+### Status (2026-11-22, decided and done)
+
+- Decided by my human partner on 2026-11-22: the proposal is the fix, recorded
+  as D89 in `docs/decisions.md` and argued in
+  `docs/references/session-decisions.md`. Fork A is settled against both of its
+  options; Fork B needs no decision, since the staging code is unchanged.
+- Done: `scripts/lib/session-mask-exclude.sh` holds the stage, called by
+  `scripts/cc-hooks/session-start.sh` after the tier stage. The parked test is
+  `tests/commit_memory_sandbox_masks.bats`, its fixture now running a session
+  start before the masks appear; green, holding the task 2 assertion (the tier
+  gitlink and the index line in the commit). The stage itself is covered by
+  `tests/cc_hook_session_start_mask_exclude.bats`.
+- Probed in fixtures, each now a test in
+  `tests/commit_memory_sandbox_masks.bats`:
+  - Masks at a tier's root: with no exclude, the tier sync's `add -A` stages
+    them into the tier's commit; with only masks in a tier, memory's status
+    shows the tier modified and the commit refuses with
+    `store 'ddaanet' has changes and no section`. With the exclude, neither.
+  - The section check: with no exclude, masks at memory's root and a tier-only
+    summary refuse with
+    `the root store has changes beyond its tiers and no 'memory' section`. With
+    the exclude, `status --porcelain` does not list them, the check does not
+    count them, and the commit lands.
+  - A store created mid-session has no exclude until the next session start:
+    install and `add-tier` write none, so a commit in that same session run from
+    a sandboxed call stages the masks as before the fix. Open for my human
+    partner: whether install and `add-tier` call the stage too.

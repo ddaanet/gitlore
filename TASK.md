@@ -1,3 +1,0 @@
-## Current task
-
-The fan-out of TODO.md's unblocked items and the triage of inbox/ asked for on 2026-11-22 are finished: inbox/ is empty, every brief lives in plans/ and TODO.md points at the ones that are work. One thread is decided and not started: gitlore refuses a url that carries a secret at gitlore-add-tier and at install, in place of the reverted cut of credentials from git's relayed words; its contracts are in plans/2026-11-22-refuse-credentialed-urls.md. The release of dev through edify:release stays on hold at my human partner's word. First action: my human partner asked for the pending list, so report TODO.md's open decisions and remaining items as loaded, start none of them, and wait for their pick.

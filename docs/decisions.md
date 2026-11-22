@@ -208,9 +208,10 @@ silent passthrough on refusal · patching a consumer's generated copy ·
 containment under the root as the whole test · refusing every `.claude`
 component · requiring exactly one index entry.
 
-**The session** — what SessionStart says to whom, and why it moves memory
-nowhere. [session-decisions.md](references/session-decisions.md); the wiring
-itself is in [session.md](references/session.md)
+**The session** — what SessionStart says to whom, why it moves memory nowhere,
+and what it keeps every store from staging.
+[session-decisions.md](references/session-decisions.md); the wiring itself is in
+[session.md](references/session.md)
 
 - **D14** — user-facing SessionStart output goes on `systemMessage`
 - **D59** — SessionStart moves no module; every advance is an explicit take or
@@ -233,6 +234,11 @@ itself is in [session.md](references/session.md)
   when any is behind, else none, and none while memory holds a merge, whose
   report names the remedy; `unreachable` replaces the local position and names
   none; a store with its own message and no push or merge is left out
+- **D89** — SessionStart writes a block into the local exclude file of memory
+  and of each mounted tier, ignoring root dot-entries (`/.*`) except
+  `.gitlore-tiers`, `.gitmodules`, `.gitignore` and `.gitattributes`, so the
+  command sandbox's masks at a store root are never staged; the commit path
+  keeps its `add -A`
 
 *Rejected:* a `WorktreeCreate` hook · the clean-only fast-forward at session
 start · moving a tier at `SessionStart` · composing at `SessionStart` ·
@@ -241,7 +247,8 @@ deciding from last-fetched state only at `SessionStart` · an unbounded fetch in
 a hook · one position line per store · hint wording that tells a `HEAD` diverged
 from `live` from a divergence from the remote · a diagnostics paragraph naming
 `/gitlore:merge` for a tier whose `live` is ahead of `HEAD` · a status word
-carrying more than a position.
+carrying more than a position · explicit-path staging in the commit · a refusal
+of zero-byte entries at the store root.
 
 **Active recall** — why recall is a skill the agent runs itself, and what a
 subagent is told so it can. [active-recall.md](references/active-recall.md)
