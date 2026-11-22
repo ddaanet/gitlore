@@ -94,6 +94,31 @@ reasoning goes with it.
 - Nothing in the brief's steps is done. The root cause of task 1 is
   uninvestigated.
 
+## Cause of task 1
+
+No early exit in `session-start.sh` keeps the managed shim, and current code
+removes it.
+
+- `cwd-safety`, `edify` and `micro-contrib` each hold a `.claude/settings.json`
+  with `gitlore.enabled` true, a `memory/` directory with a `gitlore-memory`
+  submodule entry in `.gitmodules`, and `.claude/gitlore-hook-setup` reading
+  `direct`. All three guards and the sentinel arm pass, so none of the three
+  early exits (no settings file, parse error or not enabled, no submodule) sits
+  behind the survey's repositories.
+- The fixture in `tests/cc_hook_session_start_sentinel.bats`
+  (`a SessionStart under sentinel 'direct' removes a managed pre-commit shim`)
+  plants the 102-byte shim, runs `session-start.sh` with a payload on stdin, and
+  finds the shim gone and `pre-push` wired. It fails if SessionStart exits
+  before the sentinel block, if the sentinel is not `direct`, or if the `direct`
+  arm stops calling `wire-direct.sh`.
+- The removal is in `wire-direct.sh` since commit `0bbab92c` (2026-10-11), first
+  tagged `v0.10.0` (2026-10-15). The three shims are dated 2026-06-04,
+  2026-06-04 and 2026-07-08, all before that tag. A session on gitlore older
+  than `v0.10.0` runs a `wire-direct.sh` that does not know the shim, so the
+  shim survives. This is the one candidate left, but nothing in the repositories
+  records which gitlore version their sessions ran, so it is inferred by
+  elimination, not observed. No code change follows from task 1.
+
 ## Tasks
 
 Order matters: each task needs the one before it.
