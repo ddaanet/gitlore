@@ -1,0 +1,104 @@
+#!/usr/bin/env bats
+# $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
+# shellcheck disable=SC2154
+bats_require_minimum_version 1.5.0
+
+load helpers/setup
+load helpers/fixtures
+load helpers/tier-fixtures
+load helpers/commit-memory
+
+# The Claude Code command sandbox leaves zero-byte entries on disk under a
+# sandboxed call's working directory for as long as the call runs. The commit
+# skill runs gitlore-commit from inside the memory store, so the masks sit at
+# the store root while the commit stages. The fixture stands them in as regular
+# empty files, the shape the brief's commit recorded (blob e69de29). A
+# character-device mask is not reproduced: mknod needs root, and the suite runs
+# unprivileged.
+MASKS=(.claude/agents .claude/commands .claude/hooks .claude/launch.json
+  .claude/loop.md .claude/output-styles .claude/routines
+  .claude/scheduled_tasks.json .claude/settings.json .claude/skills
+  .claude/workflows .mcp.json)
+
+# The approved commit the brief describes: a new root fact and its index line,
+# and a tier fact whose commit moves the tier gitlink the root commit records.
+# Leaves the masks in place at the store root.
+seed_commit_with_masks() {
+  make_parent_with_memory
+  mount_tier_at_live ddaanet
+  seed_tier_bullet ddaanet org-fact.md "org hook"
+  seed_root_bullet sandbox-fact.md "root hook"
+  printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
+  mkdir -p memory/.claude
+  local m
+  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  SUMMARY='== ddaanet ==
+
+ddaanet: record the org fact
+
+== memory ==
+
+memory: record the sandbox fact'
+}
+
+# The paths commit $2 of store $1 adds or changes, one per line, sorted.
+commit_paths() {
+  git -C "$1" diff-tree --no-commit-id --name-only -r -z "$2" | tr '\0' '\n' | sort
+}
+
+# Every mask path in the listing on stdin, one per line.
+masks_in() {
+  local listing m
+  listing=$(cat)
+  for m in "${MASKS[@]}"; do
+    if grep -Fqx -- "$m" <<<"$listing"; then printf '%s\n' "$m"; fi
+  done
+}
+
+@test "the root commit stage, not the tier sync or a take, is what reaches the masks" {
+  seed_commit_with_masks
+  # gitlore_commit_root wrapped: what is staged in memory when it is entered,
+  # after the tier sync and the take records ran, and what its commit holds.
+  stub_commit_script "eval \"\$(declare -f gitlore_commit_root | sed '1s/gitlore_commit_root/gitlore_commit_root_unwrapped/')\"
+gitlore_commit_root() {
+  git -C \"\$1\" diff --cached --name-only -z | tr '\\0' '\\n' > \"$BATS_TEST_TMPDIR/staged-on-entry\"
+  gitlore_commit_root_unwrapped \"\$@\" || return 1
+  git -C \"\$1\" diff-tree --no-commit-id --name-only -r -z HEAD | tr '\\0' '\\n' > \"$BATS_TEST_TMPDIR/root-commit\"
+}"
+  cd memory
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 0 ]
+  [ -f "$BATS_TEST_TMPDIR/staged-on-entry" ]
+  # Nothing upstream of the root commit staged a mask in memory.
+  [ -z "$(masks_in < "$BATS_TEST_TMPDIR/staged-on-entry")" ]
+  # The tier sync stages only inside the tier, and its commit holds the fact.
+  [ -z "$(commit_paths ddaanet HEAD | masks_in)" ]
+  [[ "$(commit_paths ddaanet HEAD)" == *org-fact.md* ]] || false
+  # The root commit is the one that would carry them: gitlore_commit_root.
+  [ -s "$BATS_TEST_TMPDIR/root-commit" ]
+  [ -z "$(masks_in < "$BATS_TEST_TMPDIR/root-commit")" ]
+}
+
+@test "gitlore-commit run from the store holds what the summary names and no mask" {
+  seed_commit_with_masks
+  [ -x "$PLUGIN_ROOT/bin/gitlore-commit" ]
+  cd memory
+  # The skill's form: from the memory store, the summary on stdin.
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<"$SUMMARY"
+  [ "$status" -eq 0 ]
+  [ "$(git log -1 --pretty=%s)" = "memory: record the sandbox fact" ]
+  paths=$(commit_paths . HEAD)
+  [ -z "$(masks_in <<<"$paths")" ]
+  # What the commit carries besides: the fact, its index line, the tier gitlink.
+  [ "$paths" = "$(printf '%s\n' MEMORY.md ddaanet sandbox-fact.md)" ]
+  [[ "$(git show HEAD:MEMORY.md)" == *'](sandbox-fact.md) — root hook'* ]] || false
+  [ "$(git rev-parse HEAD:ddaanet)" = "$(git -C ddaanet rev-parse HEAD)" ]
+  # The masks are left where the sandbox put them, untracked and untouched.
+  local m
+  for m in "${MASKS[@]}"; do
+    [ -f "$m" ] && [ ! -s "$m" ]
+    [ -z "$(git ls-files -- "$m")" ]
+  done
+  # The parent records the memory commit the run made.
+  [ "$(git -C "$TMP_REPO" rev-parse :memory)" = "$(git rev-parse HEAD)" ]
+}

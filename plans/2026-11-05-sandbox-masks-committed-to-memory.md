@@ -98,6 +98,42 @@ Order matters: task 1 before any fix.
      char-device entry that was not in the approved summary.
    - Checked by: the task 1 and task 2 tests, `just precommit`.
 
+### Status (2026-11-22)
+
+- Task 1 is reproduced in
+  `plans/2026-11-05-sandbox-masks-committed-to-memory.bats.parked`, red against
+  the current tree; it moves to `tests/commit_memory_sandbox_masks.bats` with
+  the fix, since a red suite fails the gate. The commit skill runs
+  `gitlore-commit` from inside the memory store, so the masks sit at the store
+  root. A wrapper around `gitlore_commit_root` shows nothing mask-like staged
+  when it is entered, after the tier sync and the take records ran, and the
+  masks in the commit it makes: the stage at
+  `scripts/lib/resolve-sync-memory.sh` `add -A -- .` is the site. The tier
+  sync's `add -A` runs inside each tier, which root-level masks do not reach;
+  the continuation is not on the commit path. A character-device mask is not
+  reproduced: `mknod` needs root.
+- Tasks 2 and 3 are stopped. Explicit-path staging, tried as `add -u` plus the
+  untracked files the store's `MEMORY.md` links to, keeps the tier gitlink and
+  the index lines and turns both new tests green, but drops untracked files no
+  index line names, which the commit carries now: a new `.gitlore-tiers`
+  manifest, and every suite fixture that writes an unindexed `memory/notes.md`.
+  Against it, 32 existing tests across `commit_memory.bats`,
+  `commit_memory_landing.bats`, `commit_memory_compose_pending.bats`,
+  `commit_memory_cwd.bats`, `commit_tier_ahead_pin.bats` and
+  `tier_lockstep.bats` fail; the six in `commit_memory_landing.bats` also
+  because their git shadow matches `memory add -A` literally. The prototype was
+  reverted. Fork A needs a rule for which untracked paths a memory commit takes.
+
+- Proposed on 2026-11-22, not decided: each store's local `.git/info/exclude`
+  ignores root dot-entries (`/.*`) except `.gitlore-tiers`, `.gitmodules`,
+  `.gitignore` and `.gitattributes`, and the staging code stays as it is. Probed
+  in a scratch repository: with that exclude, `git add -A -- .` takes
+  `notes.md`, `.gitlore-tiers` and `.gitignore` and leaves `.claude/*`,
+  `.mcp.json` and `.bashrc`. Its cost: a store takes no other new root dotfile
+  without `git add -f`. Not probed: a mask left inside a tier, and whether the
+  section check in `scripts/commit-memory.sh` stops counting ignored entries as
+  root content.
+
 ### Design forks (awaiting my human partner)
 
 - Fork A: how the fix is made. Explicit-path staging in the commit path, or a
