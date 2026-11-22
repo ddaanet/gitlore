@@ -171,6 +171,13 @@ else
   [ -n "$description" ] || \
     die "create needs a 'description=' — it becomes the tier's routing guidance, which is how every consumer learns what belongs in it."
 fi
+# A url holding a secret is refused before any git call takes it, in both
+# modes: git prints a url as given, in its errors, in .gitmodules and in the
+# tier's config, so a token handed over here would reach all of them. A url
+# derived from gh below never carries one.
+if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
+  die "$(gitlore_credential_url_refusal "$url" "nothing was mounted")"
+fi
 
 # --------------------------------------------------------------- create branch
 # Seed the tier's content and its remote BEFORE mounting, so the mount below is
@@ -190,13 +197,8 @@ fi
 # mode it may have been derived from gh since the check in
 # scripts/lib/add-tier-seed.sh.
 check_url "$url"
-# Every message shows the url with its credential cut, and git's words quote it
-# as given: what this script prints reaches the agent, which drafts the commit
-# of a mount it leaves staged. Only git's own calls take $url.
-shown_url=$(gitlore_url_for_display "$url")
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
-  add_err=${add_err//"$url"/"$shown_url"}
-  die "submodule add failed for $shown_url. git said: $add_err"
+  die "submodule add failed for $url. git said: $add_err"
 fi
 
 tierpath="$mempath/$name"
@@ -206,10 +208,9 @@ tierpath="$mempath/$name"
 
 # `submodule add` recorded $url as given: the tier's own remote keeps it, so
 # pushes stay on the transport the person chose. The tracked entry takes the
-# https form, which a clone fetches with no GitHub SSH key, with any userinfo
-# cut: a url may carry a token, and .gitmodules is tracked. The rewrite dirties
+# https form, which a clone fetches with no GitHub SSH key. The rewrite dirties
 # the .gitmodules `submodule add` staged, so it is staged again.
-recorded_url=$(gitlore_url_without_userinfo "$(gitlore_github_https_url "$url")" login)
+recorded_url=$(gitlore_github_https_url "$url")
 if [ "$recorded_url" != "$url" ]; then
   git config --file "$mempath/.gitmodules" "submodule.${name}.url" "$recorded_url" || \
     die "could not record the tracked url for tier '$name' in $mempath/.gitmodules."
@@ -225,9 +226,8 @@ if ! fetch_err=$(LC_ALL=C git -C "$tierpath" fetch origin "live:live" 2>&1); the
   case "$fetch_err" in
     *"couldn't find remote ref"*|*"does not appear to be"*)
       warnings="$warnings
-  - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $shown_url (main and live together, main default) before this tier can carry facts." ;;
+  - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $url (main and live together, main default) before this tier can carry facts." ;;
     *)
-      fetch_err=${fetch_err//"$url"/"$shown_url"}
       warnings="$warnings
   - could not fetch 'live' from the tier remote. git said: $fetch_err" ;;
   esac
@@ -263,7 +263,7 @@ if [ -z "$desc" ]; then
   - the tier's MEMORY.md carries no frontmatter 'description:', so it advertises no routing guidance. Add one in $tierpath/MEMORY.md."
 fi
 
-printf 'gitlore: tier "%s" mounted at %s (%s).\n' "$name" "$tierpath" "$shown_url"
+printf 'gitlore: tier "%s" mounted at %s (%s).\n' "$name" "$tierpath" "$url"
 if [ -n "$desc" ]; then
   printf 'gitlore: it describes itself as: %s\n' "$desc"
 fi
@@ -317,9 +317,9 @@ if [ -n "$size_line" ]; then printf '%s\n' "$size_line"; fi
 # parent. A store with pending work keeps the mount staged for its own commit.
 if [ -z "$pending" ]; then
   if [ "$mode" = "create" ]; then
-    head_line="create $name tier at $shown_url"
+    head_line="create $name tier at $url"
   else
-    head_line="mount $name tier from $shown_url"
+    head_line="mount $name tier from $url"
   fi
   # The description is the tier publisher's text, and its JSON-quoted form can
   # decode to several lines: folded to one, so no line of it can open a

@@ -166,6 +166,25 @@ gitlore_url_for_display() {
   gitlore_url_without_userinfo "$1" login
 }
 
+# Succeed when url $1 carries a secret: any userinfo in a non-ssh `scheme://`
+# url, a password in an ssh url (`ssh://` or the scp form). An ssh login alone
+# is not one. The secret is exactly what the display rule cuts, so the two share
+# one parser. gitlore refuses such a url where a person hands it over
+# (`gitlore-add-tier`, install's url mode); one in the user's own config is
+# theirs, and is only shown cut.
+# Args: $1 = a url.
+gitlore_url_has_credential() {
+  [ "$(gitlore_url_for_display "$1")" != "$1" ]
+}
+
+# Print the refusal of url $1, which carries a secret, for $2, the act it
+# refuses ("nothing was mounted"). The url is shown cut, never as given.
+# Args: $1 = a url, $2 = what the refusal leaves undone.
+gitlore_credential_url_refusal() {
+  printf "url '%s' carries a credential, so %s. gitlore never hands git a url holding a secret: let a credential helper supply it ('gh auth setup-git' for GitHub), or use an ssh url, then try again.\n" \
+    "$(gitlore_url_for_display "$1")" "$2"
+}
+
 # Print url $1 with its userinfo cut back to what $2 keeps: `login`, the user
 # of an ssh url, or `none`. The scp form `[user[:pw]@]host:path` is told from a
 # `@` in a plain path by the `:` that follows its `@`. Bound: a password holding

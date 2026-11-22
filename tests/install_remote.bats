@@ -163,6 +163,27 @@ fake_github_repo() {
   [ "$(git config --blob :.gitmodules submodule.gitlore-memory.url)" = "https://github.com/alice/project-memory.git" ]
 }
 
+@test "url mode refuses a url carrying a token before anything is installed" {
+  fake_github_repo "https://alice:s3cret@github.com/alice/project-memory.git" project-memory
+  run --separate-stderr bash "$RUN_INSTALL" memory url "https://alice:s3cret@github.com/alice/project-memory.git"
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"url 'https://github.com/alice/project-memory.git' carries a credential"* ]] || false
+  [[ "$stderr" == *"gh auth setup-git"* ]] || false
+  [[ "$output$stderr" != *s3cret* ]] || false
+  [ ! -e memory ]
+  [ ! -e .gitmodules ]
+  [ -z "$(git config --local --get gitlore.hooksDir)" ]
+}
+
+@test "url mode refuses an ssh url carrying a password" {
+  fake_github_repo "ssh://git:s3cret@github.com/alice/project-memory.git" project-memory
+  run --separate-stderr bash "$RUN_INSTALL" memory url "ssh://git:s3cret@github.com/alice/project-memory.git"
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"url 'ssh://git@github.com/alice/project-memory.git' carries a credential"* ]] || false
+  [[ "$output$stderr" != *s3cret* ]] || false
+  [ ! -e memory ]
+}
+
 @test "a token in origin's url never reaches the tracked .gitmodules" {
   bash "$RUN_INSTALL" memory local
   git -C memory remote add origin "https://alice:s3cret@github.com/alice/project-memory.git"

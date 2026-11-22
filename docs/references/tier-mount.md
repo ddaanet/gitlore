@@ -46,12 +46,12 @@ given, so the tier's own `remote.origin.url` — the one pushes go through — k
 its transport. The memory store's tracked `.gitmodules` then takes the https
 form (`gitlore_github_https_url`: `git@github.com:o/r.git` and
 `ssh://git@github.com/o/r` become `https://github.com/o/r.git`; any other url is
-recorded as given), with userinfo cut as `gitlore_url_without_userinfo … login`
-does. `.gitmodules` is re-staged, because `submodule add` had staged the url as
-given. The mount's commit message names the url through
-`gitlore_url_for_display`, the same cut, so a `https://user:token@host/…` url
-puts its token into no tracked file and no commit; the tier's own remote still
-keeps it. A recursive clone of a repo mounting the tier then needs no GitHub SSH
+recorded as given). `.gitmodules` is re-staged, because `submodule add` had
+staged the url as given. A url carrying a secret never gets this far: add-tier
+refuses it before any git call, in both modes (D80), so a
+`https://user:token@host/…` url mounts nothing, and the url the tier's remote,
+`.gitmodules` and the mount's commit message name holds no token. With the https
+form recorded, a recursive clone of a repo mounting the tier needs no GitHub SSH
 key. A tier created by `gh` is private, and a private repository anywhere in the
 chain aborts an anonymous recursive clone whatever the url form, so a mount
 under a confirmed-public parent prints one stderr line naming the private tier

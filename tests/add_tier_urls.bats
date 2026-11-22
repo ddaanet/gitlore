@@ -64,42 +64,80 @@ route_to_bare() {
   [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "https://github.com/acme/ddaanet-memory.git" ]
 }
 
-@test "add-tier: a token in the mounted url never reaches the tracked .gitmodules, a commit or the output" {
+# Mount the url $1, which a global insteadOf routes to a live tier remote, so
+# only the refusal stands between it and a mount, and check that add-tier
+# refused it before git took it: a non-zero exit, one message showing the url
+# as $2 and naming both remedies, the secret $3 nowhere in the output, and
+# nothing mounted, staged, cloned or committed.
+assert_mount_refused() {
+  local url="$1" shown="$2" secret="$3" memory_before bare
   make_parent_with_memory
   memory_before=$(git -C memory rev-parse HEAD)
   bare=$(make_tier_remote ddaanet)
-  route_to_bare "https://alice:s3cret@github.com/acme/ddaanet-memory.git" "$bare"
-  write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@github.com/acme/ddaanet-memory.git"
+  route_to_bare "$url" "$bare"
+  write_intent "mode=mount" "name=ddaanet" "url=$url"
 
   run --separate-stderr bash "$ADD_TIER" < "$INTENT"
-  [ "$status" -eq 0 ]
-  # What the script prints reaches the agent, which drafts the commit of a
-  # mount left staged: the url is shown cut there too.
-  [[ "$output" == *"mounted at memory/ddaanet (https://github.com/acme/ddaanet-memory.git)"* ]] || false
-  [[ "$output$stderr" != *s3cret* ]] || false
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"url '$shown' carries a credential"* ]] || false
+  [[ "$stderr" == *"gh auth setup-git"* ]] || false
+  [[ "$stderr" == *"ssh url"* ]] || false
+  [[ "$output$stderr" != *"$secret"* ]] || false
 
-  [ "$(git config --file memory/.gitmodules --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
-  [ "$(git -C memory show :.gitmodules | git config --file - --get submodule.ddaanet.url)" = "https://github.com/acme/ddaanet-memory.git" ]
-  run ! grep -F s3cret memory/.gitmodules
-  # The mount committed in memory on this clean store: its message names the
-  # url too, so every commit the mount made is searched, message and content.
-  [ "$(git -C memory rev-parse HEAD)" != "$memory_before" ]
-  memory_log=$(git -C memory log -p --format=%B "$memory_before..HEAD")
-  [[ "$memory_log" == *"mount ddaanet tier from "* ]] || false
-  run ! grep -F s3cret <<< "$memory_log"
+  [ ! -e memory/ddaanet ]
+  [ ! -e memory/.gitmodules ]
+  [ ! -e "$(git -C memory rev-parse --git-common-dir)/modules/ddaanet" ]
+  [ -z "$(git -C memory status --porcelain --untracked-files=all)" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$memory_before" ]
 }
 
-@test "add-tier: a failed mount relays git's words with the url's token cut" {
+@test "add-tier: refuses an https url carrying a user and a token" {
+  assert_mount_refused "https://alice:s3cret@github.com/acme/ddaanet-memory.git" \
+    "https://github.com/acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: refuses an https url carrying a bare token" {
+  assert_mount_refused "https://ghp_s3cret@github.com/acme/ddaanet-memory.git" \
+    "https://github.com/acme/ddaanet-memory.git" ghp_s3cret
+}
+
+@test "add-tier: refuses an ssh:// url carrying a password" {
+  assert_mount_refused "ssh://alice:s3cret@git.example.org/acme/ddaanet-memory.git" \
+    "ssh://alice@git.example.org/acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: refuses an scp-form url carrying a password" {
+  assert_mount_refused "alice:s3cret@git.example.org:acme/ddaanet-memory.git" \
+    "alice@git.example.org:acme/ddaanet-memory.git" s3cret
+}
+
+@test "add-tier: mounting by an ssh:// url with a login alone is accepted" {
   make_parent_with_memory
-  # Nothing listens on port 9: the clone fails, and git's message quotes the
-  # url as given.
-  write_intent "mode=mount" "name=ddaanet" "url=https://alice:s3cret@127.0.0.1:9/acme/ddaanet-memory.git"
+  bare=$(make_tier_remote ddaanet)
+  route_to_bare "ssh://alice@git.example.org/acme/ddaanet-memory.git" "$bare"
+  write_intent "mode=mount" "name=ddaanet" "url=ssh://alice@git.example.org/acme/ddaanet-memory.git"
 
   run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory/ddaanet config --get remote.origin.url)" = "ssh://alice@git.example.org/acme/ddaanet-memory.git" ]
+}
+
+@test "add-tier: create refuses a url carrying a token before anything is pushed" {
+  make_parent_with_memory
+  memory_before=$(git -C memory rev-parse HEAD)
+  bare="$TMP_REPO/.new-tier.git"
+  git init -q -b main --bare "$bare"
+  route_to_bare "https://alice:s3cret@github.com/alice/orgwide-memory.git" "$bare"
+  write_intent "mode=create" "name=orgwide" "description=org facts" \
+    "url=https://alice:s3cret@github.com/alice/orgwide-memory.git"
+
+  run --separate-stderr bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"submodule add failed for https://127.0.0.1:9/acme/ddaanet-memory.git"* ]] || false
-  [[ "$output" == *"clone of 'https://127.0.0.1:9/acme/ddaanet-memory.git'"* ]] || false
-  [[ "$output" != *s3cret* ]] || false
+  [[ "$stderr" == *"url 'https://github.com/alice/orgwide-memory.git' carries a credential"* ]] || false
+  [[ "$output$stderr" != *s3cret* ]] || false
+  [ -z "$(git -C "$bare" for-each-ref)" ]
+  [ ! -e memory/orgwide ]
+  [ "$(git -C memory rev-parse HEAD)" = "$memory_before" ]
 }
 
 @test "add-tier: mounting by a non-GitHub ssh url leaves it as given" {

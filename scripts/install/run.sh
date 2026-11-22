@@ -16,6 +16,14 @@ export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"
 
+# A memory url the person supplies is refused when it holds a secret, before
+# anything is installed: create-remote.sh wires it as origin, where git prints it
+# as given. The url gh resolves in auto mode never carries one.
+if [ "$remote_mode" = url ] && gitlore_url_has_credential "$remote_url"; then
+  echo "gitlore: $(gitlore_credential_url_refusal "$remote_url" "nothing was installed")" >&2
+  exit 1
+fi
+
 # Must be at repo root. `pwd -P`, not `$PWD`: git reports the toplevel with its
 # symlinks resolved, and a caller standing at the root through a symlinked path
 # — macOS `$TMPDIR` is one, and a symlinked home or checkout is another — would

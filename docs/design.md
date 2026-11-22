@@ -134,6 +134,14 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
     (D73). What the count stands in for, the need-time seam a split follows, and
     why the rule outside `docs/` needed a gate are in
     [artifact size](references/artifact-size.md).
+13. **The repository is trusted; a url handed over is not given a secret.** A
+    repository Claude runs in is already trusted, and so is its user's git
+    config: a credential there (a `pushurl`, an `insteadOf`, a hand-run
+    `remote set-url`) is theirs, git prints it in every terminal they use, and
+    gitlore does not police it, only showing such a url cut where it names one.
+    The one place gitlore wires a url it did not resolve itself is where a
+    person hands one over, install's url mode and `gitlore-add-tier`, and there
+    a url carrying a secret is refused before git takes it (D80).
 
 ---
 

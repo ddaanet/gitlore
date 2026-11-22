@@ -4,9 +4,9 @@ How the memory submodule's remote is named, created and recorded: the creation
 methods and the install-time disclosure, why creating it waits for explicit
 confirmation (D8), which url `.gitmodules` records and which the submodule's
 remote keeps (D64), and the warning for a private remote under a public parent
-(D65), and how a url is shown and compared (D80). Read it while creating or
-debugging a memory remote or a clone that cannot reach one. The install
-command's own steps are in
+(D65), and which urls are refused and how one is shown and compared (D80). Read
+it while creating or debugging a memory remote or a clone that cannot reach one.
+The install command's own steps are in
 [installation.md](installation.md).
 
 - **D8** — remote creation requires explicit user confirmation
@@ -18,9 +18,11 @@ command's own steps are in
   remote gets one stderr line, because a private repository anywhere in the
   chain aborts an anonymous recursive clone whatever the url form; visibility is
   never changed, and a visibility `gh` cannot read is silent
-- **D80** — a url is shown without credentials (an ssh login kept), compared in
-  https form with userinfo dropped, and a remote-chosen url never reaches the
-  agent channel
+- **D80** — a url a person hands gitlore, at install or to `gitlore-add-tier`,
+  is refused when it carries a secret, before any git call takes it; a url read
+  from the user's config is shown without credentials (an ssh login kept),
+  compared in https form with userinfo dropped, and a remote-chosen url never
+  reaches the agent channel
 
 *Rejected:* `gh repo create` as the only remote-creation method · making the
 memory push optional in v1 · recording the ssh url in `.gitmodules` · rewriting
@@ -28,7 +30,9 @@ the remote to https as well · rewriting an existing install's `.gitmodules` fro
 `SessionStart` or install · creating tiers public by default · refusing the
 mount over visibility · a new flag or command for the visibility check · warning
 on an unknown visibility · showing a url as configured · stripping an ssh login
-with its password · comparing two urls as strings · a url on both channels.
+with its password · comparing two urls as strings · a url on both channels ·
+cutting the credential from git's relayed words · keeping a mounted url's
+credential.
 
 ---
 
@@ -91,9 +95,11 @@ pushes stay on that transport. The tracked `.gitmodules` records the https form
 (`https://github.com/<owner>/<repo>.git`), so a recursive clone, including
 Claude Code's `/plugin install`, needs no GitHub SSH key. Only a GitHub ssh url
 (`git@github.com:o/r[.git]`, `ssh://git@github.com/o/r[.git]`) is rewritten; an
-https url, another host and a local path are recorded as given, except that
-userinfo is cut from every recorded url (`gitlore_url_without_userinfo … login`,
-which keeps only an ssh login), so a token never reaches the tracked file.
+https url, another host and a local path are recorded as given. A url the person
+supplies carries no secret, because install refuses one that does (D80); an
+origin added by hand inside memory can, so the url recorded from it has its
+userinfo cut (`gitlore_url_without_userinfo … login`, which keeps only an ssh
+login), and a token never reaches the tracked file.
 
 No script compares `.gitmodules`'s url with the remote's, so the two may differ
 in protocol. Every reader of `remote.origin.url` tests only for empty or the
@@ -172,15 +178,30 @@ Creating tiers public by default decides the owner's question for them; refusing
 the mount strands a legitimate private tier; a flag or command for the check
 adds surface for a one-line report.
 
-**D80 — A url is shown without credentials, compared in https form, and never
-reaches the agent channel when a remote or a contributor chose it**
+**D80 — A url handed over with a secret is refused; one from the user's config
+is shown without credentials, compared in https form, and never reaches the
+agent channel when a remote or a contributor chose it**
 
 A url in the user's config can carry a credential, and a pull request can carry
-a url of its own, so a report that names one is a channel for both. Three rules
-(`gitlore_url_for_display`, `gitlore_url_without_userinfo` and
-`gitlore_same_repo_url`, in `scripts/lib/util-config.sh` and
-`scripts/lib/resolve-unresolvable.sh`):
+a url of its own, so a report that names one is a channel for both. Four rules
+(`gitlore_url_has_credential`, `gitlore_url_for_display`,
+`gitlore_url_without_userinfo` and `gitlore_same_repo_url`, in
+`scripts/lib/util-config.sh` and `scripts/lib/resolve-unresolvable.sh`):
 
+- **Refused.** A url a person hands gitlore — the memory url of install's url
+  mode (`scripts/install/run.sh`), the `url=` of a `gitlore-add-tier` mount or
+  create — is refused when it carries a secret, before any git call takes it and
+  before anything is installed or mounted. The secret is what the Shown rule
+  cuts: any userinfo in a `scheme://` url other than ssh, a password in an ssh
+  url; an ssh login alone is accepted. The refusal is one message showing the
+  url cut and naming the remedies, a credential helper (`gh auth setup-git`) or
+  an ssh url. Git prints a url as given, in its errors, in the tier's config and
+  in a recorded `.gitmodules`, so a secret it is handed reaches every one of
+  them; refusing at the one place gitlore accepts a url closes that, where
+  cutting the secret out of git's relayed words leaves an open list of forms and
+  relays. A url `gh` resolves never carries one. Someone who relies on a token
+  in the url, a CI runner with no helper for instance, cannot mount or install
+  that way, and can run `git remote set-url` by hand afterwards.
 - **Shown.** In a `scheme://` url other than ssh, all userinfo goes, whatever
   its shape (`user:token@host`, `TOKEN@host`). An ssh url, `ssh://` or the scp
   form, keeps its login, which the reader needs to know which account reaches
@@ -218,3 +239,12 @@ repo two (D80).
 **A url on both channels.** A url a remote or a contributor chose is text the
 agent has no use for and the user can read, so the agent's line says the user
 has it (D80).
+
+**Cutting the credential from git's relayed words.** Git prints a url in more
+forms than the one it was given (a `pushurl`, an `insteadOf` rewrite, a dropped
+port, re-encoded userinfo), and its words reach the agent through relays outside
+any one helper, so the cut is an open list of forms and call sites; refusing the
+url where it is handed over leaves git nothing to print (D80).
+
+**Keeping a mounted url's credential.** The tier's own remote would hold the
+token, and git prints it from there in every later fetch and push error (D80).
