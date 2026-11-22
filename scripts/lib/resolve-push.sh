@@ -160,6 +160,9 @@ gitlore_push_stores() {
     [ -n "$tier" ] || continue
     tierpath="$mempath/$tier"
     [ -e "$tierpath/.git" ] || continue
+    # A tier checked out after the first pass skipped it — a session start in
+    # another process ran `submodule update --init` on it — has no local `live`
+    # and nothing of ours: leave it, the next push's first pass gives it one.
     git -C "$tierpath" rev-parse -q --verify live >/dev/null || continue
     if ! git -C "$tierpath" merge-base --is-ancestor live origin/live; then
       if ! tier_err=$(gitlore_git -C "$tierpath" push -q origin live 2>&1); then

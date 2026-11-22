@@ -238,3 +238,23 @@ as it ran. The `.parked` suffix keeps it out of test discovery.
   `plugin-dev/run-bats.sh`.
 - To serve as a test, scenario 3 would need its exit status and message asserted
   for whichever outcome my human partner chooses.
+
+## The concurrent-init race, probed
+
+`tests/push_second_pass_tier_initialised.bats` stages it from the test side
+only. Two tiers are published, beta is left listed with no checkout and no
+module dir, and a `git` shim on `PATH` runs `git submodule update --init beta`
+once, just before the second walk's `.gitmodules` listing (the first listing
+after alpha's first-pass push). Beta's first-pass turn was a `.git` skip, so
+beta reaches the second pass checked out with no `live`, as in scenario 3.
+
+Through both `push-memory.sh` and `pre-push`:
+
+- With the skip: exit 0, beta's remote `live` unmoved, no refused push.
+- With resolve-push.sh:163 deleted: both entry points exit non-zero, so both
+  tests are red on the status assertion.
+
+The race is reached by two gitlore runs at once, so the skip is not only
+hand-made-state insurance. The second open item (`submodule.recurse` with
+`.active`) is still unprobed. The `live` beta ends with is made by a later
+`gitlore_ensure_live`, so the test does not assert its absence.
