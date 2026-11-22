@@ -249,6 +249,42 @@ load helpers/add-tier
   [ ! -e memory/orgwide ]
 }
 
+# --- sandbox-mask exclude (D89) -------------------------------------------
+
+# The tier add-tier mounts ignores root sandbox masks from the mount on, before
+# any session start: its own exclude, under the memory store's modules/, holds
+# the block. Args: $1 = tier name.
+assert_tier_ignores_masks() {
+  local exclude
+  exclude=$(git -C "memory/$1" rev-parse --path-format=absolute --git-path info/exclude)
+  [ "$exclude" = "$TMP_REPO/.git/modules/gitlore-memory/modules/$1/info/exclude" ]
+  mkdir -p "memory/$1/.claude"
+  : > "memory/$1/.mcp.json"
+  : > "memory/$1/.claude/settings.json"
+  [ -z "$(git -C "memory/$1" status --porcelain)" ]
+  # The block's own line is what ignores them.
+  grep -Fqx -- '/.*' "$exclude"
+}
+
+@test "add-tier: a mounted tier's exclude ignores root sandbox masks" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  assert_tier_ignores_masks ddaanet
+}
+
+@test "add-tier: a created tier's exclude ignores root sandbox masks" {
+  make_parent_with_memory
+  git init -q --bare "$TMP_REPO/.new-tier.git"
+  write_intent "mode=create" "name=orgwide" "url=$TMP_REPO/.new-tier.git" \
+    "description=org facts"
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  assert_tier_ignores_masks orgwide
+}
+
 # --- the composed whole ----------------------------------------------------
 
 @test "add-tier: mount activates the tier for composition without a further edit" {

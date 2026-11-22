@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The sandbox-mask exclude stage of session-start.sh (D89). Sourced by
-# session-start.sh only. The Claude Code command sandbox leaves zero-byte
-# entries (`.claude/*`, `.mcp.json`, shell dotfiles) in a sandboxed call's
-# working directory, and a commit run from a store root stages them with its
-# `add -A`. Each store's local exclude file therefore ignores the root
+# The sandbox-mask exclude (D89). Sourced by session-start.sh, for memory and
+# every mounted tier; by install/init-submodule.sh, for the store it creates;
+# and by add-tier.sh, for the tier it mounts. The Claude Code command sandbox
+# leaves zero-byte entries (`.claude/*`, `.mcp.json`, shell dotfiles) in a
+# sandboxed call's working directory, and a commit run from a store root stages
+# them with its `add -A`. Each store's local exclude file therefore ignores the root
 # dot-entries, except the four a store commits: the tier manifest and git's
 # own three.
 

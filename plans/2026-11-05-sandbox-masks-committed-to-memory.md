@@ -175,5 +175,13 @@ Order matters: task 1 before any fix.
     count them, and the commit lands.
   - A store created mid-session has no exclude until the next session start:
     install and `add-tier` write none, so a commit in that same session run from
-    a sandboxed call stages the masks as before the fix. Open for my human
-    partner: whether install and `add-tier` call the stage too.
+    a sandboxed call stages the masks as before the fix.
+
+### Status (2026-11-22, install and add-tier)
+
+- Install and `add-tier` write the block for the store they make:
+  `scripts/install/init-submodule.sh` right after `git init`, before the store's
+  first commit, and `scripts/add-tier.sh` once `submodule add` has checked the
+  tier out. Covered by the two mid-session tests in
+  `tests/commit_memory_sandbox_masks.bats` and by the exclude tests in
+  `tests/install_remote.bats` and `tests/add_tier.bats`.

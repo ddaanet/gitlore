@@ -53,7 +53,9 @@ has no `.git` (registered but not checked out).
    stays local-only.
 5. `git submodule add <remote-url> <path>` (or a local path if no remote) —
    registers the submodule in `.gitmodules` and initializes the empty working
-   tree.
+   tree. The store's local exclude takes the sandbox-mask block as soon as the
+   store exists, before its initial commit (D89, in
+   [session-decisions.md](session-decisions.md)).
 6. Seed memory content inside the submodule worktree:
    - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
      holds anything, copy it in. No dir, an empty one, or a migration stub

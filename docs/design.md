@@ -228,8 +228,9 @@ on, is in
   a skill rather than a command because each has an entry no user types.
 - **Claude Code hooks** — `SessionStart` reports and writes no index and moves
   no module (D59, D74, D84), and writes each store's local exclude, which keeps
-  a sandbox mask at a store root out of a commit (D89); the rest are
-  single-purpose (D15, D21, D31, D51, D60, D87).
+  a sandbox mask at a store root out of a commit (D89), as install and
+  `add-tier` do for the store they create or mount; the rest are single-purpose
+  (D15, D21, D31, D51, D60, D87).
 - **Git hook and entry points** — `pre-push` publishes each tier then memory;
   `gitlore-commit` is the one commit path (D58, D70, D50) and `gitlore-push` the
   publish script (D16, D20).

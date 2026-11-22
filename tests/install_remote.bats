@@ -340,3 +340,37 @@ fake_github_repo() {
   [ "$status" -eq 0 ]
   [[ "$stderr" != *"is private but this repository is public"* ]]
 }
+
+# D89: install writes the sandbox-mask block into the exclude of the store it
+# creates, so a memory commit later in the same session, before any session
+# start, leaves a root mask out. The store's exclude is the module gitdir's.
+assert_memory_ignores_masks() {
+  local exclude
+  exclude=$(git -C memory rev-parse --path-format=absolute --git-path info/exclude)
+  [ "$exclude" = "$TMP_REPO/.git/modules/gitlore-memory/info/exclude" ]
+  mkdir -p memory/.claude
+  : > memory/.mcp.json
+  : > memory/.claude/settings.json
+  [ -z "$(git -C memory status --porcelain)" ]
+  # The block's own line is what ignores them.
+  grep -Fqx -- '/.*' "$exclude"
+}
+
+@test "auto mode install leaves memory's exclude ignoring root sandbox masks" {
+  run --separate-stderr bash "$RUN_INSTALL" memory
+  [ "$status" -eq 0 ]
+  assert_memory_ignores_masks
+}
+
+@test "local mode install leaves memory's exclude ignoring root sandbox masks" {
+  run --separate-stderr bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 0 ]
+  assert_memory_ignores_masks
+}
+
+@test "url mode install leaves memory's exclude ignoring root sandbox masks" {
+  git init -q --bare "$TMP_REPO/.memory-remote.git"
+  run --separate-stderr bash "$RUN_INSTALL" memory url "$TMP_REPO/.memory-remote.git"
+  [ "$status" -eq 0 ]
+  assert_memory_ignores_masks
+}

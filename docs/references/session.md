@@ -73,7 +73,9 @@ has no memory submodule entry, no-op.
    marker line is left as it is; otherwise the block is appended after the lines
    already there, a newline first when the last of them has none, and a missing
    `info/` is created. A store whose exclude cannot be read or written is left,
-   silently, and the session goes on.
+   silently, and the session goes on. Install writes the same block into the
+   memory store it creates and `add-tier` into the tier it creates or mounts, so
+   a store made mid-session has it before anything commits in it.
 9. **Report the store's diagnostics** and write no index (D74, in
    [session-decisions.md](session-decisions.md)): the rule problems of the
    indexes, a pending compose, then the dangling-pointer report (D34), which

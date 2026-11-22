@@ -83,7 +83,7 @@ aborts) → tier sync (D42; each dirty tier: `add -A`, commit its section, advan
 its local `live`, onto composed carrier content) → memory's `add -A`, which
 records each tier's `HEAD` and takes every change the store does not ignore,
 which leaves out a root dot-entry other than the four a store commits once a
-session start has written the store's exclude (D89, in
+session start, install or `add-tier` has written the store's exclude (D89, in
 [session-decisions.md](session-decisions.md)) → memory's commit (its section, or
 the canned index message) → `push . HEAD:live` (ff) → divergence reported. A
 stale merge state is handed back to the sub-agent while `MERGE_HEAD` is there,

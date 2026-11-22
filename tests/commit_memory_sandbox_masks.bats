@@ -7,6 +7,7 @@ load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/commit-memory
+load helpers/gh-mock
 
 # The Claude Code command sandbox leaves zero-byte entries on disk under a
 # sandboxed call's working directory for as long as the call runs. The commit
@@ -160,4 +161,57 @@ memory: record the sandbox fact'
   [ "$status" -eq 0 ]
   [ "$(git log -1 --pretty=%s)" = "memory: record the sandbox fact" ]
   [ "$(commit_paths . HEAD)" = "$(printf '%s\n' MEMORY.md sandbox-fact.md)" ]
+}
+
+# A store made mid-session has had no session start: install and add-tier write
+# its exclude themselves (D89), so a commit later in that same session leaves the
+# masks out.
+@test "after install, with no session start since, masks at memory's root stay out of its commit" {
+  isolate_home
+  install_gh_mock
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/run.sh" memory local
+  [ "$status" -eq 0 ]
+  seed_root_bullet sandbox-fact.md "root hook"
+  printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
+  mkdir -p memory/.claude
+  local m
+  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  cd memory
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== memory ==
+
+memory: record the sandbox fact'
+  [ "$status" -eq 0 ]
+  [ "$(git log -1 --pretty=%s)" = "memory: record the sandbox fact" ]
+  [ "$(commit_paths . HEAD)" = "$(printf '%s\n' MEMORY.md sandbox-fact.md)" ]
+}
+
+@test "after add-tier, with no session start since, masks at the tier's root stay out of its commit" {
+  make_parent_with_memory
+  start_session
+  local bare
+  bare=$(make_tier_remote ddaanet)
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
+  printf '%s\n' mode=mount name=ddaanet "url=$bare" > "$BATS_TEST_TMPDIR/intent"
+  SUMMARY='== ddaanet ==
+
+ddaanet: record the org fact
+
+== memory ==
+
+memory: compose the org fact'
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-add-tier" < "$BATS_TEST_TMPDIR/intent"
+  [ "$status" -eq 0 ]
+  seed_tier_bullet ddaanet org-fact.md "org hook"
+  mkdir -p memory/ddaanet/.claude
+  local m
+  for m in "${MASKS[@]}"; do : > "memory/ddaanet/$m"; done
+  cd memory
+  # The tier is active, so its new line is composed into the root index first.
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-compose"
+  [ "$status" -eq 0 ]
+  run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<"$SUMMARY"
+  [ "$status" -eq 0 ]
+  [ "$(git -C ddaanet log -1 --pretty=%s)" = "ddaanet: record the org fact" ]
+  [ "$(commit_paths ddaanet HEAD)" = "$(printf '%s\n' MEMORY.md org-fact.md)" ]
+  [ "$(commit_paths . HEAD)" = "$(printf '%s\n' MEMORY.md ddaanet)" ]
 }

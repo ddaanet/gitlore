@@ -41,6 +41,9 @@ source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
 # gitlore_add_tier_seed_remote.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-seed.sh"
+# gitlore_exclude_store_masks, the mounted tier's sandbox-mask exclude (D89).
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
 
 # Temp paths this run owns: the create branch's seed repo and the pre-run copy
 # of MEMORY.md. One EXIT trap covers both on every exit, including the die paths.
@@ -209,6 +212,9 @@ tierpath="$mempath/$name"
 # Guard the submodule escape: without this, a failed add would leave `git -C`
 # operating on the memory store itself.
 [ -e "$tierpath/.git" ] || die "submodule add reported success but $tierpath is not a checkout."
+# The tier ignores the sandbox's masks before anything commits in it: a session
+# start writes this block only from the next session (D89).
+gitlore_exclude_store_masks "$tierpath"
 
 # `submodule add` recorded $url as given: the tier's own remote keeps it, so
 # pushes stay on the transport the person chose. The tracked entry takes the

@@ -31,6 +31,11 @@ to the manifest. `/gitlore:add-tier` performs the mount, with a `mode=create`
 path for the creation flow (`key=value` lines: `mode`, `name`, `url`,
 `description`).
 
+Once `submodule add` has checked the tier out, add-tier writes the sandbox-mask
+block into the tier's own local exclude, under the memory store's
+`.git/modules/<name>/`, so a commit in the tier before the next session start
+leaves a root mask out (D89, in [session-decisions.md](session-decisions.md)).
+
 *Routing superseded by D71.* D32 routed the git through an intent file
 `.claude/gitlore-add-tier` and a `PostToolBatch` hook that ran
 `scripts/add-tier.sh`, on two reasons: the auto-mode classifier reads a

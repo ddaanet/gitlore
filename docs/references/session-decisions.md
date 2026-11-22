@@ -10,8 +10,8 @@ The table of what a module reports, which D84 reads, is in
   push · **D74** compose only where the edit happens; SessionStart reports and
   writes no index · **D83** SessionStart bounds every fetch it makes, and the
   `PostToolBatch` pass makes none · **D84** SessionStart reports every store's
-  position in one line · **D89** SessionStart writes every store's local
-  exclude, so a sandbox mask at a store root is never staged
+  position in one line · **D89** SessionStart, install and `add-tier` write each
+  store's local exclude, so a sandbox mask at a store root is never staged
 
 ---
 
@@ -199,8 +199,8 @@ those tiers are counted `N behind` and the pending-compose report is withheld
 for them. *A status word carrying more than a position* (`dirty`, `mid-merge`)
 mixes states that name no push or merge into a set that decides the command.
 
-**D89 — SessionStart writes every store's local exclude, so a sandbox mask at a
-store root is never staged**
+**D89 — SessionStart, install and `add-tier` write each store's local exclude,
+so a sandbox mask at a store root is never staged**
 
 The Claude Code command sandbox leaves zero-byte entries on disk in a sandboxed
 call's working directory for as long as the call runs: `.claude/agents`,
@@ -232,8 +232,12 @@ cloned has it in the same session. The block opens with a marker line, and a
 file holding it is left alone, so a rerun writes nothing; otherwise the block is
 appended, and every line the file holds stays. The exclude is local to the
 checkout's git directory, so nothing about it is committed or published, and a
-store that comes into being mid-session — an install, a tier `add-tier` mounts —
-has none until the next session start.
+store that comes into being mid-session gets it from the script that makes it:
+install writes it into the memory store right after `git init`, before the
+store's first commit, and the absorb into `.git/modules/` carries it; `add-tier`
+writes it into the tier it mounts or creates once `submodule add` has checked
+the tier out, before anything commits in the tier. Each calls the one-store
+`gitlore_exclude_store_masks` from the same library.
 
 ## Rejected alternatives
 

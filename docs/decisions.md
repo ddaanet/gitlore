@@ -235,9 +235,10 @@ and what it keeps every store from staging.
   report names the remedy; `unreachable` replaces the local position and names
   none; a store with its own message and no push or merge is left out
 - **D89** — SessionStart writes a block into the local exclude file of memory
-  and of each mounted tier, ignoring root dot-entries (`/.*`) except
-  `.gitlore-tiers`, `.gitmodules`, `.gitignore` and `.gitattributes`, so the
-  command sandbox's masks at a store root are never staged; the commit path
+  and of each mounted tier, install into that of the memory store it creates and
+  `add-tier` into that of the tier it mounts, ignoring root dot-entries (`/.*`)
+  except `.gitlore-tiers`, `.gitmodules`, `.gitignore` and `.gitattributes`, so
+  the command sandbox's masks at a store root are never staged; the commit path
   keeps its `add -A`
 
 *Rejected:* a `WorktreeCreate` hook · the clean-only fast-forward at session

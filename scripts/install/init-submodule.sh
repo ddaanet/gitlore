@@ -6,6 +6,9 @@ unset CDPATH   # else `cd "$mempath"` below may search elsewhere and land in
 
 # shellcheck disable=SC1091
 source "$(dirname "$0")/../lib/util.sh"
+# gitlore_exclude_store_masks, the store's sandbox-mask exclude (D89).
+# shellcheck disable=SC1091
+source "$(dirname "$0")/../lib/session-mask-exclude.sh"
 
 mempath="$1"
 parent_root=$(git rev-parse --show-toplevel)
@@ -38,6 +41,10 @@ fi
 if [ "$already_registered" -eq 0 ] && [ "$partial_install" -eq 0 ]; then
   # 1. Plain init at the target path.
   git init -q "$mempath"
+  # The store ignores the sandbox's masks from its first commit on: a session
+  # start writes this block only from the next session (D89). The absorb in
+  # step 4 carries the exclude into the module gitdir.
+  gitlore_exclude_store_masks "$mempath"
 
   # 2. Seed content: migrate an auto-memory dir, then scaffold the root index
   #    if what landed has none.
