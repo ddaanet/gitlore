@@ -234,6 +234,93 @@ EMIT="$PLUGIN_ROOT/scripts/emit-wrappers.sh"
   run ! grep -q 'gitlore: managed' .git/hooks/pre-commit
 }
 
+# The line the manual wiring once printed for pasting. A pre-commit consisting
+# of an optional first-line `#!` shebang, this line and an optional final
+# newline is gitlore's own text and is removed; anything else stays byte for byte.
+# shellcheck disable=SC2016  # the line is literal; git expands it at hook time
+PASTED='exec "$(git rev-parse --git-common-dir)/gitlore-pre-commit" "$@"'
+
+@test "wire-direct removes a pre-commit holding only the pasted exec line and a final newline" {
+  printf '%s\n' "$PASTED" > .git/hooks/pre-commit
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  [ ! -e .git/hooks/pre-commit ]
+  [ -x .git/hooks/pre-push ]
+}
+
+@test "wire-direct removes a pre-commit holding only the pasted exec line, no final newline" {
+  printf '%s' "$PASTED" > .git/hooks/pre-commit
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  [ ! -e .git/hooks/pre-commit ]
+}
+
+@test "wire-direct removes a pre-commit holding a shebang and the pasted exec line" {
+  printf '#!/bin/sh\n%s\n' "$PASTED" > .git/hooks/pre-commit
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  [ ! -e .git/hooks/pre-commit ]
+}
+
+# Plants a pre-commit built from a printf format around the pasted line, and a
+# copy to compare against. Each body contains the line but is not the whole form.
+plant_pre_commit() {
+  # shellcheck disable=SC2059  # the format is the test's own literal
+  printf "$1" "$PASTED" > .git/hooks/pre-commit
+  cp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a command before the pasted line" {
+  plant_pre_commit 'echo before\n%s\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a command after the pasted line" {
+  plant_pre_commit '%s\necho after\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a shebang, the pasted line and one more command" {
+  plant_pre_commit '#!/bin/sh\n%s\necho after\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a leading comment that is not a shebang" {
+  plant_pre_commit '# my hook\n%s\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a blank line between shebang and pasted line" {
+  plant_pre_commit '#!/bin/sh\n\n%s\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit with a trailing blank line after the pasted line" {
+  plant_pre_commit '%s\n\n'
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
+@test "wire-direct keeps a pre-commit whose exec line has a changed argument" {
+  # shellcheck disable=SC2016  # the line is literal; git expands it at hook time
+  printf 'exec "$(git rev-parse --git-common-dir)/gitlore-pre-commit"\n' > .git/hooks/pre-commit
+  cp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+  run bash "$WIRE_DIRECT"
+  [ "$status" -eq 0 ]
+  cmp .git/hooks/pre-commit "$BATS_TEST_TMPDIR/before"
+}
+
 @test "wire-direct is idempotent and preserves existing user hooks" {
   printf '#!/bin/sh\necho user hook\n' > .git/hooks/pre-push
   chmod +x .git/hooks/pre-push

@@ -30,7 +30,18 @@ if [ -f "$f" ]; then
   content=${content%x}
   block=$(printf '\n# gitlore: managed\n%s\n' "$exec_line"; printf x)
   block=${block%x}
-  if [ "$content" = "$shim" ]; then
+  # The line printed for pasting is gitlore's own text. The rule is closed: a
+  # file is removed when it is an optional first line beginning with `#!`, then
+  # exactly the exec line, then an optional final newline, and nothing else.
+  # Any other byte (a blank line, a comment, another command, a changed
+  # argument) keeps the file.
+  nl='
+'
+  rest=$content
+  case $content in
+    '#!'*"$nl"*) rest=${content#*"$nl"} ;;
+  esac
+  if [ "$content" = "$shim" ] || [ "$rest" = "$exec_line" ] || [ "$rest" = "$exec_line$nl" ]; then
     rm -f "$f"
   elif [ "${content%"$block"}" != "$content" ]; then
     # Strip exactly the block; truncating in place keeps the file's mode.

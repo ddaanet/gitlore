@@ -163,7 +163,10 @@ Order matters: each task needs the one before it.
    - Needs tasks 1 and 2 first: a hook still calling a removed stub fails every
      commit with `not found`.
 
-## Design fork (awaiting my human partner)
+## Design fork (decided yes, 2026-11-22)
+
+Status, 2026-11-22: task 2 is done. The fork was decided yes on 2026-11-22 by my
+human partner: whole-content exact match, nothing looser.
 
 Task 2 widens what gitlore deletes. What they do: commit in a repository whose
 `pre-commit` holds only the line
