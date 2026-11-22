@@ -1,0 +1,145 @@
+#!/usr/bin/env bats
+# Probe: which states reach the second pass of gitlore_push_stores with a
+# mounted tier checkout that has no local `live` (resolve-push.sh, the
+# `rev-parse -q --verify live || continue` line of the post-loop pass).
+#
+# The first pass gives every tier that is listed and checked out at loop start
+# a `live` (gitlore_ensure_live). A tier reaches the second pass without one
+# only if it becomes listed or checked out during the loop: the take a behind
+# tier triggers moves root onto a commit whose .gitmodules mounts a new tier.
+#
+# $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
+# shellcheck disable=SC2154
+bats_require_minimum_version 1.5.0
+
+load helpers/setup
+load helpers/fixtures
+load helpers/tier-fixtures
+load helpers/merge-memory
+load helpers/take-order
+load helpers/push-fixtures
+
+# Another checkout of this project mounts tier beta and takes alpha's upstream
+# commit, then publishes memory; alpha's remote meanwhile holds a fact this
+# checkout lacks, so this checkout's alpha push is refused as behind and the
+# push takes, moving root onto the commit that mounts beta. Only clone,
+# submodule add/update, commit and push. Sets $up (alpha's upstream commit) and
+# $other_root (the memory commit the other checkout published).
+other_checkout_mounts_beta() {
+  local other
+  take_base_store alpha
+  make_tier_remote beta >/dev/null
+  up=$(push_tier_fact alpha '- [a-up](a-up.md) — published upstream')
+  other="$(mktemp -d "$TMP_REPO/other.XXXXXX")"
+  git clone -q -b live "$MEMORY_REMOTE" "$other"
+  (
+    cd "$other" || exit 1
+    git config user.email "other@example.com"
+    git config user.name "Other"
+    git -c protocol.file.allow=always submodule update -q --init alpha
+    git -C alpha fetch -q origin live
+    git -C alpha checkout -q --detach origin/live
+    git add alpha
+    git -c protocol.file.allow=always submodule add -q --name beta \
+      "$TMP_REPO/.bare-beta.git" beta >/dev/null 2>&1
+    git -C beta fetch -q origin live:live
+    git -C beta checkout -q --detach live
+    git add beta
+    printf 'beta\n' >> .gitlore-tiers
+    git add .gitlore-tiers
+    git commit -qm "other checkout mounts beta and takes alpha"
+    git push -q origin HEAD:live
+  )
+  other_root=$(git -C "$other" rev-parse HEAD)
+  rm -rf "$other"
+}
+
+PRE_PUSH="$PLUGIN_ROOT/scripts/git-hooks/pre-push"
+
+record() {
+  printf '# [%s] status=%s\n' "$1" "$status" >&3
+  printf '%s\n' "$stderr" "$output" | sed 's/^/#   /' >&3
+}
+
+@test "push-memory: normal path: a take inside the push mounts a new tier, which is left unmaterialized and skipped before the live check" {
+  other_checkout_mounts_beta
+
+  run --separate-stderr bash "$CMD"
+  record push-memory-normal
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory/alpha rev-parse HEAD)" = "$up" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$other_root" ]
+  # beta is now listed, but only as an empty directory: no checkout, so the
+  # `[ -e .git ]` guard skips it ahead of the `live` line in both passes.
+  git config --file memory/.gitmodules --get submodule.beta.path
+  [ -d memory/beta ]
+  [ ! -e memory/beta/.git ]
+}
+
+@test "pre-push: normal path: a take inside the push mounts a new tier, which is left unmaterialized and skipped before the live check" {
+  other_checkout_mounts_beta
+
+  run --separate-stderr bash "$PRE_PUSH"
+  record pre-push-normal
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory/alpha rev-parse HEAD)" = "$up" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$other_root" ]
+  # beta is now listed, but only as an empty directory: no checkout, so the
+  # `[ -e .git ]` guard skips it ahead of the `live` line in both passes.
+  git config --file memory/.gitmodules --get submodule.beta.path
+  [ -d memory/beta ]
+  [ ! -e memory/beta/.git ]
+}
+
+@test "push-memory: hand-made: an unregistered clone already at the path a take mounts a tier at" {
+  other_checkout_mounts_beta
+  # Not a tooling state: a plain `git clone` into the store, under a path no
+  # .gitmodules lists. add-tier refuses an existing path; nothing else in the
+  # tooling materializes a tier mid-push.
+  git clone -q "$TMP_REPO/.bare-beta.git" memory/beta
+  run git -C memory/beta rev-parse -q --verify live
+  [ "$status" -ne 0 ]
+
+  run --separate-stderr bash "$CMD"
+  record push-memory-hand-made
+  printf '# live in beta after: %s\n' "$(git -C memory/beta rev-parse -q --verify live || echo none)" >&3
+  printf '# root HEAD is other_root: %s\n' "$([ "$(git -C memory rev-parse HEAD)" = "$other_root" ] && echo yes || echo no)" >&3
+}
+
+@test "pre-push: hand-made: an unregistered clone already at the path a take mounts a tier at" {
+  other_checkout_mounts_beta
+  # Not a tooling state: a plain `git clone` into the store, under a path no
+  # .gitmodules lists. add-tier refuses an existing path; nothing else in the
+  # tooling materializes a tier mid-push.
+  git clone -q "$TMP_REPO/.bare-beta.git" memory/beta
+  run git -C memory/beta rev-parse -q --verify live
+  [ "$status" -ne 0 ]
+
+  run --separate-stderr bash "$PRE_PUSH"
+  record pre-push-hand-made
+  printf '# live in beta after: %s\n' "$(git -C memory/beta rev-parse -q --verify live || echo none)" >&3
+  printf '# root HEAD is other_root: %s\n' "$([ "$(git -C memory rev-parse HEAD)" = "$other_root" ] && echo yes || echo no)" >&3
+}
+
+@test "push-memory: hand-made, hidden: the same clone, excluded from the store's status" {
+  other_checkout_mounts_beta
+  git clone -q "$TMP_REPO/.bare-beta.git" memory/beta
+  printf '/beta/\n' >> "$(git -C memory rev-parse --git-path info/exclude)"
+
+  run --separate-stderr bash "$CMD"
+  record push-memory-hidden
+  printf '# live in beta after: %s\n' "$(git -C memory/beta rev-parse -q --verify live || echo none)" >&3
+  printf '# root HEAD is other_root: %s\n' "$([ "$(git -C memory rev-parse HEAD)" = "$other_root" ] && echo yes || echo no)" >&3
+}
+
+@test "pre-push: hand-made, hidden: the same clone, excluded from the store's status" {
+  other_checkout_mounts_beta
+  git clone -q "$TMP_REPO/.bare-beta.git" memory/beta
+  printf '/beta/\n' >> "$(git -C memory rev-parse --git-path info/exclude)"
+
+  run --separate-stderr bash "$PRE_PUSH"
+  record pre-push-hidden
+  printf '# live in beta after: %s\n' "$(git -C memory/beta rev-parse -q --verify live || echo none)" >&3
+  printf '# root HEAD is other_root: %s\n' "$([ "$(git -C memory rev-parse HEAD)" = "$other_root" ] && echo yes || echo no)" >&3
+}
+
