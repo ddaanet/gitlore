@@ -219,9 +219,11 @@ a url of its own, so a report that names one is a channel for both. Four rules
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote
   can stay on ssh, so a string comparison reads the same repo as two.
-- **Placed.** The user's line shows the url; the agent's line says the user has
-  it. A url a remote or a contributor chose, and git's own words about it, reach
-  the user only, with the url as shown.
+- **Placed.** At the unresolvable-pin report, the user's line shows the url and
+  git's own words about it, and the agent's line says the user has them: that
+  url is one a remote or a contributor chose. Every other relay of a git failure
+  hands git's words to the agent as well as the user, since a failed fetch or
+  push cannot be diagnosed in the session without them.
 
 ## Rejected alternatives
 
