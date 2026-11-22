@@ -263,8 +263,10 @@ check_store_gates() {
   esac
 }
 
-# A half-finished merge anywhere is the first thing to report: pushing on top of
-# one is exactly what the guard exists to prevent.
+# A half-finished merge anywhere is reported ahead of every gate: pushing on top
+# of one is exactly what the guard exists to prevent. Memory's reachability
+# probe above still runs first, so an unreachable memory remote ends the run
+# before this report.
 while IFS= read -r store; do
   gitlore_guard_stale_merge_state "$store" || exit 1
 done < <(gitlore_memory_stores "$mempath")
