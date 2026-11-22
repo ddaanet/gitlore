@@ -15,6 +15,7 @@ load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/add-tier
 load helpers/gh-mock
+load helpers/ssh-stub
 
 # The suite's own setup, with a private HOME: the tests route github.com urls to
 # local bare repos through a global `insteadOf`.
@@ -99,6 +100,62 @@ route_to_bare() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"submodule add failed for https://127.0.0.1:9/acme/ddaanet-memory.git"* ]] || false
   [[ "$output" == *"clone of 'https://127.0.0.1:9/acme/ddaanet-memory.git'"* ]] || false
+  [[ "$output" != *s3cret* ]] || false
+}
+
+@test "add-tier: a failed git:// mount relays git's host lookup with the url's password cut" {
+  make_parent_with_memory
+  # git's host lookup quotes the url's authority alone, password included.
+  write_intent "mode=mount" "name=ddaanet" "url=git://alice:s3cret@127.0.0.1:9/acme/ddaanet-memory.git"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"submodule add failed for git://127.0.0.1:9/acme/ddaanet-memory.git"* ]] || false
+  [[ "$output" == *"unable to look up 127.0.0.1:9"* ]] || false
+  [[ "$output" != *s3cret* ]] || false
+}
+
+@test "add-tier: a mount whose live fetch is refused over ssh relays git's words with the password cut" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  install_ssh_stub
+  # The clone is served; the fetch of live after it is refused.
+  export SSH_STUB_SERVE=1
+  write_intent "mode=mount" "name=ddaanet" "url=$(ssh_url "$bare")"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$(sed -n 2p "$BATS_TEST_TMPDIR/ssh-stub-calls")" = "git-upload-pack '$bare'" ]
+  [[ "$output" == *"could not fetch 'live' from the tier remote. git said: alice@example.invalid: Permission denied"* ]] || false
+  [[ "$output" != *s3cret* ]] || false
+}
+
+@test "add-tier: a create whose seed push of main is refused over ssh relays git's words with the password cut" {
+  make_parent_with_memory
+  git init -q --bare "$TMP_REPO/.new-tier.git"
+  install_ssh_stub
+  export SSH_STUB_REFUSE="git-receive-pack"
+  write_intent "mode=create" "name=orgwide" "url=$(ssh_url "$TMP_REPO/.new-tier.git")" \
+    "description=org facts"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"could not push the seeded tier to ssh://alice@example.invalid$TMP_REPO/.new-tier.git. git said: alice@example.invalid: Permission denied"* ]] || false
+  [[ "$output" != *s3cret* ]] || false
+}
+
+@test "add-tier: a create whose seed push of live is refused over ssh relays git's words with the password cut" {
+  make_parent_with_memory
+  git init -q --bare "$TMP_REPO/.new-tier.git"
+  install_ssh_stub
+  # main's push is served; live's after it is refused.
+  export SSH_STUB_SERVE=1
+  write_intent "mode=create" "name=orgwide" "url=$(ssh_url "$TMP_REPO/.new-tier.git")" \
+    "description=org facts"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  git -C "$TMP_REPO/.new-tier.git" show-ref --verify --quiet refs/heads/main
+  [[ "$output" == *"pushed main but not live to ssh://alice@example.invalid$TMP_REPO/.new-tier.git. git said: alice@example.invalid: Permission denied"* ]] || false
   [[ "$output" != *s3cret* ]] || false
 }
 

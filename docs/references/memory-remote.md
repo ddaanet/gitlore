@@ -186,7 +186,16 @@ a url of its own, so a report that names one is a channel for both. Three rules
   form, keeps its login, which the reader needs to know which account reaches
   the host, and loses the password. A url with no userinfo, a local path and an
   `@` in a path or query print as given. A password holding `@` is not parsed:
-  the text after the authority's last `@` is the host.
+  the text after the authority's last `@` is the host. git's words relayed after
+  a failed fetch, push, reachability probe or mount of a store, by
+  `/gitlore:merge`, `/gitlore:push`, `/gitlore:resolve` and add-tier, go through
+  `gitlore_cut_url_credential`, which applies the same cut to the url quoted
+  whole and to a `scheme://` url's authority quoted alone: git's host lookup
+  (`unable to look up user:pw@host`) and ssh's destination
+  (`user:pw@host: Permission denied`) repeat the authority, as does git's
+  `could not read Password for 'https://TOKEN@host'` for a bare-token url. git
+  percent-decodes userinfo before handing it on, so the authority is cut in its
+  decoded form too.
 - **Compared.** Two urls name one repository when both, put through D64's https
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote

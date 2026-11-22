@@ -146,7 +146,9 @@ any_report=""
 # a placeholder one is local by choice, and nothing here creates a remote.
 if ! gitlore_store_has_no_remote "$mempath"; then
   if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
-    printf '%s\n' "$ls_remote_err" >&2
+    # git's words quote the remote as configured, credential included.
+    gitlore_cut_url_credential "$ls_remote_err" \
+      "$(git -C "$mempath" config --get remote.origin.url)" >&2
     gitlore_say_for_agent_or_user \
       "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" \
       "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
@@ -211,7 +213,8 @@ check_store_gates() {
     case "$fetch_err" in
       *"couldn't find remote ref"*) cls=ahead ;;
       *)
-        printf '%s\n' "$fetch_err" >&2
+        gitlore_cut_url_credential "$fetch_err" \
+          "$(git -C "$store" config --get remote.origin.url)" >&2
         gitlore_say_for_agent_or_user \
           "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." \
           "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2

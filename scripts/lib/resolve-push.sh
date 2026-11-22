@@ -89,7 +89,7 @@ gitlore_push_stores() {
     gitlore_check_head_live_agree "$tierpath" "tier '$tier'" "$tier" || return 1
     # `origin/live` has to be current before it can serve as the merge authority.
     # Non-fatal, exactly as memory's is: the push below is what decides.
-    git -C "$tierpath" fetch -q origin live || true
+    gitlore_fetch_before_push "$tierpath" origin live
     if ! tier_err=$(gitlore_git -C "$tierpath" push -q origin live 2>&1); then
       # Same discriminator as memory's push below: git's parenthesized reason
       # separates divergence from policy/credential/quota refusals, and ancestry
@@ -190,9 +190,7 @@ gitlore_push_stores() {
   gitlore_repair_stranded_live "$mempath" "memory" || return 1
   gitlore_check_head_live_agree "$mempath" "memory" || return 1
 
-  # No redirect: `-q` already silences progress, so anything fetch writes here is a
-  # real problem. Non-fatal (`|| true`) — the push below is the operation that counts.
-  git -C "$mempath" fetch -q --no-recurse-submodules origin live || true
+  gitlore_fetch_before_push "$mempath" --no-recurse-submodules origin live
 
   gitlore_compose_moved_tiers_for_push "$mempath" || return 1
 
@@ -206,6 +204,9 @@ gitlore_push_stores() {
   if push_err=$(gitlore_git -C "$mempath" push -q origin live 2>&1); then
     return 0
   fi
+  # git's words quote the remote as configured, credential included.
+  push_err=$(gitlore_cut_url_credential "$push_err" \
+    "$(git -C "$mempath" config --get remote.origin.url)")
 
   # Push failed. Distinguish unreachable from divergence. Provoking the error IS
   # the mechanism here — the question is only whether the remote answers at all —
@@ -284,6 +285,9 @@ $push_err" >&2
 #       $3 = the tier's path.
 gitlore_report_tier_push_failure() {
   local tier="$1" tier_err="$2" tierpath="$3"
+  # git's words quote the remote as configured, credential included.
+  tier_err=$(gitlore_cut_url_credential "$tier_err" \
+    "$(git -C "$tierpath" config --get remote.origin.url)")
   case "$tier_err" in
     *"could not read Username"*|*"Authentication failed"*|*"terminal prompts disabled"*)
       tier_err="$tier_err
@@ -305,4 +309,17 @@ $tier_err" \
 $tier_err" >&2
       ;;
   esac
+}
+
+# Fetch in store $1 with the fetch arguments $2..., non-fatally: the push that
+# follows is the operation that counts. `-q` already silences progress, so
+# anything fetch writes is a real problem, shown on stderr with the remote's
+# credential cut from git's words.
+# Args: $1 = store path, $2... = git fetch arguments after `-q`.
+gitlore_fetch_before_push() {
+  local store="$1" err
+  shift
+  err=$(git -C "$store" fetch -q "$@" 2>&1) || true
+  [ -z "$err" ] || gitlore_cut_url_credential "$err" \
+    "$(git -C "$store" config --get remote.origin.url)" >&2
 }

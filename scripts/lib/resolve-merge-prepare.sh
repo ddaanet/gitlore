@@ -266,7 +266,7 @@ gitlore_tier_holds_gitlink() {
   tail="supplied that commit, so memory was neither moved nor composed."
   if [ -n "$url" ]; then
     shown=$(gitlore_url_for_display "$url")
-    err=${err//"$url"/"$shown"}
+    err=$(gitlore_cut_url_credential "$err" "$url")
     tail="$tail The checkout that recorded it runs /gitlore:push; /gitlore:merge then retries."
     agent="neither the tier nor its remote $tail The user has the remote's url and git's words."
   else

@@ -161,6 +161,9 @@ $ff_err" >&2
     return 2
   fi
   if [ "$fetched" -eq 0 ]; then
+    # git's words quote the remote as configured, credential included.
+    fetch_err=$(gitlore_cut_url_credential "$fetch_err" \
+      "$(git -C "$store" config --get remote.origin.url)")
     gitlore_say_for_agent_or_user \
       "gitlore: could not fetch $label from its remote. git said:
 $fetch_err" \
