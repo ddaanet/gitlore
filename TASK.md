@@ -1,3 +1,0 @@
-## Current task
-
-Convert `TODO-design.md` and `TODO-tier-shrink.md` into `plans/` files, as the `TODO.md` item says: my human partner judged on 2026-11-23 that a todo file of its own is a plan in disguise, and the 800-character entry cap in `memory/ddaanet/shared-claude.md` covers them, their largest entries at about 3,000 and 6,000 characters. Detail moves whole and trimming touches verbiage only. The pointer lines at the top of `TODO.md`'s Remaining section then point at the new plan files. The cap, its length study and the check briefed to the handoff repo are done. First action: read both files and propose to my human partner the plan file each becomes and how its oversized entries split, before editing.
