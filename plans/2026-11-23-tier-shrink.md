@@ -10,13 +10,16 @@ The rest is in `TODO.md`.
   `gitlore-placeholder-remote-is-by-design`, listed in
   `## Deferred to gitlore's release` of plans/2026-11-17-report-cut.md (with
   plans/2026-11-17-report-cut-facts.md, which it points at); both reports go
-  when the second cut is done.
+  when the second cut is done. Each moved fact keeps a trimmed index line in the
+  tier pointing at the skill (decided 2026-11-17, gitlore's own share).
 - The "where both exist the skill is the maintained copy" clause of the "Recall
   reads two routing tables" rule in `shared-claude.md` goes with the second cut;
   default from `report-cut` point 3 and `report-gitlore-own-share`: let it go.
 - `owned-projects.md`'s edify row gains `skills/requirements/` and
   `agents/guides/` once edify commits content there (both empty on 2026-11-20);
   `report-cut` point 5.
+- `uv tool uninstall edify-cli`: `edify-cli` v0.0.2 is still installed on
+  2026-11-23.
 
 ## Record
 
@@ -96,9 +99,6 @@ claude-plugin-dev's inboxes for links to cut facts (their sessions' work).
 The classifier denies an Agent dispatch that commits removals or releases unless
 the user's message names it. After the reports: the cut, as the items below say.
 
-`uv tool uninstall edify-cli` is done: `uv tool list` shows no edify on
-2026-11-23.
-
 ### The project
 
 Shrinking the always-on ddaanet context (`memory/ddaanet/shared-claude.md`,
@@ -174,4 +174,4 @@ the bash 3.2 build recipe is already in a brief in shell-gotchas' `inbox/`, and
 the `release-preflight.sh` comment about a gitlore pre-commit hook is fixed in
 claude-plugin-dev's source (gitlore's vendored copy at toolkit 0.13.0 still
 carries it until the next `just update-plugin-dev`). Carried here from them,
-gitlore's own:
+gitlore's own: the clause and the `owned-projects.md` row, now under `## Left`.
