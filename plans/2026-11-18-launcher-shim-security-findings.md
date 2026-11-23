@@ -66,10 +66,10 @@ It committed the regenerated shim unchanged and edited nothing here.
   `*[[:cntrl:]]*` test at `scripts/install/launcher-shim` line 61, so it reaches
   the terminal through `$shown` in the `refuse` message (function at line 52).
 - `sed -n 120,122p` on the shim shows the unresolved path in `jq --arg p`.
-- `TODO-design.md` records that installed shims are never refreshed
-  (`scripts/install/emit-launcher.sh` and `global-shim.sh` copy the shim once,
-  at install), so any fix here reaches new installs only. Finding 3 is not
-  listed there.
+- `plans/2026-11-23-design-questions.md` records that installed shims are never
+  refreshed (`scripts/install/emit-launcher.sh` and `global-shim.sh` copy the
+  shim once, at install), so any fix here reaches new installs only. Finding 3
+  is not listed there.
 
 ## Tasks
 
