@@ -194,7 +194,7 @@ What stays, against this task's wording: `exec_line` in `wire-direct.sh` and the
 cleanup it drives (the managed shim, the appended block, the pasted exec line),
 with its tests and the `installation.md` sentence describing it. A hook left
 calling the removed stub fails every commit with `not found`, and that cleanup
-is what removes it. Whether it goes too waits on my human partner's answer.
+is what removes it. My human partner decided on 2026-11-23 that it stays.
 
 The deletion is conditional: `emit-wrappers.sh` resolves the hook with
 `git rev-parse --git-path hooks/pre-commit` (so `core.hooksPath` is honoured)
@@ -204,4 +204,4 @@ sentinel does not clean up never fails a commit with `not found`. Install and
 removed after the pass and the next `SessionStart` deletes the stub. The check
 reads the hook of the worktree it runs in; a hook that differs per worktree is
 not seen from another one. This condition departs from "deletes the stub
-outright" above, and whether it stays is my human partner's call.
+outright" above; my human partner decided on 2026-11-23 that it stays.
