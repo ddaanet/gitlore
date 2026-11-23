@@ -9,6 +9,7 @@
   "homepage": "https://github.com/ddaanet/gitlore",
   "repository": "https://github.com/ddaanet/gitlore",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
   "keywords": [
     "memory",
     "git",
