@@ -16,9 +16,10 @@ Triaging an inbox file ends one of three ways:
   `plans/` as a record, with a status line at its top saying what settled it.
 - It becomes work this repo will schedule: promote it into `plans/`. Move the
   file, so its details survive, update it as a plan following
-  `craft:plan-contracts`, and give `TODO.md` an entry that points at the plan, within the
-  800-character cap in `memory/ddaanet/shared-claude.md`. A `TODO.md` entry that paraphrases the
-  brief in its place loses what the brief said.
+  `craft:plan-contracts`, and give `TODO.md` an entry that points at the
+  plan, within the 800-character cap in `memory/ddaanet/shared-claude.md`.
+  A `TODO.md` entry that paraphrases the brief in its place loses what the
+  brief said.
 - It is reference material for work already scheduled: move it into `plans/`
   as it is.
 

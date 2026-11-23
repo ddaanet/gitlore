@@ -38,10 +38,10 @@ from the script the node names.
   a previous version — git history is the changelog. Commit messages excepted.
 - `docs/design.md` follows the five-section living-doc structure.
 - `docs/` holds what is true now — the living design and reference
-  material. `plans/` at the repo root holds plans, specs and briefs,
-  and the records and reports a `TODO.md` entry points at. A brief arriving from a session in *another*
-  repository goes in `inbox/`, never the repo root, where it reads as a
-  tracked project document.
+  material. `plans/` at the repo root holds plans, specs and briefs, and
+  the records and reports a `TODO.md` entry points at. A brief arriving
+  from a session in *another* repository goes in `inbox/`, never the repo
+  root, where it reads as a tracked project document.
 
 ## Testing
 

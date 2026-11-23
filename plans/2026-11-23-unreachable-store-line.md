@@ -5,9 +5,7 @@ whatever it holds locally, which leaves a local-only take unannounced: a store
 whose local `live` is ahead of its HEAD while its remote does not answer.
 
 Status: decided by my human partner on 2026-11-14: the line stays `unreachable`
-with no command for it, since the merge it would name ends in an error. Open:
-whether the compose report loss below is worth a fix.
-
+with no command for it, since the merge it would name ends in an error.
 ## Probe findings
 
 Probed in fixtures (scratch /tmp/claude/gitlore-fanout/probe-offline.md, which

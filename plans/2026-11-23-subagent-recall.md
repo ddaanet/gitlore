@@ -10,24 +10,24 @@ release that carries the hook.
 
 ## Steps in order
 
-1. Done 2026-11-20: every tiered-memory node opens with its own rejected names,
-   D32, D33 and D71 split into `docs/references/tier-mount.md`, three move-only
-   commits, their medium review pending at the time of writing.
-2. Done 2026-11-20, probed on CC 2.1.329 in the same scratch project,
-   `claude -p`: a fork fires `SubagentStart` with `agent_type` `fork`, so the
-   hook skips that type, since a fork inherits the parent's index; a
-   `SendMessage` resume fires the event again with the same `agent_id`, but the
-   resumed agent's context held only the first injection's line, so nothing
-   doubles. Not settled: whether the fork saw the parent's `MEMORY.md`, since
-   the control failed (the parent itself held none of the probe store's index
-   under `--settings '{"autoMemoryDirectory":…}'` with `-p`); the docs say a
-   fork inherits it.
-3. to 5. Done 2026-11-20 as one change: `scripts/cc-hooks/subagent-start.sh`
+- (1) Done 2026-11-20: every tiered-memory node opens with its own rejected
+  names, D32, D33 and D71 split into `docs/references/tier-mount.md`, three
+  move-only commits, their medium review pending at the time of writing.
+- (2) Done 2026-11-20, probed on CC 2.1.329 in the same scratch project,
+  `claude -p`: a fork fires `SubagentStart` with `agent_type` `fork`, so the
+  hook skips that type, since a fork inherits the parent's index; a
+  `SendMessage` resume fires the event again with the same `agent_id`, but the
+  resumed agent's context held only the first injection's line, so nothing
+  doubles. Not settled: whether the fork saw the parent's `MEMORY.md`, since the
+  control failed (the parent itself held none of the probe store's index under
+  `--settings '{"autoMemoryDirectory":…}'` with `-p`); the docs say a fork
+  inherits it.
+- (3)–(5) Done 2026-11-20 as one change: `scripts/cc-hooks/subagent-start.sh`
    under `SubagentStart`, the recall skill and the session-start line made true
    in a subagent, D87 in `docs/references/active-recall.md`, the pin being the
    probe recorded there (an eval of a subagent's recall is the alternative,
    offered and not taken).
-6. Done 2026-11-20: three medium review rounds, the last returning only lows;
+- (6) Done 2026-11-20: three medium review rounds, the last returning only lows;
    the fixes carry a no-line fallback in the recall skill (skip the recall and
    report the line missing).
 
