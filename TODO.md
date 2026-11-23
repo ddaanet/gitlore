@@ -1,9 +1,8 @@
 ## Remaining
 
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
-The shrink-the-tier project's items are in `plans/2026-11-23-tier-shrink.md`.
 
-- Convert `TODO-design.md` and `TODO-tier-shrink.md` into `plans/` files, since a todo file of its own is a plan in disguise (my human partner, 2026-11-23), and split their entries over the 800-character cap in `memory/ddaanet/shared-claude.md`, the largest at about 3,000 and 6,000 characters, moving detail whole and trimming only verbiage.
+- The second cut of the always-on ddaanet tier (`memory/ddaanet/shared-claude.md`): the recall and volatile-state rules, `cc-memory-frontmatter-stamping` and `gitlore-placeholder-remote-is-by-design`, whose destinations shipped in gitlore 0.14.0. Spec: `## Deferred to gitlore's release` in plans/2026-11-17-report-cut.md; what else is left of the shrink-the-tier project, and its record: plans/2026-11-23-tier-shrink.md.
 
 - Release `dev` through `edify:release`: it carries the D87 `SubagentStart` hook, which reaches no user before a release.
 
