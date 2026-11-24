@@ -4,7 +4,12 @@ Later session, raised by my human partner on 2026-11-17, not for now: consider
 making the per-commit `/code-review medium` asynchronous, so it no longer blocks
 the next slice.
 
-Status: parked by my human partner on 2026-11-19: not for now.
+Status: parked by my human partner on 2026-11-19; decided on 2026-11-24 after
+the evidence (`2026-11-24-report-async-commit-review.md`): the narrow form is
+adopted. The review runs in the background only when the next slice touches none
+of the reviewed commit's files; fix-commit and red reviews stay blocking. The
+change to `edify:review` went to edify as
+`inbox/2026-11-24-brief-narrow-async-review.md`.
 
 ## Evidence to gather first
 
