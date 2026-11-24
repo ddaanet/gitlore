@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The sandbox-mask exclude (D89). Sourced by session-start.sh, for memory and
-# every mounted tier; by install/init-submodule.sh, for the store it creates;
+# every mounted tier; by install/init-submodule.sh, for the store it creates
+# and, on every run, re-runs included, memory and every mounted tier;
 # and by add-tier.sh, for the tier it mounts. The Claude Code command sandbox
 # leaves zero-byte entries (`.claude/*`, `.mcp.json`, shell dotfiles) in a
 # sandboxed call's working directory, and a commit run from a store root stages
