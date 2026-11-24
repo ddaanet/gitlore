@@ -2,7 +2,7 @@
 
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- The second cut of the always-on ddaanet tier (`memory/ddaanet/shared-claude.md`): the recall and volatile-state rules, `cc-memory-frontmatter-stamping` and `gitlore-placeholder-remote-is-by-design`, whose destinations shipped in gitlore 0.14.0. Spec: `## Deferred to gitlore's release` in plans/2026-11-17-report-cut.md; what else is left of the shrink-the-tier project, and its record: plans/2026-11-23-tier-shrink.md.
+- Shrink-the-tier leftovers: `owned-projects.md`'s edify row once edify commits content in `skills/requirements/` and `agents/guides/`, and `uv tool uninstall edify-cli`. Detail and record: plans/2026-11-23-tier-shrink.md.
 
 - Release `dev` through `edify:release`: it carries the D87 `SubagentStart` hook, which reaches no user before a release.
 

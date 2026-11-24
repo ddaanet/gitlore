@@ -5,19 +5,8 @@ The rest is in `TODO.md`.
 
 ## Left
 
-- The second cut: the recall rule, the volatile-state rule,
-  `cc-memory-frontmatter-stamping` and
-  `gitlore-placeholder-remote-is-by-design`, listed in
-  `## Deferred to gitlore's release` of plans/2026-11-17-report-cut.md (with
-  plans/2026-11-17-report-cut-facts.md, which it points at); both reports go
-  when the second cut is done. Each moved fact keeps a trimmed index line in the
-  tier pointing at the skill (decided 2026-11-17, gitlore's own share).
-- The "where both exist the skill is the maintained copy" clause of the "Recall
-  reads two routing tables" rule in `shared-claude.md` goes with the second cut;
-  default from `report-cut` point 3 and `report-gitlore-own-share`: let it go.
 - `owned-projects.md`'s edify row gains `skills/requirements/` and
-  `agents/guides/` once edify commits content there (both empty on 2026-11-20);
-  `report-cut` point 5.
+  `agents/guides/` once edify commits content there (both empty on 2026-11-20).
 - `uv tool uninstall edify-cli`: `edify-cli` v0.0.2 is still installed on
   2026-11-23.
 
@@ -46,9 +35,9 @@ findings on edify's `.envrc` and `.gitmodules` url). The fork 2 brief for
 sandbox-lies 0.4.1 released 2026-11-17 (the `readonly-path` hook slice; the "do
 not redo unprompted" act keys on any refused `.claude` path; note
 inbox/2026-11-17-report-sandbox-lies-hook.md). gitlore own share done (six
-commits, note inbox/2026-11-17-report-gitlore-own-share.md; decided 2026-11-17:
-a trimmed index line per moved fact stays in the tier pointing at the skill,
-applied at the second cut).
+commits, note inbox/2026-11-17-report-gitlore-own-share.md; the decision there
+of a trimmed index line per moved fact was dropped on 2026-11-24, see
+`### The second cut`).
 
 Decided by my human partner on 2026-11-17 (defaults validated): craft fork 1, a
 `size.exempt` entry never replaces the split but may hold one scheduled with a
@@ -88,10 +77,7 @@ Five review rounds landed (report's `## Review rounds`); my human partner
 approved the summary on 2026-11-18 and the cut is committed (tier and memory
 `live` published, pointer staged in the parent, riding the next content commit).
 
-Still to do from the cut: the second cut, unblocked since gitlore 0.14.0 is
-released and installed (recall rule, volatile-state rule,
-`cc-memory-frontmatter-stamping`, `gitlore-placeholder-remote-is-by-design`,
-listed in the report's `## Deferred to gitlore's release`);
+Still to do from the cut: the second cut (done, `### The second cut`);
 `uv tool uninstall edify-cli` (still installed on 2026-11-20;
 `~/.claude/skills/release-ritual` is gone); notes dropped in edify's and
 claude-plugin-dev's inboxes for links to cut facts (their sessions' work).
@@ -163,9 +149,8 @@ installed (craft 0.3.1, plugin-craft 0.2.1, shell-scripting 0.7.0, sandbox-lies
 Ten were deleted on 2026-11-20 with my human partner's yes (`craft`, `craft-2`,
 `plugin-craft`, `plugin-craft-2`, `sandbox-lies`, `sandbox-lies-hook`,
 `shell-gotchas`, `edify`, `edify-reviews`, `gitlore-own-share`), so the
-citations of them above name files that are gone. `report-cut` stays as the
-second cut's spec (its `## Deferred to gitlore's release` section) with
-`report-cut-facts`, which it points at; both go when the second cut is done.
+citations of them above name files that are gone. `report-cut` and
+`report-cut-facts` went with the second cut.
 
 Their sibling findings ended as notes or were settled: the `edify:dispatch`
 mutation scope and the edify token counter's macOS config path are briefs in
@@ -174,4 +159,14 @@ the bash 3.2 build recipe is already in a brief in shell-gotchas' `inbox/`, and
 the `release-preflight.sh` comment about a gitlore pre-commit hook is fixed in
 claude-plugin-dev's source (gitlore's vendored copy at toolkit 0.13.0 still
 carries it until the next `just update-plugin-dev`). Carried here from them,
-gitlore's own: the clause and the `owned-projects.md` row, now under `## Left`.
+gitlore's own: the clause, gone with the second cut, and the `owned-projects.md`
+row, under `## Left`.
+
+### The second cut
+
+Done 2026-11-24: the recall and volatile-state rules left `shared-claude.md`,
+and `cc-memory-frontmatter-stamping` and
+`gitlore-placeholder-remote-is-by-design` left the tier with their index lines,
+once gitlore 0.14.0 carried them. My human partner dropped the 2026-11-17
+trimmed-index-line decision: a fact migrated to a skill leaves no memory
+residue. `report-cut` and `report-cut-facts` are deleted.
