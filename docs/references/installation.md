@@ -51,12 +51,9 @@ has no `.git` (registered but not checked out).
    [memory-remote.md](memory-remote.md). `gh repo create` (or
    provider-appropriate method) runs. If the parent has no remote, skip; memory
    stays local-only.
-5. `git submodule add <remote-url> <path>` (or a local path if no remote) —
-   registers the submodule in `.gitmodules` and initializes the empty working
-   tree. The store's local exclude takes the sandbox-mask block once its initial
-   commit holds whatever the migration brought, so a later commit in the same
-   session stages no mask (D89, in
-   [session-decisions.md](session-decisions.md)).
+5. `git init <path>` — a plain repository at the memory path, not a clone and
+   not `git submodule add`, which needs a parent commit the install may not
+   have. The remote of step 4 is not used here.
 6. Seed memory content inside the submodule worktree:
    - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
      holds anything, copy it in. No dir, an empty one, or a migration stub
@@ -68,7 +65,16 @@ has no `.git` (registered but not checked out).
      it, and Claude Code loads no memory from it; the scaffold is never skipped,
      and a migrated index is never written over.
 7. `git -C <memory-path> add -A && git -C <memory-path> commit -m "Initial memory"`
-   — non-empty initial commit; install is git-atomic.
+   — non-empty initial commit; install is git-atomic. The store's local exclude
+   then takes the sandbox-mask block, once the commit holds whatever the
+   migration brought, so a later commit in the same session stages no mask (D89,
+   in [session-decisions.md](session-decisions.md)). The gitdir is then absorbed
+   by hand, as `git submodule add` would: `<path>/.git` moves to
+   `.git/modules/gitlore-memory`, a gitfile pointer replaces it, and
+   `core.worktree` is set in the module config. `.gitmodules` gets the
+   `gitlore-memory` entry with a local placeholder URL, and the parent index
+   gets `.gitmodules` and the gitlink (mode 160000, written with
+   `git update-index --cacheinfo`).
 8. Create the `live` branch at the initial commit and check the worktree out
    detached at it (the branch model — `live` is never checked out as a branch).
 9. If a remote was created, `git -C <memory-path> push origin live` so the
