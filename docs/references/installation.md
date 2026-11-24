@@ -97,11 +97,13 @@ has no `.git` (registered but not checked out).
     memory content, so they stay uncommitted and reach the user through FR11
     when memory is next committed.
 
-Idempotency rules for re-runs: existing submodule → verify and skip creation;
-existing settings keys → overwrite only if value differs; migration → detect
-prior migration (by presence of migrated files or a done-marker) and skip;
-existing hook-manager wiring with our marker → skip; existing remote → skip
-creation. A partial install (user aborted mid-flow) is recovered by re-running.
+Idempotency rules for re-runs: existing submodule → verify and skip creation,
+and write the sandbox-mask exclude block into memory and its tiers when their
+exclude lacks it (D89); existing settings keys → overwrite only if value
+differs; migration → detect prior migration (by presence of migrated files or a
+done-marker) and skip; existing hook-manager wiring with our marker → skip;
+existing remote → skip creation. A partial install (user aborted mid-flow) is
+recovered by re-running.
 
 ## Hook Manager Support
 

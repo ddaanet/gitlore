@@ -374,3 +374,14 @@ assert_memory_ignores_masks() {
   [ "$status" -eq 0 ]
   assert_memory_ignores_masks
 }
+
+@test "a re-run over an installed memory store writes the exclude block it lacks" {
+  run --separate-stderr bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 0 ]
+  local exclude
+  exclude=$(git -C memory rev-parse --path-format=absolute --git-path info/exclude)
+  : > "$exclude"
+  run --separate-stderr bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 0 ]
+  assert_memory_ignores_masks
+}

@@ -185,3 +185,11 @@ Order matters: task 1 before any fix.
   the tier out. Covered by the two mid-session tests in
   `tests/commit_memory_sandbox_masks.bats` and by the exclude tests in
   `tests/install_remote.bats` and `tests/add_tier.bats`.
+
+### Status (2026-11-24, install re-run)
+
+- A re-run of install over an already registered store writes the block:
+  `scripts/install/init-submodule.sh` calls `gitlore_exclude_masks` after the
+  checkout guard on every run, covering memory and its tiers, and a store whose
+  exclude already holds the marker is left as it is. Covered by the re-run test
+  in `tests/install_remote.bats`.
