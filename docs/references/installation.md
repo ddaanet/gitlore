@@ -52,8 +52,7 @@ has no `.git` (registered but not checked out).
    provider-appropriate method) runs. If the parent has no remote, skip; memory
    stays local-only.
 5. `git init <path>` — a plain repository at the memory path, not a clone and
-   not `git submodule add`, which needs a parent commit the install may not
-   have. The remote of step 4 is not used here.
+   not `git submodule add`. The remote of step 4 is not used here.
 6. Seed memory content inside the submodule worktree:
    - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
      holds anything, copy it in. No dir, an empty one, or a migration stub
