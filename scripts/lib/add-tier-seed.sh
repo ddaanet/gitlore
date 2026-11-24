@@ -10,8 +10,9 @@
 gitlore_add_tier_seed_remote() {
   # A url supplied for create is pushed to before anything is mounted, so it is
   # checked here as well as at scripts/add-tier.sh's mount.
-  if [ -n "$url" ]; then check_url "$url"; fi
-  if [ -z "$url" ]; then
+  if [ -n "$url" ]; then
+    check_url "$url"
+  else
     command -v gh >/dev/null 2>&1 || \
       die "create without a 'url=' needs the gh CLI to make the remote. Install gh, or create the repo yourself and re-run with url=."
     gh auth status >/dev/null 2>&1 || \

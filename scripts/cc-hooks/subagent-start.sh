@@ -13,20 +13,16 @@ source "$PLUGIN_ROOT/scripts/lib/util.sh"
 payload=$(cat)
 gitlore_cd_project_root || exit 0
 
+# A missing or malformed settings.json is not reported: a subagent's hook output
+# reaches no user, so there is nobody to tell.
+[ -f .claude/settings.json ] || exit 0
+[ "$(jq -r '.gitlore.enabled // false' .claude/settings.json 2>&1)" = true ] || exit 0
+
 agent_type=$(printf '%s\n' "$payload" | jq -r '.agent_type // empty')
 # A fork inherits the parent's context, index included.
 [ "$agent_type" = fork ] && exit 0
 
-# A malformed settings.json is not reported: a subagent's hook output reaches no
-# user, so there is nobody to tell.
-[ -f .claude/settings.json ] || exit 0
-if ! enabled=$(jq -r '.gitlore.enabled // false' .claude/settings.json 2>&1); then
-  exit 0
-fi
-[ "$enabled" = "true" ] || exit 0
-
-gitlore_has_submodule || exit 0
-mempath=$(gitlore_memory_path)
+mempath=$(gitlore_memory_path) || exit 0
 store="$PWD/$mempath"
 
 line="gitlore: the memory store is at $store; its index, $store/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."

@@ -173,10 +173,9 @@ done < <(gitlore_tier_paths "$mempath")
 # token handed over here would reach all of them. A url derived from gh below
 # never carries one.
 if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
-  if [ "$mode" = "create" ]; then
-    die "$(gitlore_credential_url_refusal "$url" "no tier was created and nothing was mounted")"
-  fi
-  die "$(gitlore_credential_url_refusal "$url" "nothing was mounted")"
+  undone="nothing was mounted"
+  [ "$mode" != create ] || undone="no tier was created and $undone"
+  die "$(gitlore_credential_url_refusal "$url" "$undone")"
 fi
 if [ "$mode" = "mount" ]; then
   [ -n "$url" ] || die "mount needs a 'url=' for the existing tier remote."

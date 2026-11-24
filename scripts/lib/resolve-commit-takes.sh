@@ -19,7 +19,7 @@
 # after git's message when the bookkeeping commit fails.
 gitlore_commit_staged_takes() {
   local mempath="$1" yielded="$2" tier pin staged takes="" records="" names=""
-  local abs objects scratch store f gitdir rc=0 blob="" mode="" err
+  local abs objects scratch store f gitdir blob="" mode="" err
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$mempath/$tier/.git" ] || continue
@@ -80,8 +80,7 @@ gitlore_commit_staged_takes() {
   done < <(gitlore_tier_paths "$store")
 
   # Its report names the scratch path, so it is not relayed.
-  gitlore_compose_up "$store" "$takes" HEAD: >/dev/null || rc=$?
-  if [ "$rc" -ne 0 ]; then
+  if ! gitlore_compose_up "$store" "$takes" HEAD: >/dev/null; then
     rm -rf "$scratch"
     printf 'gitlore: the root index could not take the lines of %s apart from root'\''s own changes, so this commit also records the moves the take staged.\n' "$names" >&2
     return 0
