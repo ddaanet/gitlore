@@ -94,7 +94,9 @@ world. If nothing survives, write nothing — an empty flush is the normal case.
 
 Write from the reader's vantage, in the present tense. Lead with the rule; give
 the reasoning that makes it decidable in a new situation; cut every sentence
-that is narration. Never write:
+that is narration. An incident kept as evidence is an observation in the
+present tense (`git push exits 1 when …`, `CC 2.1.220`), not a story. Never
+write:
 
 - *What used to be or what just changed*, or a snapshot of which repos have
   migrated or which version is current.
