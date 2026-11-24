@@ -6,9 +6,7 @@ The rest is in `TODO.md`.
 ## Left
 
 - `owned-projects.md`'s edify row gains `skills/requirements/` and
-  `agents/guides/` once edify commits content there (both empty on 2026-11-20).
-- `uv tool uninstall edify-cli`: `edify-cli` v0.0.2 is still installed on
-  2026-11-23.
+  `agents/guides/` once edify commits content there (both empty on 2026-11-24).
 
 ## Record
 
@@ -78,7 +76,7 @@ approved the summary on 2026-11-18 and the cut is committed (tier and memory
 `live` published, pointer staged in the parent, riding the next content commit).
 
 Still to do from the cut: the second cut (done, `### The second cut`);
-`uv tool uninstall edify-cli` (still installed on 2026-11-20;
+`uv tool uninstall edify-cli` (done 2026-11-24;
 `~/.claude/skills/release-ritual` is gone); notes dropped in edify's and
 claude-plugin-dev's inboxes for links to cut facts (their sessions' work).
 
