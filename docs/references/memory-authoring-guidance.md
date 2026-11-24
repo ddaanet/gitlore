@@ -161,20 +161,21 @@ agent's verdict is agent behaviour and untested.
 
 **The verdict is written out, not held.** Before a fact is written, and at a
 gate before its summary, the agent puts three lines in its reply per fact: the
-owners it grepped, by name; the learning, with the incident stripped; and the
-forward value, as "when \<moment\>, the next session does X where it would
-otherwise do Y". The session logs of 51 checkouts up to 2026-11-19 hold 231
-memory reviews, and my human partner challenged or corrected 52 of them: 45 on
-worth or ownership (26 on ownership), 3 on placement, and 4 by saying the
-summary could not be followed. `memory-writing` had been invoked before the
-proposal in 46 of the 52, and the rate did not fall after the owner inventory
-landed, so the questions were present and skipped. Lines in the reply put a
-skipped check in front of the reader who approves the summary. The moment a fact
-fires at is a clause of the forward-value line and not a line of its own: few
-challenges were about it, and a moment with no changed act is not value. The
-lines stay out of the committed summary. Whether they lower the challenge rate
-is agent behaviour and unmeasured; if it does not move, the next candidate is a
-gate in `gitlore-commit`, not more skill text.
+owners it grepped, by name; the learning, which is more than its incident (the
+incident stays in a body only as supporting evidence); and the forward value, as
+"when \<moment\>, the next session does X where it would otherwise do Y". The
+session logs of 51 checkouts up to 2026-11-19 hold 231 memory reviews, and my
+human partner challenged or corrected 52 of them: 45 on worth or ownership (26
+on ownership), 3 on placement, and 4 by saying the summary could not be
+followed. `memory-writing` had been invoked before the proposal in 46 of the 52,
+and the rate did not fall after the owner inventory landed, so the questions
+were present and skipped. Lines in the reply put a skipped check in front of the
+reader who approves the summary. The moment a fact fires at is a clause of the
+forward-value line and not a line of its own: few challenges were about it, and
+a moment with no changed act is not value. The lines stay out of the committed
+summary. Whether they lower the challenge rate is agent behaviour and
+unmeasured; if it does not move, the next candidate is a gate in
+`gitlore-commit`, not more skill text.
 
 ## Rejected alternatives
 

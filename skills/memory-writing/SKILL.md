@@ -7,7 +7,8 @@ description: Decide whether a learning becomes a gitlore memory fact, and write 
 
 A memory states what is true, addressed to a reader who was not there: a
 future session with none of this one's context, arriving at an unknown moment
-for an unrelated reason. Remove the incident that produced it before saving.
+for an unrelated reason. A fact is more than the incident that produced it: the
+incident may stay as supporting evidence, never as the whole content.
 
 ## 1. Whether it should exist
 
@@ -23,8 +24,9 @@ that exposes a gap in the tooling files the missing sentence where it belongs
 before dropping the fact. A relocated fact leaves the store in the same change
 that lands it in its owner — file and index line together.
 
-1. **Is there an incident?** No incident, no entry — a relocation into a skill
-   or CLAUDE.md included. When a rule must exist, state it positively in the
+1. **Is there an incident?** Something that happened, whether or not the body
+   keeps it. No incident, no entry — a relocation into a skill or CLAUDE.md
+   included. When a rule must exist, state it positively in the
    step where it acts ("the commit lands before this file is written"), not as
    a prohibition on the agent.
 2. **Does another artifact own it?** Read `<mempath>/<tier>/owned-projects.md`
@@ -68,8 +70,8 @@ that lands it in its owner — file and index line together.
    HOW line (§7) whose condition names the task. A symptom with no string needs a
    checkpoint inside a skill that owns the surrounding moment.
 6. **Which tier?** Mechanism scoped to this repo, or to the class of repo (§5).
-7. **Does the body survive the strip?** Incident out, first person out,
-   deictics out, present tense in, an ageing observation version-stamped (§2).
+7. **Does the body survive the strip?** More than its incident, first person
+   out, deictics out, present tense in, an ageing observation version-stamped (§2).
 8. **Does the index line route to it?** The distinctive literal a session would
    arrive holding, or for a HOW line the task condition, has to be in the line
    (§7).
@@ -80,7 +82,7 @@ its summary:
 
 - `Owner:` each inventory entry and artifact grepped for the fact's
   load-bearing terms, by name, and whether it carries the fact.
-- `Learning:` the fact itself, the incident stripped.
+- `Learning:` the fact itself, not its incident.
 - `Forward value:` "when <moment>, the next session does X where it would
   otherwise do Y".
 

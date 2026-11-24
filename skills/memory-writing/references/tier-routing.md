@@ -23,7 +23,7 @@ always project-local, and usually belongs in its design doc rather than memory.
 `[[links]]` travel verbatim. Any that pointed at a project-local sibling
 resolve only in the repo that wrote them and are dead from every other consumer
 of the tier — not the acceptable write-it-later dangle, since the target stays
-local by design. Strip the pointer and keep the prose that names the incident;
+local by design. Strip the pointer and keep the prose that names its subject;
 where the link *was* the whole reference, delete it — a tier fact stands on its
 own or it is not a tier fact. Also strip a link naming a skill rather than a
 memory, and one whose target the prose already names.
