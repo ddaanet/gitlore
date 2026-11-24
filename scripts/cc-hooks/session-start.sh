@@ -35,7 +35,7 @@ source "$PLUGIN_ROOT/scripts/lib/session-diagnostics.sh"
 source "$PLUGIN_ROOT/scripts/lib/session-gate-cleanup.sh"
 # gitlore_exclude_masks, the sandbox-mask exclude after the tier stage (D89).
 # shellcheck disable=SC1091
-source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
 
 # Guard 1: gitlore.enabled
 # Guard on the file rather than suppressing jq: "no settings.json" is the normal

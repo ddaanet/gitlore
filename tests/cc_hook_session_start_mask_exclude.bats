@@ -143,7 +143,7 @@ make_dir_gitdir_store() {
 @test "a store whose .git is a directory gets the block in its own exclude, not the caller's repository" {
   make_dir_gitdir_store
   [ "$(git -C dirstore rev-parse --git-path info/exclude)" = ".git/info/exclude" ]
-  source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+  source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
   # The caller's cwd is the parent repository, not the store.
   gitlore_exclude_store_masks dirstore
   grep -Fqx -- "$GITLORE_MASK_EXCLUDE_MARKER" dirstore/.git/info/exclude
@@ -155,7 +155,7 @@ make_dir_gitdir_store() {
   mkdir -p "$TMP_REPO/unchecked"
   mkdir -p .git/info
   : > .git/info/exclude
-  source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+  source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
   gitlore_exclude_store_masks unchecked
   [ ! -s .git/info/exclude ]
   # Without the guard the call would make a gitdir of its own in the directory.

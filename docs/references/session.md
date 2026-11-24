@@ -65,7 +65,7 @@ has no memory submodule entry, no-op.
    `/gitlore:merge` or `/gitlore:push` (D43). An unfetchable tier is reported by
    name, never silently skipped, because a tier that stops talking to its remote
    looks exactly like one with nothing to say. Once the tiers stand,
-   `gitlore_exclude_masks` (`scripts/lib/session-mask-exclude.sh`) writes the
+   `gitlore_exclude_masks` (`scripts/lib/mask-exclude.sh`) writes the
    sandbox-mask block into the local exclude file of memory and of each tier its
    `.gitmodules` mounts and that is checked out, a tier this step cloned
    included (D89, in [session-decisions.md](session-decisions.md)). The file is

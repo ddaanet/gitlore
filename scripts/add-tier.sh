@@ -43,7 +43,7 @@ source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
 source "$PLUGIN_ROOT/scripts/lib/add-tier-seed.sh"
 # gitlore_exclude_store_masks, the mounted tier's sandbox-mask exclude (D89).
 # shellcheck disable=SC1091
-source "$PLUGIN_ROOT/scripts/lib/session-mask-exclude.sh"
+source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
 
 # Temp paths this run owns: the create branch's seed repo and the pre-run copy
 # of MEMORY.md. One EXIT trap covers both on every exit, including the die paths.

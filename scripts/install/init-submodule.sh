@@ -8,7 +8,7 @@ unset CDPATH   # else `cd "$mempath"` below may search elsewhere and land in
 source "$(dirname "$0")/../lib/util.sh"
 # gitlore_exclude_store_masks, the store's sandbox-mask exclude (D89).
 # shellcheck disable=SC1091
-source "$(dirname "$0")/../lib/session-mask-exclude.sh"
+source "$(dirname "$0")/../lib/mask-exclude.sh"
 
 mempath="$1"
 parent_root=$(git rev-parse --show-toplevel)
