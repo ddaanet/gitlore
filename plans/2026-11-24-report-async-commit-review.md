@@ -27,7 +27,7 @@ and git history; nothing was run from the repo's entry points.
 
 Sources:
 
-1. gitlore main sessions, `~/.claude/projects/-Users-david-code-gitlore/*.jsonl`
+1. gitlore main sessions, `~/.claude/projects/<encoded gitlore path>/*.jsonl`
    (240 transcripts, 101 session directories with sub-agents), 2026-09-22 to
    2026-11-24.
 2. Sub-agent transcripts under each session's `subagents/` directory. 392
@@ -143,7 +143,7 @@ Verdicts, by chunk (units as described above):
 
 | Period | none | file_overlap | line_overlap | design_change |
 |---|---|---|---|---|
-| pre-convention (09-22 to 10-26, 14 cases, 3 unknown) | 5 | 0 | 9 | 3 |
+| pre-convention (09-22 to 10-26, 17 cases with a verdict) | 5 | 0 | 9 | 3 |
 | 10-26 to 11-01 (26 units) | 13 | 4 | 4 | 5 |
 | 11-01 to 11-10 (20 clusters) | 6 | 8 | 3 | 4 |
 | 11-10 to 11-13 (21 findings) | 13 | 0 | 6 | 2 |
@@ -162,8 +162,7 @@ commits outside their own review chain: 33 none, 8 file_overlap, 16
 line_overlap, 1 design_change (by findings: 75, 20, 48, 1). Four repositories
 (sandbox-lies, shell-gotchas, devddaanet, plugin-craft; sample of 22 fixed
 findings): 10 none, 4 file_overlap, 7 line_overlap, 1 design_change; 5 of the 7
-line overlaps were a changelog retired on 2026-11-01 and would have been trivial
-merges.
+line overlaps share one cause and would have been trivial merges.
 
 What the line and file overlaps are, in gitlore: mostly a fix round colliding
 with the next round of the same chain (not an independent slice), or two edits
@@ -257,8 +256,8 @@ apart from the last chunk's three).
 Siblings, blockers that changed the next stage: 4 in claude-plugin-dev and
 handoff, 8 in the other four repositories (4 asked my human partner, 2 held a
 merge, 1 redesigned a fix and added a slice, 1 changed a recommendation). The
-report from the second group notes several were loops of review rounds on one
-prose section, not defects that forced a redesign.
+report from the second group notes several were multi-round review loops, not
+defects that forced a redesign.
 
 ## Observed late reviews (the closest thing to an async trial)
 
@@ -268,12 +267,10 @@ favourable to the narrow form:
 - gitlore 11-10: the sentinel and husky slices ran during the `27488cfa` review
   and its follow-up fix; the later wider-yield fix `b3bc448a` touched no file
   they changed. No conflict.
-- devddaanet: a review of a rewrite was triaged five days later; an intervening
-  commit had rewritten the same design doc, but none of the eight fix hunks
-  overlapped, and the fix landed without conflict. Four other deferred reviews
-  showed no ill effect (three returned no high or medium findings).
-- shell-gotchas: a review the main thread had skipped ran later and found 3
-  medium findings.
+- devddaanet: 5 deferred reviews, 0 conflicts (one triaged five days late, its 8
+  fix hunks disjoint from the intervening commit; 3 of the other 4 returned no
+  high or medium findings).
+- shell-gotchas: 1 skipped review ran later and found 3 medium findings.
 - gitlore 11-19: the `b0f008ee`/`7d0590da` plan fix waited for a task agent to
   release its plan file; the hold was on a file, not on the review.
 
