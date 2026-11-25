@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gitlore",
+  "description": "Versioned, shared, git-backed memory.",
+  "author": {
+    "name": "David Allouche",
+    "email": "david@allouche.net"
+  },
+  "homepage": "https://github.com/ddaanet/gitlore",
+  "repository": "https://github.com/ddaanet/gitlore",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "git",
+    "submodule",
+    "semantic-merge"
+  ],
+  "extensions": {
+    "ai.mistral.vibe": {
+      "schemaVersion": 1
+    }
+  }
+}

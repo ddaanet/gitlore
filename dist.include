@@ -1,4 +1,5 @@
 .claude-plugin
+plugin.json
 agents
 bin
 commands
