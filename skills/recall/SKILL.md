@@ -7,14 +7,17 @@ description: Fetch specific memory bodies into context on demand. Use when a too
 
 ## 1. Decide from the index
 
-In the main session `<mempath>/MEMORY.md` loaded at session start and is in
-your context now. **Do not Read it, do not grep it, do not run anything.** The
-one exception: if a compaction has happened since it loaded, or it was edited
-this session, Read it once first.
+The index `<mempath>/MEMORY.md` reaches your context once per session: loaded
+at session start where the harness does that, or by the first recall that
+needs it. Decide from the copy in your context, so one session's recalls read
+it once. If it is not in your context yet, Read it now. If it is, do not Read
+it, do not grep it, do not run anything. Read it again — once, not per recall —
+when a compaction has happened since you read it, or it was edited this
+session.
 
 In a subagent the line `gitlore: the memory store is at …` in your context says
-the index is not loaded there: Read `<mempath>/MEMORY.md` once, then decide as
-below. A subagent whose context carries no such line skips the recall rather
+the index was not loaded there: the first recall Reads it. A subagent whose
+context carries no such line skips the recall rather
 than deriving the path, carries on with its task, and says in its report that
 the line was missing.
 
@@ -54,7 +57,10 @@ bodies below.
 Issue every Read, and the Skill call for any skill from §2, in a **single
 message**, so the whole selection costs one round trip. A path in the index is
 store-relative, so prefix it with `<mempath>/`: `- [T](ddaanet/foo.md)` is at
-`<mempath>/ddaanet/foo.md`. `<mempath>` is the absolute path the line `gitlore: the memory store is at …` in
-your context names, so it costs no tool call and the Reads take it as is.
+`<mempath>/ddaanet/foo.md`. `<mempath>` is the path the line `gitlore: the
+memory store is at …` in your context names — absolute in a session-start
+report, relative to the repository root in a dispatch brief or a project
+`AGENTS.md`, where the session's working directory is the repository root. It
+costs no tool call and the Reads take it as is.
 
 Then act on what you read.

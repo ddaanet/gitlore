@@ -25,6 +25,12 @@ and that commit restructures lines without adding text, so it adds none either
 gitlore-push
 ```
 
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-push`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-push` —
+substitute that path when the bare name does not resolve.
+
 Exit codes:
 
 - `0` — done. Relay the `gitlore:` lines verbatim: which stores moved, how many

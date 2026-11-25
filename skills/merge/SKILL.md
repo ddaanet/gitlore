@@ -21,6 +21,12 @@ publishing this repo's; this skill is the half that discloses nothing.
 gitlore-merge
 ```
 
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-merge`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-merge` —
+substitute that path when the bare name does not resolve.
+
 Exit codes:
 
 - `0` — done. Relay the `gitlore:` lines verbatim: which stores moved and to

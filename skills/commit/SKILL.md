@@ -93,6 +93,13 @@ EOF
 )
 ```
 
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-commit`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-commit` —
+substitute that path into the block above when the bare name does not
+resolve.
+
 4. Relay the command's output. An exit 0 can still name `/gitlore:merge` as the
    next step, for a tier the commit left unrecorded or a diverged `live`; relay
    that as the next step. If it exits non-zero, surface the output

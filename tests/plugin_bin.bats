@@ -69,9 +69,18 @@ run_bare() {
   [ "$status" -eq 0 ]
 }
 
-@test "bin: the retired -memory names are gone and exactly the five short names ship" {
+@test "bin: gitlore-resolve is executable and reaches resolve.sh" {
+  [ -x "$PLUGIN_ROOT/bin/gitlore-resolve" ]
+  run_bare "$(cd "$PLUGIN_ROOT" && pwd)/bin/gitlore-resolve" --bogus
+  [ "$status" -ne 126 ]
+  [ "$status" -ne 127 ]
+  # resolve.sh's own usage refusal on an unknown flag.
+  [ "$status" -ne 0 ]
+}
+
+@test "bin: the retired -memory names are gone and exactly the six short names ship" {
   for old in gitlore-commit-memory gitlore-push-memory gitlore-merge-memory; do
     [ ! -e "$PLUGIN_ROOT/bin/$old" ]
   done
-  [ "$(find "$PLUGIN_ROOT/bin" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort | paste -sd, -)" = "gitlore-add-tier,gitlore-commit,gitlore-compose,gitlore-merge,gitlore-push" ]
+  [ "$(find "$PLUGIN_ROOT/bin" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort | paste -sd, -)" = "gitlore-add-tier,gitlore-commit,gitlore-compose,gitlore-merge,gitlore-push,gitlore-resolve" ]
 }

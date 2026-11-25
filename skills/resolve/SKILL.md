@@ -15,8 +15,15 @@ You are resolving a gitlore memory submodule from divergence.
 **Standalone** (user ran `/gitlore:resolve` or state is unclear): Run the resolver:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/resolve.sh"
+gitlore-resolve
 ```
+
+`gitlore-resolve` is the plugin `bin/` entry for `scripts/resolve.sh`: under
+Claude Code `bin/` entries sit on PATH; in a Mistral Vibe session the loaded
+skill's text ends with the base directory line naming this skill's directory,
+and the entry point is two levels up from it, at
+`$<base>/../../bin/gitlore-resolve` — substitute that path when the bare name
+does not resolve.
 
 Exit codes:
 - `0` — healthy, or a report with nothing to do here (a store ahead, behind or staying local). Summarize, relaying every `gitlore:` line the script printed, and stop.
@@ -82,7 +89,7 @@ The sub-agent reports the continuation's exit status. The merge landed once its 
 
 ## Loop
 
-After the sub-agent exits, run `"${CLAUDE_PLUGIN_ROOT}/scripts/resolve.sh"` again to check for a second flavor. Its outcomes:
+After the sub-agent exits, run `gitlore-resolve` again to check for a second flavor. Its outcomes:
 - A directive: go to **Parse directive**.
 - Exit 0: the merge is resolved; go on to **Resume commit**.
 - A non-zero exit whose output holds a pin line: handle it as [pin-and-abort.md](references/pin-and-abort.md) says, then go to **Summarize**, skipping **Resume commit**.
