@@ -1,0 +1,117 @@
+#!/usr/bin/env bats
+# scripts/vibe/install.sh: the Mistral Vibe wiring. The repository arm writes
+# what the CC SessionStart does per session — hooksDir, the mask exclude, the
+# AGENTS.md store line — and the plugin arm installs from a release snapshot,
+# never a live checkout.
+bats_require_minimum_version 1.5.0
+
+load helpers/setup
+load helpers/fixtures
+
+setup() {
+  BATS_RUN_TMPDIR="$BATS_TEST_TMPDIR/run"
+  mkdir -p "$BATS_RUN_TMPDIR"
+  VIBE_HOME="$BATS_TEST_TMPDIR/vibehome"
+  export VIBE_HOME
+  setup_tmp_repo
+  make_parent_with_memory
+  INSTALL="$PLUGIN_ROOT/scripts/vibe/install.sh"
+}
+
+teardown() { teardown_tmp_repo; }
+
+# The installed plugin for --plugin mode: the checkout itself ships the same
+# scripts/git-hooks layout the dist snapshot does.
+fake_plugin() { echo "$PLUGIN_ROOT"; }
+
+@test "wiring: pins hooksDir at the plugin's git-hooks dir" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  run git -C "$TMP_REPO" config gitlore.hooksDir
+  [ "$output" = "$PLUGIN_ROOT/scripts/git-hooks" ]
+}
+
+@test "wiring: writes the managed store line into AGENTS.md once, idempotently" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  grep -Fqx '<!-- gitlore: managed -->' "$TMP_REPO/AGENTS.md"
+  grep -Fx 'gitlore: the memory store is at memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.' "$TMP_REPO/AGENTS.md"
+  cp "$TMP_REPO/AGENTS.md" "$BATS_TEST_TMPDIR/first"
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  cmp "$TMP_REPO/AGENTS.md" "$BATS_TEST_TMPDIR/first"
+}
+
+@test "wiring: replaces a stale managed block instead of accreting a second" {
+  printf 'the loader line.\n\n<!-- gitlore: managed -->\ngitlore: the memory store is at .claude/memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.\n' > "$TMP_REPO/AGENTS.md"
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  run awk '
+    /<!-- gitlore: managed -->/ { n++ }
+    /gitlore: the memory store is at / { lines++ }
+    END { print n, lines }
+  ' "$TMP_REPO/AGENTS.md"
+  [ "$output" = "1 1" ]
+  grep -Fqx 'gitlore: the memory store is at memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.' "$TMP_REPO/AGENTS.md"
+  grep -Fx 'the loader line.' "$TMP_REPO/AGENTS.md"
+}
+
+@test "wiring: writes the mask block into the memory store's exclude" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  run git -C "$TMP_REPO/memory" rev-parse --git-path info/exclude
+  # git-path answers absolutely for a linked submodule directory.
+  grep -Fq 'sandbox masks' "$output"
+}
+
+@test "wiring: a repo without the memory submodule wires nothing" {
+  plain="$BATS_TEST_TMPDIR/plain-repo"
+  git init -q "$plain"
+  run -0 bash -c "cd '$plain' && bash '$INSTALL' --plugin '$(fake_plugin)'"
+  [ -z "$(git -C "$plain" config gitlore.hooksDir || true)" ]
+  [ ! -e "$plain/AGENTS.md" ]
+  [[ "$output" == *"registers no gitlore-memory submodule"* ]]
+}
+
+@test "wiring: a linked worktree is refused with the main worktree named" {
+  git -C "$TMP_REPO" worktree add -q "$BATS_TEST_TMPDIR/linked"
+  run bash -c "cd '$BATS_TEST_TMPDIR/linked' && bash '$INSTALL' --plugin '$(fake_plugin)'"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"from the main worktree"* ]]
+}
+
+@test "wiring: --plugin without gitlore scripts is refused" {
+  empty="$BATS_TEST_TMPDIR/not-a-plugin"
+  mkdir -p "$empty"
+  run bash "$INSTALL" --plugin "$empty"
+  [ "$status" -ne 0 ]
+}
+
+@test "plugin: bootstraps the installation from the newest release snapshot" {
+  origin="$BATS_TEST_TMPDIR/origin.git"
+  git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
+  # The dist tree carries plugin.json; the checkout holds it untracked, so
+  # the fixture puts it in the tagged commit the way dist.sh puts it on dist.
+  cp "$PLUGIN_ROOT/plugin.json" "$origin/"
+  git -C "$origin" add plugin.json
+  git -C "$origin" commit -q -m 'snapshot' && git -C "$origin" tag dist-v9.9.9
+  plain="$BATS_TEST_TMPDIR/plain-repo"
+  git init -q "$plain"
+  run -0 bash -c "cd '$plain' && GITLORE_VIBE_ORIGIN='$origin' bash '$INSTALL'"
+  # One fixed directory below the Vibe home: the stable path the brief asks for.
+  [ -f "$VIBE_HOME/plugins/gitlore/plugin.json" ]
+  [[ "$output" == *"registers no gitlore-memory submodule"* ]]
+  run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
+  [ "$output" = "dist-v9.9.9" ]
+}
+
+@test "plugin: --tag updates an existing installation onto the named snapshot" {
+  origin="$BATS_TEST_TMPDIR/origin.git"
+  git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
+  cp "$PLUGIN_ROOT/plugin.json" "$origin/"
+  git -C "$origin" add plugin.json
+  git -C "$origin" commit -q -m 'older snapshot' && git -C "$origin" tag dist-v0.0.1
+  git -C "$origin" commit -q --allow-empty -m 'newer snapshot' && git -C "$origin" tag dist-v0.0.2
+  plain="$BATS_TEST_TMPDIR/plain-repo"
+  git init -q "$plain"
+  GITLORE_VIBE_ORIGIN="$origin" bash -c "cd '$plain' && bash '$INSTALL'" > /dev/null
+  run -0 bash -c "cd '$plain' && GITLORE_VIBE_ORIGIN='$origin' bash '$INSTALL' --tag dist-v0.0.1"
+  [ -f "$VIBE_HOME/plugins/gitlore/plugin.json" ]
+  run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
+  [ "$output" = "dist-v0.0.1" ]
+}
