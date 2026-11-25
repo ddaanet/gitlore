@@ -1,19 +1,23 @@
-# Active recall — decisions D18, D87
+# Active recall — decisions D18, D87, D92
 
 Why active recall is a skill the agent runs itself and not a hook that injects
 the bodies: a fact whose trigger appears mid-task has no path into context under
 the native classifier, and the two channels that could deliver it for the agent,
 a hook's `additionalContext` and a denied write, each fail on a measured count.
 Read it when changing `skills/recall/SKILL.md`, weighing a hook that would serve
-memory bodies, or changing what a subagent is told about the store (D87). The
-platform behaviours that make the agent's `Read` the only route are measured
-here; the retrieval mechanism they sit against is in
+memory bodies, changing what a subagent is told about the store (D87), or
+changing how many times a session reads the index (D92). The platform behaviours
+that make the agent's `Read` the only route are measured here; the retrieval
+mechanism they sit against is in
 [cc-memory-retrieval.md](cc-memory-retrieval.md).
 
 - Recall — **D18** active recall is a skill the agent runs itself, with no hook
   and no state
 - Subagents — **D87** a `SubagentStart` hook tells every subagent except a fork
   where the store is and that its index is not loaded there
+- The index once per session — **D92** the index reaches a session's context
+  once: by the harness's session-start load where the harness does that, and by
+  the first recall's Read where it does not
 
 ---
 
@@ -116,6 +120,27 @@ injection's line. Not probed: a hook registered by a plugin rather than project
 settings, and whether a fork sees the parent's `MEMORY.md` (the control failed;
 the Claude Code docs say a fork inherits auto memory).
 
+---
+
+**D92 — The store index reaches a session's context once**
+
+The three contexts recall runs in hold the index differently. A Claude Code main
+session carries it from the session-start load; a Claude Code subagent does not,
+and the `SubagentStart` line (D87) says so; a Mistral Vibe session has no
+session-start event, so nothing preloads it anywhere. A harness-specific branch
+in the body therefore sat in the wrong harness — "the index is in your context,
+do not Read it" was the main-session rule and "Read it first" the subagent one,
+which a Vibe session could never satisfy. The body asks one harness-neutral
+question instead: **is the index in your context?** If not, the first recall
+reads `<mempath>/MEMORY.md`; if it is, no tool call touches it. Every later
+recall in the same session decides from that copy, so a session with three
+triggers pays for one Read either way. A compaction discards the copy and an
+index edited mid-session goes stale, so both are read again — once, not per
+recall. Otherwise the rule guards against the wrong hazard: a Read before every
+recall (rejected below) charges every selection a round trip against a
+once-per-session event, and D74's writers compose the index precisely when they
+change it.
+
 ## Rejected alternatives
 
 **Hook-side injection of the bodies**, from a request file the agent writes:
@@ -150,3 +175,10 @@ charges every dispatch for a lookup few make, and the injected copy sits in the
 context of every agent a fan-out starts. One line naming the store and the file
 costs the few tokens of the line, and an agent that needs a recall reads the
 index once (D87).
+
+**A Read of the index before every recall.** The inverted D92: re-reading guards
+against an index that changed since the last look, but the index's writers
+compose it at the change (D74), so the hazard is a mid-session rewrite and a
+stale trigger costs a skipped paragraph, not a wrong action. The cost is a round
+trip on every recall and a "do not Read it" paragraph made false by its own
+harness-difference rule.

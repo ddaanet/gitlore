@@ -2,6 +2,12 @@
 
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
+- Port gitlore to Mistral Vibe, skills-only iteration: harness-neutral recall body, Vibe entry-point clauses, `bin/gitlore-resolve`, native root `plugin.json` riding `dist.include`, `scripts/vibe/install.sh` (release-snapshot install, D91), `tests/vibe_install.bats` green, docs landed (vibe-platform.md node, D90–D92, README section, plan restated to the snapshot install). The session's parent commits land unreviewed — no delegable review skill runs under Vibe; the Fable `/code-review high main...dev` from the release entry covers the range. Left in-the-iteration note: hooks (`pre_tool`/`post_tool` guards) are a later pass. Record: plans/2026-11-25-vibe-port.md.
+
+- Pre-existing unit-suite failures on clean `bc9e3d11`, found 2026-11-25 running `just test-unit` for the Vibe port: 15 tests red on a fresh clone of HEAD before any port change — the `commit_pin_guard_yield*`/`commit_memory_landing` yaml-red suites (`assert_yielded`/`assert_a_yielded` named in the failing block) and two `install_remote.bats` refusals whose output unexpectedly contains `/gitlore:resolve`. Baseline evidence and full log names are in plans/2026-11-25-vibe-port.md. Same-name failures with and without the port working tree; needs a session to debug the guard suites or the environment drift since the 2026-11-24 gate.
+
+- `AGENTS.md` at the repo root is a new file for the handoff plugin install — a loader line telling a fresh session to read TASK.md, TODO.md, CLAUDE.md, memory/MEMORY.md and memory/ddaanet/shared-claude.md before its first reply (pattern from the autodrive-handoff README's install section).
+
 - Shrink-the-tier leftover: `owned-projects.md`'s edify row gains `skills/requirements/` and `agents/guides/` once edify commits content there (both still empty on 2026-11-24). Detail and record: plans/2026-11-23-tier-shrink.md.
 
 - Release `dev` through `edify:release`: it carries the D87 `SubagentStart` hook, which reaches no user before a release. Started 2026-11-24 (step 2, `/simplify`, dispatched). Step 3's Fable code review is held until Wednesday 2026-11-25 by my human partner (Fable quota spent); the Codex, skill-reviewer and plugin-validator reviews ran on 2026-11-24 over `b336709d` (Codex: one high, the bookkeeping commit's snapshot race in `scripts/lib/resolve-commit-takes.sh`), their reports in plans/2026-11-24-release-reviews.md; triage waits for the Fable review.

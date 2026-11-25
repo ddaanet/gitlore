@@ -176,15 +176,16 @@ summary paragraph the commit skill drafts for the staged moves · the staged
 moves riding the approved commit unmentioned.
 
 **Install-time and platform surfaces** — read while changing install, the memory
-remote, the hook wrappers, the upgrade notice or a Claude Code workaround, not
-while reasoning about memory itself. Each node opens with its conclusions and
-names its rejected alternatives: install (D25, D45, D85) in
+remote, the hook wrappers, the upgrade notice, a Claude Code workaround or the
+Mistral Vibe port, not while reasoning about memory itself. Each node opens with
+its conclusions and names its rejected alternatives: install (D25, D45, D85) in
 [installation.md](references/installation.md), the memory remote (D8, D64, D65,
 D80) in [memory-remote.md](references/memory-remote.md), the hook wrappers (D5,
 D11) in [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade
 notice (D21) in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md),
-and the Claude Code platform workarounds (D15, D23, D51, D60) in
-[cc-platform.md](references/cc-platform.md).
+the Claude Code platform workarounds (D15, D23, D51, D60) in
+[cc-platform.md](references/cc-platform.md), and the Mistral Vibe port (D90,
+D91) in [vibe-platform.md](references/vibe-platform.md).
 
 **Memory redirect** — [memory-redirect.md](references/memory-redirect.md)
 
@@ -259,11 +260,15 @@ subagent is told so it can. [active-recall.md](references/active-recall.md)
 - **D87** — a `SubagentStart` hook gives every subagent except a fork one line
   naming the store and saying its index is not loaded there, to be read once
   before a recall
+- **D92** — the store index reaches a session's context once: by the harness's
+  session-start load where the harness does that, and by the first recall's Read
+  where it does not; later recalls in the same session decide from the copy
+  already in context
 
 *Rejected:* hook-side injection of the bodies from a request file the agent
 writes · a `PreToolUse` deny on the first durable write of an episode · the
 store line carried by each dispatch prompt · the whole index injected into every
-subagent.
+subagent · a Read of the index before every recall.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
 the opening summary of each node, which names its rejected alternatives:

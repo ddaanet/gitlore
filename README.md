@@ -1,6 +1,7 @@
 # gitlore
 
-A Claude Code plugin that makes Claude's auto-memory versioned, shared, and git-backed.
+A plugin for Claude Code and Mistral Vibe that makes Claude's auto-memory
+versioned, shared, and git-backed.
 
 ## Install
 
@@ -22,6 +23,25 @@ automatically: direnv is approved if available, otherwise a global shim is insta
 under `~/.gitlore/bin/` and install prints the one-line `PATH` addition to add to
 your shell rc. Either way, Claude Code's auto-memory redirects into the submodule on
 the next session.
+
+## Mistral Vibe
+
+The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
+From a gitlore checkout:
+
+    scripts/vibe/install.sh
+
+installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
+clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
+repository for Vibe sessions: the memory store path in a managed block that
+replaces itself at the top of `AGENTS.md`, the sandbox-mask excludes, and the
+gitlore hook directory. Update with `scripts/vibe/install.sh --tag dist-vX.Y.Z`;
+run `/reload-plugins` in a live session afterwards.
+
+Vibe has no session start and no launcher, so there, unlike under Claude Code,
+the memory index is not preloaded — the first `/gitlore:recall` in a session
+reads it — and the worktree-drift guard and post-batch index composition do not
+run. Everything else behaves as documented above.
 
 ## Requirements
 
