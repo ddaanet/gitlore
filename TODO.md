@@ -2,7 +2,9 @@
 
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Port gitlore to Mistral Vibe, skills-only iteration: harness-neutral recall body, Vibe entry-point clauses, `bin/gitlore-resolve`, native root `plugin.json` riding `dist.include`, `scripts/vibe/install.sh` (release-snapshot install, D91), `tests/vibe_install.bats` green, docs landed (vibe-platform.md node, D90–D92, README section, plan restated to the snapshot install). The session's parent commits land unreviewed — no delegable review skill runs under Vibe; the Fable `/code-review high main...dev` from the release entry covers the range. Left in-the-iteration note: hooks (`pre_tool`/`post_tool` guards) are a later pass. Record: plans/2026-11-25-vibe-port.md.
+- Port gitlore to Mistral Vibe, skills-only iteration, landed on `dev` in `1bae97b7..82e080..` (native root `plugin.json` riding `dist.include`, harness-neutral skills, `bin/gitlore-resolve`, `scripts/vibe/install.sh` on the release-snapshot install, D90–D92, README section, plan restated, AGENTS.md loader line). Nothing reaches a Vibe user before a release cuts the fresh dist snapshot. Left: the hooks iteration (`pre_tool`/`post_tool` guards, forced by the plugin-root cwd fact) — a later pass. Record: plans/2026-11-25-vibe-port.md.
+
+- Route the two untracked `inbox/` briefs: `brief-vibe-install.md` (its task landed; commit the brief as the task's record or drop it) and `brief-launcher-shim-ls-tree.md` (an unstarted task's input — its work is not scheduled).
 
 - Pre-existing unit-suite failures on clean `bc9e3d11`, found 2026-11-25 running `just test-unit` for the Vibe port: 15 tests red on a fresh clone of HEAD before any port change — the `commit_pin_guard_yield*`/`commit_memory_landing` yaml-red suites (`assert_yielded`/`assert_a_yielded` named in the failing block) and two `install_remote.bats` refusals whose output unexpectedly contains `/gitlore:resolve`. Baseline evidence and full log names are in plans/2026-11-25-vibe-port.md. Same-name failures with and without the port working tree; needs a session to debug the guard suites or the environment drift since the 2026-11-24 gate.
 
