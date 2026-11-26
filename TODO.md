@@ -4,7 +4,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Release `dev` through `edify:release` — a CC-session action; a Vibe session must not approximate it (memory/vibe-release-cc-only.md). It carries the D87 `SubagentStart` hook and the wired Vibe hooks, which reach no user before a release. Started 2026-11-24 (step 2, `/simplify`, dispatched). All four step-3 reviews are on file: Codex, skill-reviewer and plugin-validator over `b336709d` in plans/2026-11-24-release-reviews.md, and the Fable review over `363b1824` in `.claude/review-363b1824.md` (FIX-FIRST: the bookkeeping snapshot race in `scripts/lib/resolve-commit-takes.sh` high, the same stale-tree pattern in `scripts/lib/resolve-adopt.sh` medium, three lows). Left: triage all four, then the cascade.
 
-- Route `inbox/brief-launcher-shim-ls-tree.md`: an unstarted task's input — its work is not scheduled. The vibe-install brief moved to plans/2026-11-24-brief-vibe-install.md and rides the install commit.
 
 - Shrink-the-tier leftover: `owned-projects.md`'s edify row gains `skills/requirements/` and `agents/guides/` once edify commits content there (both still empty on 2026-11-24). Detail and record: plans/2026-11-23-tier-shrink.md.
 
