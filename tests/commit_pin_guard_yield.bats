@@ -186,7 +186,7 @@ assert_converges() {
   # When a pass would change an index, the commit asks for gitlore-compose, and
   # that must not refuse; otherwise the commit yields at once.
   run commit_sections "memory: record dirty"
-  if [[ "$output" == *"Run gitlore-compose"* ]]; then
+  if [[ "$output" == *"a compose pass would change these indexes"* ]]; then
     run bash "$PLUGIN_ROOT/scripts/compose-memory.sh"
     [ "$status" -eq 0 ]
     [[ "$output" != *"ahead of the commit the memory store records"* ]]

@@ -94,7 +94,7 @@ a_carrier_edit() { seed_tier_bullet ddaanet new.md "an uncommitted tier fact"; }
 # One memory commit, then the compose the commit asks for and a second commit.
 commit_following_compose() {
   run commit_sections "memory: record"
-  if [[ "$output" == *"Run gitlore-compose"* ]]; then
+  if [[ "$output" == *"a compose pass would change these indexes"* ]]; then
     run bash "$PLUGIN_ROOT/scripts/compose-memory.sh"
     run commit_sections "memory: record"
   fi

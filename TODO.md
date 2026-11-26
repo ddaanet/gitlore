@@ -6,8 +6,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Route `inbox/brief-launcher-shim-ls-tree.md`: an unstarted task's input — its work is not scheduled. The vibe-install brief moved to plans/2026-11-24-brief-vibe-install.md and rides the install commit.
 
-- Pre-existing unit-suite failures on clean `bc9e3d11`, found 2026-11-25 running `just test-unit` for the Vibe port: 15 tests red on a fresh clone of HEAD before any port change — the `commit_pin_guard_yield*`/`commit_memory_landing` yaml-red suites (`assert_yielded`/`assert_a_yielded` named in the failing block) and two `install_remote.bats` refusals whose output unexpectedly contains `/gitlore:resolve`. Baseline evidence and full log names are in plans/2026-11-25-vibe-port.md. Same-name failures with and without the port working tree; needs a session to debug the guard suites or the environment drift since the 2026-11-24 gate.
-
 - Shrink-the-tier leftover: `owned-projects.md`'s edify row gains `skills/requirements/` and `agents/guides/` once edify commits content there (both still empty on 2026-11-24). Detail and record: plans/2026-11-23-tier-shrink.md.
 
 - Subagent recall (D87, the `SubagentStart` hook) is done and reaches no user before a release (see the release entry). Left: whether a fork sees the parent's `MEMORY.md` is unsettled, and a hook registered by a plugin rather than project settings is unprobed. Until a release carries the hook, a dispatch brief that wants recall in a subagent carries the store line and says to Read `<store>/MEMORY.md` first. Steps and probes: plans/2026-11-23-subagent-recall.md.

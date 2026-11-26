@@ -14,6 +14,9 @@ setup() {
   setup_tmp_repo
   isolate_home
   export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
+  # Without it preflight's advisory names /gitlore:resolve, which the failure
+  # tests below read as a remedy; the ambient session must not decide that.
+  export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
   install_gh_mock
   export GH_MOCK_STDOUT_API_USER="alice"
   # The install flow calls `gh repo view <name> --json sshUrl -q .sshUrl` to

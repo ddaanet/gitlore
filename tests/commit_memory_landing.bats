@@ -153,7 +153,8 @@ half_landed_on_diverged_memory() {
 
 # After a refused take or push: the staged gitlink still records the landed
 # commit, no merge was prepared, memory's HEAD stands, and the refusal names the
-# commit as the remedy.
+# commit as the remedy. The wording read is the agent arm, so the run sets
+# CLAUDECODE rather than inheriting it.
 assert_staging_kept_and_commit_named() {
   [ "$status" -ne 0 ] || { printf 'the run went through:\n%s\n%s\n' "$output" "$stderr" >&2; false; }
   [[ "$stderr" == *"has uncommitted changes"*"Commit them (approved summary, then a memory commit)"* ]] \
@@ -173,7 +174,7 @@ assert_staging_kept_and_commit_named() {
   # refused by git on the staged entry, and that failure unstages the gitlink —
   # the retry is then refused naming the take.
   half_landed_on_diverged_memory
-  run --separate-stderr bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  CLAUDECODE=1 run --separate-stderr bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
   assert_staging_kept_and_commit_named
   retry_completes
 }
@@ -181,7 +182,7 @@ assert_staging_kept_and_commit_named() {
 @test "a push run between the attempts on a memory diverged from its remote is refused naming the commit, keeps the staged gitlink, and the retry completes" {
   # Same gate, reached through the push's divergence arm (gitlore_yield_merge).
   half_landed_on_diverged_memory
-  run --separate-stderr bash "$PLUGIN_ROOT/scripts/push-memory.sh"
+  CLAUDECODE=1 run --separate-stderr bash "$PLUGIN_ROOT/scripts/push-memory.sh"
   assert_staging_kept_and_commit_named
   retry_completes
 }
