@@ -264,8 +264,12 @@ event, so the store index reaches context through the recall skill instead
 (D92), and Vibe's plugin-manifest hooks never execute, so the D87 subagent store
 line ships as a foreign hook in a managed `hooks.toml` block the install wires —
 per repository by default, `$VIBE_HOME/hooks.toml` with `--user` (D93). The
-worktree-drift guard (D15) and the post-tool-batch composition relay (D51) have
-no subject there. The platform facts and the capability ledger are in
+index-sync and composition pair runs there as foreign hooks around each watched
+tool call (D94), and the plugin-upgrade notice reports a mid-session snapshot
+change once through the post-tool context channel (D95); the relay drain (D51)
+and the worktree-drift guard (D15) keep no subject — a spawned child's report
+returns through Vibe's `agents` namespace, and Vibe has no in-process worktree
+switch. The platform facts and the capability ledger are in
 [vibe-platform.md](references/vibe-platform.md).
 
 ### Workflows

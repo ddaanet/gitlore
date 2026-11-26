@@ -1,4 +1,4 @@
-# Mistral Vibe platform — decisions D90, D91, D93
+# Mistral Vibe platform — decisions D90, D91, D93, D94, D95
 
 What the plugin ships under Mistral Vibe and how it installs there. Gitlore runs
 under two harnesses from one source: Claude Code loads the `.claude-plugin/`
@@ -20,12 +20,19 @@ the installed Vibe source 1.x and `claude plugin validate --strict`
   hook the install wires into `hooks.toml` — the repository's `.vibe/hooks.toml`
   by default, `$VIBE_HOME/hooks.toml` with `--user` — because a plugin's own
   `ai.mistral.vibe/hooks.toml` never executes
+- The index guards — **D94** the index-sync and composition pair ships as three
+  thin Vibe foreign hooks around the unchanged Claude Code scripts, one adapter
+  shared, and runs per watched tool call instead of per batch
+- The upgrade notice — **D95** it ports as a session-keyed marker written by a
+  foreign `post_tool` hook that reports a mid-session snapshot change once
+  through the post-tool context channel
 
 *Rejected:* a `vibe-plugin/` subdirectory beside the Claude tree · a symlink
 into the versioned Claude Code plugin cache · a live-checkout install with
 `git pull` as the update story · a harness-filtered copy of each skill body
 assembled at install · user-wide-only wiring without a per-repo option ·
-disabling the per-repo gate on the `--user` hook.
+disabling the per-repo gate on the `--user` hook · a per-call worktree-drift
+check · the upgrade notice through `systemMessage`.
 
 ---
 
@@ -113,35 +120,109 @@ dispatch re-fires the hook once per level; a stale second block from an old
 wiring would compose twice — the bail absorbs it and the install removes the
 block from the other scope on every run, so one wiring is what's left).
 
-The foreign hook runs under the command sandbox: a probe hook writing outside
-the workdir failed silently while in-workdir writes succeeded, so the hook reads
-and computes only and drives no state after the rewrite. The rest of D87's
-Claude Code surface has no Vibe subject: no batch event for the composition
-relay, no in-process worktree switch for the drift guard, and Vibe's `Edit` is
-not CC's line-deleting one for the weld pair.
+The foreign hook runs under the command sandbox. The first observation said
+otherwise: one probe hook's write outside the workdir failed silently while an
+in-workdir write succeeded; the reconciled probe set (2026-11-26) finds hook
+commands write `/tmp` just fine and only the session-log scratchpad area is
+closed, so the hook still reads and computes only, but the boundary is the
+session-log area and not the workdir. The rest of D87's Claude Code surface
+splits: the index-sync, composition and upgrade-notice guards got subjects (D94,
+D95); the relay drain and the worktree-drift guard did not (ledger below), and
+Vibe's `Edit` is not CC's line-deleting one for the weld pair.
+
+**D94 — The index guards run per watched tool call, through a shim adapter**
+
+The Claude Code index-sync and composition pair
+(`scripts/cc-hooks/index-sync-pre.sh`, `index-sync-post.sh`, `index-compose.sh`)
+stays the mechanism unchanged; the Vibe port is the platform adapter around it.
+`scripts/vibe-hooks/_shim.sh` is the shared source: a tool-name map (Vibe's
+qualified `file_system.write_file`, `file_system.search_replace`,
+`file_system.bash` onto the CC `Write`/`Edit`/`Bash` the CC gate selects on) and
+an output translation (CC's camel-case `hookSpecificOutput.additionalContext`
+onto Vibe's snake_case key on the way out) — the CC scripts keep emitting the
+PostToolBatch shape. Three wrappers (`index-sync-pre.sh`, `index-sync-post.sh`,
+`index-compose.sh`) read the Vibe payload, map it, resolve the install root from
+their own path, and exec the CC script.
+
+The install root has to resolve from the wrapper's own path — the CC scripts
+root themselves on `CLAUDE_PLUGIN_ROOT`, a variable Vibe does not set, and a
+Vibe session nested inside a Claude Code session would leak its own value. The
+wrappers unset the leaked variables first and set `CLAUDE_PLUGIN_ROOT` to the
+resolved root; the fixed-directory install (D91) is what makes a resolution from
+`BASH_SOURCE` honest. The execution shape is where the platform model shows:
+Vibe has no batch event, so the pair runs once per watched tool call where
+Claude Code ran it once per PostToolBatch — the timing and cost change iteration
+2 deferred, and the need is D94. It is faithful to D74 (composition happens only
+where the edit happens) because the guards' consume-keys absorb the extra
+firings: a call that changed nothing drops its claimed preimage or stamp
+silently. `agent_id` is absent from the Vibe payload, and the CC reads'
+fall-back to the main-thread key is right for the platform: a Vibe session has
+no subagent ids ever — a dispatched child is its own session that fires no
+hooks. Vibe spawns foreign hooks in the session cwd, which is the launch cwd
+throughout (no in-session worktree switch exists), so the CC scripts' own
+launch-repo fallback needs no variable either.
+
+**D95 — The upgrade notice rides the post-tool context channel**
+
+Claude Code's upgrade notice freezes `CLAUDE_PLUGIN_ROOT` at process start and
+compares it against `installed_plugins.json` every batch. Vibe exposes neither —
+the install is one fixed directory a re-clone replaces in place (D91), and there
+is no session-start hook to record what the session started on. So
+`scripts/vibe-hooks/plugin-upgrade.sh` keeps the record itself: on its first
+watched call it writes the installed snapshot's version into a session-keyed
+marker in the memory gitdir (no notice — a change landing before the session's
+first watched call reads as the session's start), and on a later call whose
+on-disk version differs it reports the mid-session upgrade once and rewrites the
+marker. The version read is the install the hook command was baked from, and the
+re-clone replaces this very script on disk — the split-version state D21
+describes is what makes the comparison live. Markers of ended sessions sweep
+after seven days, the same grace CC's nudge reset grants.
+
+The channel is the report's decision, not a detail: probed live (2026-11-26),
+Vibe drops `systemMessage` on both tool points and drops a `pre_tool` hook's
+`additional_context` outright, while a `post_tool` hook's `additional_context`
+reaches the model appended to the tool result. So the notice is a `post_tool`
+hook (matching `read_file`, `edit`, `write_file`, `bash`) that emits
+`hook_specific_output.additional_context`, and its reader is the model, which
+can relay it — the user-facing `systemMessage` channel Claude Code gave D21 does
+not exist here. D21's rule holds unchanged: report and never repair; no hook can
+re-fire Vibe's session load, so the remedy is only the restart, `vibe -c`. Gates
+are the store line's (D93): the session cwd from the stdin JSON, the install's
+`gitlore.hooksDir` pin, the memory submodule — user-wide wiring stays silent in
+unwired repos.
 
 ## What the port leaves out
 
-The capability ledger for a skills-plus-one-hook Vibe install, present tense
-where the facts are standing. All skills run; the gaps are the session-start and
-mid-session machinery Claude Code provides (D93 carries the one hook that does
-ship):
+The capability ledger for the Vibe install, present tense where the facts are
+standing. All skills run; five foreign hooks ship (D93, D94, D95); the gaps are
+the session-start and relay machinery Claude Code provides:
 
 - The store index is not preloaded; the first recall reads it and later recalls
   in the session decide from that copy (D92), and the repository's `AGENTS.md`
   names the store's path.
 - The D87 store line reaches the legacy harness's `task` dispatches through the
-  wired hook (D93); in the Unified Harness the dispatch is `agents.spawn` and
-  the spawned child is its own session that loads the repository's `AGENTS.md` —
-  the D85 line reaches it without a hook (observed live, 2026-11-25). Probes
-  away from a task dispatch that loads no `AGENTS.md` would need a matcher
-  extension; none is known.
-- Index composition runs only where D74's other writers run: an explicit
-  compose, a mount, a take. The post-tool-batch relay (D51) has no subject — no
-  batch event — so a commit that would leave an index silently stale refuses
-  instead, naming `gitlore-compose`.
+  wired hook (D93). In the Unified Harness the dispatch is `agents.spawn`: hooks
+  observe it (`tool_input` `{name, message}`, 2026-11-26) but rewrites are inert
+  on it — a spawned child's admitted first message stays what the parent sent —
+  so a matcher extension buys nothing, and the only hook-expressible act is a
+  deny. The child is its own session that loads the repository's `AGENTS.md`, so
+  the D85 line reaches it without a hook; whether the shipped hook switches to a
+  deny-gate over `agents.spawn` is the open decision in
+  plans/2026-11-26-vibe-hooks-ports.md, default keep as shipped.
+- The index-sync guards and composition run per watched tool call (D94) —
+  preimage stashed before, propagation and composition after, with the same
+  consume-keys Claude Code uses; a commit that would leave an index silently
+  stale still refuses, naming `gitlore-compose` (D74's belt to the hooks'
+  braces).
+- The plugin-upgrade notice (D21) runs as a post_tool report (D95): once per
+  mid-session snapshot change, through the post-tool context channel.
+- The composition relay's drain (D51) has no subject: a spawned child's report
+  returns through Vibe's `agents` namespace directly, nothing stages for a
+  parent to pick up.
 - The worktree-drift guard (D15) has no subject: Vibe has no in-process worktree
-  switch.
+  switch. The adjacent Vibe facts are grim and unhookable — a forked session
+  lands in a worktree with no materialized submodules, and a session started in
+  a worktree would need a session-start warning, the point that does not exist.
 - The resolve skill's sub-agent step runs through Vibe's `task` dispatch; probed
   against the plugin hooks, not yet against a live dispatch.
 - A cloned repository without `--recurse-submodules` keeps the store
@@ -184,3 +265,13 @@ every repo at once (D93).
 **Plugin hooks.toml as the shipping vehicle** is not a rejected alternative kept
 open — it was the iteration's first premise, and the probe killed it: the file
 parses, the loader resolves it, no harness calls it (D93).
+
+**A per-call worktree-drift check.** The D15 predicate is constant per session
+in Vibe (the session cwd never moves), so a check on every watched call costs
+per call and can never fire; a `post_agent` check fires once at turn end, too
+late to matter. The guard stays a Claude Code workaround (D94).
+
+**The upgrade notice through `systemMessage`.** The direct port of CC's user
+channel — probed dead on 3.0.1: dropped on both tool points, nowhere in the
+journal. The live post-tool context channel is what the model actually reads
+(D95).
