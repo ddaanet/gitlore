@@ -109,11 +109,16 @@ toplevel=$(git rev-parse --show-toplevel)
 git config gitlore.hooksDir "$plugin/scripts/git-hooks"
 gitlore_exclude_masks "$mempath"
 
-# --- the hooks wiring (D93) -------------------------------------------------
-# The hook block is a foreign pre_tool hook (match "task") running the D87
-# subagent store line out of the installed snapshot. The command bakes the
-# snapshot's absolute path: the fixed-directory install (D91) is what makes a
-# baked path stable, and a foreign hook has no $PLUGIN_ROOT to lean on.
+# --- the hooks wiring (D93, D94, D95) ---------------------------------------
+# Five foreign hooks out of the installed snapshot. The store line (D93) is
+# the subagent briefing; the D94 adapters drive the CC index-sync and compose
+# guards per tool call (matchers in their own dialect); the upgrade notice
+# (D95) records the installed snapshot into a session-keyed marker and reports
+# a mid-session change once, as a post_tool report (its text rides
+# additional_context — Vibe drops systemMessage, probed 2026-11-26). Hook
+# commands bake the snapshot's absolute path —
+# no $PLUGIN_ROOT exists for foreign hooks, and the fixed-directory install
+# (D91) is what makes a baked path stable.
 # Default scope is the repository's .vibe/hooks.toml (a trusted folder loads
 # it); --user moves it to $VIBE_HOME/hooks.toml, which fires in every folder
 # — the hook script's install-mark gate is what keeps unwired repos silent
@@ -132,6 +137,30 @@ name = "gitlore:subagent-store-line"
 type = "pre_tool"
 match = "task"
 command = "$plugin/scripts/vibe-hooks/subagent-store-line.sh"
+
+[[hooks]]
+name = "gitlore:index-sync-pre"
+type = "pre_tool"
+match = "re:^(edit|write_file|bash)\$"
+command = "$plugin/scripts/vibe-hooks/index-sync-pre.sh"
+
+[[hooks]]
+name = "gitlore:index-sync-post"
+type = "post_tool"
+match = "re:^(edit|write_file|bash)\$"
+command = "$plugin/scripts/vibe-hooks/index-sync-post.sh"
+
+[[hooks]]
+name = "gitlore:index-compose"
+type = "post_tool"
+match = "re:^(edit|write_file|bash)\$"
+command = "$plugin/scripts/vibe-hooks/index-compose.sh"
+
+[[hooks]]
+name = "gitlore:plugin-upgrade"
+type = "post_tool"
+match = "re:^(read_file|edit|write_file|bash)\$"
+command = "$plugin/scripts/vibe-hooks/plugin-upgrade.sh"
 $hooks_block_end
 EOF
 }

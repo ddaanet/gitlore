@@ -63,8 +63,14 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   grep -Fqx '# BEGIN gitlore: managed (replaced by scripts/vibe/install.sh)' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '[[hooks]]' "$TMP_REPO/.vibe/hooks.toml"
+  # Five hooks: the D93 store line, the D94 index-sync pre/post and compose
+  # adapters, the D95 upgrade notice.
   grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  for n in gitlore:index-sync-pre gitlore:index-sync-post gitlore:index-compose gitlore:plugin-upgrade; do
+    grep -Fqx "name = \"$n\"" "$TMP_REPO/.vibe/hooks.toml"
+  done
   grep -Fqx 'type = "pre_tool"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'type = "post_tool"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'match = "task"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx "command = \"$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh\"" "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '# END gitlore: managed' "$TMP_REPO/.vibe/hooks.toml"
