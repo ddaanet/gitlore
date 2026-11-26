@@ -86,6 +86,31 @@ plant_fact() {
   [[ "$output" == *"first-person"* ]]
 }
 
+@test "first person: an allowed form is stripped token-level before the check" {
+  plant_fact "ddaanet/a-fact.md" "a-fact" \
+    'Stopped workers hang in state T behind closed terminal I/O.'
+  run "$CHECKER"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"BLOCK first-person"* ]]
+}
+
+@test "first person: a pronoun beside an allowed form still blocks" {
+  plant_fact "ddaanet/a-fact.md" "a-fact" "Terminal I/O hung, so I retried."
+  run "$CHECKER"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"first-person"* ]]
+}
+
+# A substring strip would mint a violation: `myI/Oown` (word-glued, so the
+# token pattern declines it) re-joined around a naive removal reads as `my
+# own`. Token-level stripping with boundary anchors leaves it untouched.
+@test "first person: stripping does not mint a hit inside a glued token" {
+  plant_fact "ddaanet/a-fact.md" "a-fact" "The myI/Oown token reads fine."
+  run "$CHECKER"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"BLOCK first-person"* ]]
+}
+
 # The `my own` half is case-insensitive; the bare-pronoun half must not be, or
 # every `i.e.` in the store becomes a violation.
 @test "first person: a lowercase standalone i is not a pronoun hit" {

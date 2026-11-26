@@ -71,6 +71,20 @@ NON_FACT_BASENAMES = ("MEMORY.md", "shared-claude.md")
 # trailing `-I` in a `grep` invocation then reads as the pronoun.
 FIRST_PERSON = re.compile(r"(?<![-\w])I(?![-\w])|\b(?i:my own)\b")
 
+# First-person-LOOKING forms the pronoun rule misreads, removed token-level
+# from each line before the prose checks match. `I/O` (as in "terminal I/O")
+# loses its `I` to the bare-pronoun half; stripping the token, rather than
+# carving an exception into FIRST_PERSON, keeps the rule whole — a pronoun
+# beside the token still blocks. Space replacement and the boundary anchors
+# keep a removal from joining its flanks into a token that matches.
+FIRST_PERSON_ALLOWED = (re.compile(r"(?<!\w)I/O(?!\w)"),)
+
+
+def strip_allowed_forms(line: str) -> str:
+    for form in FIRST_PERSON_ALLOWED:
+        line = form.sub(" ", line)
+    return line
+
 # `(?<![-\w])` and `(?![-\w])` keep the compounds out: `now-trivial`,
 # `most-recently-modified`, `here-doc` are ordinary English, not a vantage
 # anchored to the session that wrote the file.
@@ -243,9 +257,10 @@ def check_prose(path: str, root: str) -> list[tuple]:
     if text is None:
         return []
     findings = []
-    for lineno, line in enumerate(strip_code(text), 1):
-        if SUPPRESS in line:
+    for lineno, raw in enumerate(strip_code(text), 1):
+        if SUPPRESS in raw:
             continue
+        line = strip_allowed_forms(raw)
         for level, check, pattern in (
             ("BLOCK", "first-person", FIRST_PERSON),
             ("BLOCK", "direct-naming", DIRECT_NAMING),
