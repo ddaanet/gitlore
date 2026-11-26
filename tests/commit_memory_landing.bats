@@ -153,8 +153,8 @@ half_landed_on_diverged_memory() {
 
 # After a refused take or push: the staged gitlink still records the landed
 # commit, no merge was prepared, memory's HEAD stands, and the refusal names the
-# commit as the remedy. The wording read is the agent arm, so the run sets
-# CLAUDECODE rather than inheriting it.
+# commit as the remedy. The wording read is the agent arm, so each caller
+# runs it with CLAUDECODE=1 rather than inheriting it.
 assert_staging_kept_and_commit_named() {
   [ "$status" -ne 0 ] || { printf 'the run went through:\n%s\n%s\n' "$output" "$stderr" >&2; false; }
   [[ "$stderr" == *"has uncommitted changes"*"Commit them (approved summary, then a memory commit)"* ]] \

@@ -238,11 +238,12 @@ to resolve it.
 
 **Reading the gitlink from `HEAD` instead of the index.** A cloned repository
 controls `HEAD` exactly as it controls the index: a clone's index is `HEAD`'s,
-and after that only the user's own git commands write it, a conflicted merge
-included, whose incoming stage comes from a branch the user chose to merge. So
-`HEAD` refuses nothing hostile the index admits, and it refuses two legitimate
-states: the window between `/gitlore:install` and the commit that records the
-gitlink, and a merge conflict whose gitlink only the incoming side holds.
+and after that only git commands the user runs write it, gitlore's included, a
+conflicted merge included, whose incoming stage comes from a branch the user
+chose to merge. So `HEAD` refuses nothing hostile the index admits, and it
+refuses two legitimate states: the window between `/gitlore:install` and the
+commit that records the gitlink, and a merge conflict whose gitlink only the
+incoming side holds.
 
 **A `*..*` glob for traversal.** Rejects legitimate names such as `my..memory`
 and adds nothing the component match does not already catch.
