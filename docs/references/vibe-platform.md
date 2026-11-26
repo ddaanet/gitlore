@@ -1,4 +1,4 @@
-# Mistral Vibe platform — decisions D90, D91
+# Mistral Vibe platform — decisions D90, D91, D93
 
 What the plugin ships under Mistral Vibe and how it installs there. Gitlore runs
 under two harnesses from one source: Claude Code loads the `.claude-plugin/`
@@ -16,11 +16,16 @@ the installed Vibe source 1.x and `claude plugin validate --strict`
 - The install — **D91** the Vibe install pins a clone of the release snapshot at
   a fixed directory under `$VIBE_HOME` and writes once, into the repository,
   what the Claude Code `SessionStart` re-pins every session
+- The hooks — **D93** the D87 subagent store line ships as a foreign `pre_tool`
+  hook the install wires into `hooks.toml` — the repository's `.vibe/hooks.toml`
+  by default, `$VIBE_HOME/hooks.toml` with `--user` — because a plugin's own
+  `ai.mistral.vibe/hooks.toml` never executes
 
 *Rejected:* a `vibe-plugin/` subdirectory beside the Claude tree · a symlink
 into the versioned Claude Code plugin cache · a live-checkout install with
 `git pull` as the update story · a harness-filtered copy of each skill body
-assembled at install.
+assembled at install · user-wide-only wiring without a per-repo option ·
+disabling the per-repo gate on the `--user` hook.
 
 ---
 
@@ -82,20 +87,59 @@ linked worktree by name, wires nothing in a repository without a registered
 memory submodule, and tells the session to `/reload-plugins` to pick the plugin
 up.
 
+**D93 — The hooks are foreign hooks the install wires, not plugin components**
+
+A plugin's `ai.mistral.vibe/hooks.toml` is parsed into the session snapshot and
+then never executed: `core_plugins` (Vibe 3.0.1, verified 2026-11-25 by probing
+a loaded plugin whose `hooks.toml` bound nothing while all its skills loaded)
+withholds tool groups and hook bindings from Core, "Core calls what it
+advertises, and neither has an execution adapter yet". A foreign `hooks.toml` —
+the project's `.vibe/hooks.toml` (trusted folder) or the user's
+`$VIBE_HOME/hooks.toml` — is what Vibe actually runs. So the D87 subagent store
+line ships as one script, `scripts/vibe-hooks/ subagent-store-line.sh`, wired by
+install as a `pre_tool` hook matching `task`: it reads the session cwd from the
+stdin JSON, gates on the install's `gitlore.hooksDir` pin (shared by both wiring
+scopes, which is what makes `--user` safe — a repo that never ran the install
+bails silently), and prepends the D87 line to the task prompt by rewriting
+`tool_input`.
+
+The scope is wide because the wire is narrow: `pre_tool` offers no
+additional-context channel, and Vibe has nothing like `SubagentStart`, so
+shaping the dispatch prompt is the only way a subagent learns the store at its
+start — the placement D87 rejects under Claude Code, forced by the platform here
+rather than chosen. The rewrite preserves the prompt's other `tool_input`
+fields, and a prompt that already opens with the line is left alone (a nested
+dispatch re-fires the hook once per level; a stale second block from an old
+wiring would compose twice — the bail absorbs it and the install removes the
+block from the other scope on every run, so one wiring is what's left).
+
+The foreign hook runs under the command sandbox: a probe hook writing outside
+the workdir failed silently while in-workdir writes succeeded, so the hook reads
+and computes only and drives no state after the rewrite. The rest of D87's
+Claude Code surface has no Vibe subject: no batch event for the composition
+relay, no in-process worktree switch for the drift guard, and Vibe's `Edit` is
+not CC's line-deleting one for the weld pair.
+
 ## What the port leaves out
 
-The capability ledger for a skills-only Vibe install, present tense where the
-facts are standing. All skills run; the gaps are the session-start and
-mid-session machinery Claude Code provides:
+The capability ledger for a skills-plus-one-hook Vibe install, present tense
+where the facts are standing. All skills run; the gaps are the session-start and
+mid-session machinery Claude Code provides (D93 carries the one hook that does
+ship):
 
 - The store index is not preloaded; the first recall reads it and later recalls
   in the session decide from that copy (D92), and the repository's `AGENTS.md`
   names the store's path.
+- The D87 store line reaches the legacy harness's `task` dispatches through the
+  wired hook (D93); in the Unified Harness the dispatch is `agents.spawn` and
+  the spawned child is its own session that loads the repository's `AGENTS.md` —
+  the D85 line reaches it without a hook (observed live, 2026-11-25). Probes
+  away from a task dispatch that loads no `AGENTS.md` would need a matcher
+  extension; none is known.
 - Index composition runs only where D74's other writers run: an explicit
-  compose, a mount, a take. The post-tool-batch relay (D51) has no subject —
-  Vibe's hook events (`pre_tool`, `post_tool`, `post_agent`) differ — so a
-  commit that would leave an index silently stale refuses instead, naming
-  `gitlore-compose`.
+  compose, a mount, a take. The post-tool-batch relay (D51) has no subject — no
+  batch event — so a commit that would leave an index silently stale refuses
+  instead, naming `gitlore-compose`.
 - The worktree-drift guard (D15) has no subject: Vibe has no in-process worktree
   switch.
 - The resolve skill's sub-agent step runs through Vibe's `task` dispatch; probed
@@ -126,3 +170,16 @@ and an update racing an in-flight session changes the skill text it loaded
 drafted a `skills-vibe/` tree for everything the harnesses differ on. The copy
 meant every skill edit lands twice or drifts; the harness-neutral body with an
 entry clause naming both mechanisms carries the same load in one file (D90).
+
+**User-wide-only wiring for the hooks, or dropping the hook's per-repo gate.** A
+`--user` block fires in every Vibe session in every folder, so per-repo consent
+would vanish or become a machine-wide edit; the user's call cuts the other way —
+`--user` exists as an option, the per-repo default stands, and in the user-wired
+form the hook's `gitlore.hooksDir` gate is what keeps repos that never ran the
+install silent. Shadowing the hook's name in a project `hooks.toml` overrides it
+per repo (project entries win over user entries in Vibe), which is the per-repo
+opt-out the gate cannot be (D93).
+
+**Plugin hooks.toml as the shipping vehicle** is not a rejected alternative kept
+open — it was the iteration's first premise, and the probe killed it: the file
+parses, the loader resolves it, no harness calls it (D93).

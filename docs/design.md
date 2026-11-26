@@ -261,9 +261,12 @@ over the `.claude-plugin/` marker keeps one tree, one release, both harnesses
 exclude, the D85 store line in a managed `AGENTS.md` block — what the Claude
 Code `SessionStart` re-pins every session (D91). Vibe has no session-start
 event, so the store index reaches context through the recall skill instead
-(D92), and the worktree-drift guard (D15) and the post-tool-batch composition
-relay (D51) have no subject there. The platform facts and the capability ledger
-are in [vibe-platform.md](references/vibe-platform.md).
+(D92), and Vibe's plugin-manifest hooks never execute, so the D87 subagent store
+line ships as a foreign hook in a managed `hooks.toml` block the install wires —
+per repository by default, `$VIBE_HOME/hooks.toml` with `--user` (D93). The
+worktree-drift guard (D15) and the post-tool-batch composition relay (D51) have
+no subject there. The platform facts and the capability ledger are in
+[vibe-platform.md](references/vibe-platform.md).
 
 ### Workflows
 

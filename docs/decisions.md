@@ -185,7 +185,7 @@ D11) in [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade
 notice (D21) in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md),
 the Claude Code platform workarounds (D15, D23, D51, D60) in
 [cc-platform.md](references/cc-platform.md), and the Mistral Vibe port (D90,
-D91) in [vibe-platform.md](references/vibe-platform.md).
+D91, D93) in [vibe-platform.md](references/vibe-platform.md).
 
 **Memory redirect** — [memory-redirect.md](references/memory-redirect.md)
 
