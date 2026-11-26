@@ -48,15 +48,20 @@ sandboxed `VIBE_HOME`, headless `vibe -p`, hooks in `$VIBE_HOME/hooks.toml`.
 - **Matcher dialect**: `match` is one glob (fnmatch, case-insensitive, anchored)
   or `re:<regex>` fullmatch — one hook entry can select
   `re:^(edit|write_file|bash)$`.
-- **Delivery channels (probed live 2026-11-26, probe 11):** `post_tool`'s
+- **Delivery channels (probed live 2026-11-26, probe 11; harness source verified
+  against `_foreign_hooks.py`):** `post_tool`'s
   `hook_specific_output.additional_context` is appended to the tool result and
   reaches the model — the one working text channel, on read, write and bash
   alike, from user- and project-scope hooks. `systemMessage` is dropped on both
   tool points (never journaled, never delivered); a `pre_tool` hook's
   `additional_context` is dropped (with and without a `"decision":"allow"`
-  envelope) — pre_tool delivers only the `tool_input` rewrite and `deny`.
-  Consequence: D95's notice moved from pre_tool to post_tool and emits
-  `additional_context` directly.
+  envelope) — pre_tool delivers only the `tool_input` rewrite and `deny`. The
+  parser's user channel is the snake `system_message` (shown as a hook notice
+  the model never reads; no camelCase fallback anywhere in `_foreign_hooks.py`),
+  so the shim aliases CC's camel `systemMessage` onto it, dropping the inert
+  camel keys — the guards' sysmsg-only reports (the cp-failure and sync-failure
+  JSON) reach the user alone. Consequence: D95's notice moved from pre_tool to
+  post_tool and emits `additional_context` directly.
 - **Resumed sessions reload hook wiring.** `vibe -c` resumes with the same
   session id (markers keyed on it survive) and re-reads `.vibe/hooks.toml` at
   resume — a hook command edit firing in a resumed session settled it — so
@@ -181,6 +186,33 @@ brief-carries-line policy in TODO.md stands.
   "drops" in a resumed session traced to the fixture still carrying the
   pre-design `type = "pre_tool"`.
 
+### Delegated review record (2026-11-26)
+
+Three read-only reviewers, one per landing commit (findings summarized; the
+fixes carry their own commits):
+
+- `9e19529d` (allow-list): LANDING-OK. Medium fixed in the follow-up: the strip
+  was case-sensitive, leaving `I/o` a false positive of the same class — now
+  `re.I`, with case-spelling and deictic-masking tests closing the flagged lows
+  too.
+- `7078aa95` (adapters): FIX-FIRST, both fixed. High: the shim left CC's camel
+  `systemMessage` untranslated and Vibe's post_tool parser reads only
+  `system_message` — sysmsg-only guard reports rendered into nothing;
+  `_vibe_translate_output` now aliases it and drops the inert camel keys.
+  Medium: the upgrade notice hung off the marker write's success, so a
+  persistently unwritable gitdir withheld it every time — the write is now
+  best-effort and the notice keys on the standing record. Low closed: the
+  install test pins both emitted regex lines. Reviewer's wider surface (the
+  harness matcher, payload keys, exit codes, bash 3.2/BSD, whitespace probes)
+  verified clean.
+- `9c6760ee` (docs): FIX-FIRST, all fixed: the README named the shipped
+  store-line hook as the subagent's store channel, contradicting the probes —
+  rewritten to the AGENTS.md line plus the brief-carries-line policy, hook
+  marked inert with the open decision named; "a dispatched child … fires no
+  hooks" downgraded to unprobed with the assumption it rests on stated; the
+  stale duplicate TODO entry removed and the landed entry back under the
+  800-character cap; the wrapper wording and the backwards sandbox sentence
+  corrected.
 ## Open decision probed for my human partner
 
 The D87 store line under the Unified Harness: keep the hook as shipped (fires

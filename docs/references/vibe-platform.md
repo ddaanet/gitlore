@@ -189,12 +189,16 @@ Vibe drops `systemMessage` on both tool points and drops a `pre_tool` hook's
 reaches the model appended to the tool result. So the notice is a `post_tool`
 hook (matching `read_file`, `edit`, `write_file`, `bash`) that emits
 `hook_specific_output.additional_context`, and its reader is the model, which
-can relay it — the user-facing `systemMessage` channel Claude Code gave D21 does
-not exist here. D21's rule holds unchanged: report and never repair; no hook can
-re-fire Vibe's session load, so the remedy is only the restart, `vibe -c`. Gates
-are the store line's (D93): the session cwd from the stdin JSON, the install's
-`gitlore.hooksDir` pin, the memory submodule — user-wide wiring stays silent in
-unwired repos.
+can relay it. The user channel exists only in the snake spelling: the parser
+reads `system_message` and shows it as a hook notice the model never sees —
+`systemMessage`, the camel spelling CC emits, has no reader at all, so the
+shim's translation aliases it (`_vibe_translate_output` in
+`scripts/vibe-hooks/_shim.sh`), and a sysmsg-only report — which the guards emit
+exactly when their context half is empty — reaches the user alone. D21's rule
+holds unchanged: report and never repair; no hook can re-fire Vibe's session
+load, so the remedy is only the restart, `vibe -c`. Gates are the store line's
+(D93): the session cwd from the stdin JSON, the install's `gitlore.hooksDir`
+pin, the memory submodule — user-wide wiring stays silent in unwired repos.
 
 ## What the port leaves out
 

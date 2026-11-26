@@ -13,12 +13,14 @@
 # select on. An unmatched name comes back empty, which the CC gate treats as
 # "not a watched tool".
 #
-# _vibe_translate_output rewrites the guards' emitted
-# hookSpecificOutput.additionalContext into Vibe's snake_case key on the way
-# from the CC script to Vibe's post_tool parser (which reads
-# hook_specific_output.additional_context only). systemMessage reads unchanged
-# in both, and a report with no hookSpecificOutput at all — the guards omit it
-# exactly when their context half is empty — passes through untouched.
+# _vibe_translate_output rewrites the guards' emitted PostToolBatch shape into
+# what Vibe's post_tool parser reads: hook_specific_output.additional_context
+# and the snake-case system_message — and nothing else, because the parser has
+# no camelCase fallbacks at all (an untranslated systemMessage renders into
+# nothing). system_message is the user-visible hook notice; the model never
+# sees it, and the model's text channel stays additional_context — which is
+# exactly when the guards omit hookSpecificOutput (their context half is
+# empty) that their report is sysmsg-only and reaches the user alone.
 #
 # The wrappers unset CC's launch-env variables before the exec — a Vibe session
 # nested inside a Claude Code session would otherwise inherit
@@ -49,7 +51,10 @@ _vibe_translate_output() {
   jq 'if ((.hookSpecificOutput // "") | type) == "object"
       then
         .hook_specific_output =
-          (.hookSpecificOutput +
-           {additional_context: .hookSpecificOutput.additionalContext})
-      else . end'
+          ((.hookSpecificOutput
+            + {additional_context: .hookSpecificOutput.additionalContext})
+           | del(.additionalContext, .hookEventName))
+      else . end
+    | if has("systemMessage") then .system_message = .systemMessage else . end
+    | del(.hookSpecificOutput, .suppressOutput, .systemMessage)'
 }

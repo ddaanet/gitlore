@@ -44,18 +44,26 @@ edit_payload() {
   [ -z "$(_vibe_map_tool_name agents.spawn)" ]
 }
 
-@test "shim: additionalContext is translated to Vibe's key, systemMessage passes" {
+@test "shim: additionalContext translates, systemMessage aliases to the user channel" {
   # shellcheck disable=SC1090
   . "$SHIM"
   out=$(printf '%s' '{"systemMessage":"s","suppressOutput":true,
         "hookSpecificOutput":{"hookEventName":"PostToolBatch","additionalContext":"c"}}' \
     | _vibe_translate_output)
-  [ "$(jq -r '.systemMessage' <<<"$out")" = s ]
+  # Vibe's post_tool parser has no camelCase fallbacks at all: `system_message`
+  # is the user-visible hook notice the model never sees, and the camel
+  # spellings are dropped from the alias rather than carried inert.
+  [ "$(jq -r '.system_message' <<<"$out")" = s ]
   [ "$(jq -r '.hook_specific_output.additional_context' <<<"$out")" = c ]
+  jq -e 'has("systemMessage") | not' <<<"$out" >/dev/null
+  jq -e 'has("hookSpecificOutput") | not' <<<"$out" >/dev/null
+  jq -e 'has("suppressOutput") | not' <<<"$out" >/dev/null
+  jq -e '.hook_specific_output | has("hookEventName") | not' <<<"$out" >/dev/null
   # A report whose context half is empty has no hookSpecificOutput at all: it
-  # passes through without gaining one.
+  # passes through without gaining one, its sysmsg half aliased for the user.
   out=$(printf '%s' '{"systemMessage":"s"}' | _vibe_translate_output)
   jq -e 'has("hook_specific_output") | not' <<<"$out" >/dev/null
+  [ "$(jq -r '.system_message' <<<"$out")" = s ]
 }
 
 @test "adapter pre: a Vibe search_replace naming the index stashes the preimage and stamps" {
@@ -119,7 +127,7 @@ edit_payload() {
   # Composition's text flows root-down only: the root index keeps its spliced
   # tier line, the carrier is re-texted back to match it, and the stamp is
   # consumed — the per-call firings absorbed, nothing left for a later compose.
-  [[ "$output" == *systemMessage* ]]
+  [[ "$output" == *system_message* ]]
   grep -Fq 'a portable fact' memory/MEMORY.md
   grep -Fq 'a portable fact' memory/ddaanet/MEMORY.md
   [ ! -f "$(git -C memory rev-parse --git-path gitlore-compose-stamp)" ]

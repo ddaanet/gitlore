@@ -76,13 +76,17 @@ if [ "$recorded" = "$version" ]; then
   exit 0
 fi
 
-# Record the version atomically-first, notice only if an older record stood:
-# the marker's rewrite is the once-per-episode promise, and a rerun that
-# cannot write the marker costs a repeated notice — never a withheld first
-# one (the withholding side of D21's asymmetry).
+# Record the version best-effort, then notice iff an older record stood:
+# the marker's rewrite is the once-per-episode promise, so the notice must
+# not hang off the write — a rerun that cannot rewrite the marker finds the
+# old record standing and notices again, repeated rather than withheld (the
+# withholding side of D21's asymmetry). With no older record there is no
+# previous name to notice about; the write attempt stands as the baseline.
 tmp="$marker.tmp.$$"
-if printf '%s\n' "$version" > "$tmp" && mv -f -- "$tmp" "$marker" \
-  && [ -n "$recorded" ]; then
+if ! { printf '%s\n' "$version" > "$tmp" && mv -f -- "$tmp" "$marker"; }; then
+  rm -f -- "$tmp" 2>/dev/null || true
+fi
+if [ -n "$recorded" ]; then
   old=$recorded
   jq -n --arg v "$version" --arg o "$old" \
     '{hook_specific_output: {additional_context:

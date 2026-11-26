@@ -72,6 +72,10 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   grep -Fqx 'type = "pre_tool"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'type = "post_tool"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'match = "task"' "$TMP_REPO/.vibe/hooks.toml"
+  # The unquoted heredoc's `\$` → `$` collapse is what keeps these lines
+  # TOML-valid and the regexes live; pin both spellings.
+  grep -Fqx 'match = "re:^(edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'match = "re:^(read_file|edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx "command = \"$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh\"" "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '# END gitlore: managed' "$TMP_REPO/.vibe/hooks.toml"
   cp "$TMP_REPO/.vibe/hooks.toml" "$BATS_TEST_TMPDIR/first"
