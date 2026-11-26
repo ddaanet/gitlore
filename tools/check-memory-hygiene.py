@@ -76,8 +76,10 @@ FIRST_PERSON = re.compile(r"(?<![-\w])I(?![-\w])|\b(?i:my own)\b")
 # loses its `I` to the bare-pronoun half; stripping the token, rather than
 # carving an exception into FIRST_PERSON, keeps the rule whole — a pronoun
 # beside the token still blocks. Space replacement and the boundary anchors
-# keep a removal from joining its flanks into a token that matches.
-FIRST_PERSON_ALLOWED = (re.compile(r"(?<!\w)I/O(?!\w)"),)
+# keep a removal from joining its flanks into a token that matches; the form
+# matches case-insensitively because the bare-`I` half only fires on a
+# capital `I`, whose token spellings vary (`I/O`, `I/o`).
+FIRST_PERSON_ALLOWED = (re.compile(r"(?<!\w)I/O(?!\w)", re.I),)
 
 
 def strip_allowed_forms(line: str) -> str:

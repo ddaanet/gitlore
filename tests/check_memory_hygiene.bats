@@ -111,6 +111,25 @@ plant_fact() {
   [[ "$output" != *"BLOCK first-person"* ]]
 }
 
+# The bare-`I` half of FIRST_PERSON is case-sensitive, so the allowed token
+# has to cover its case spellings: an `I/o` the strip declines is the same
+# false-positive class the whitelist exists to close.
+@test "first person: case spellings of the allowed form are stripped" {
+  plant_fact "ddaanet/a-fact.md" "a-fact" "The bus width is I/O, the lane is I/o."
+  run "$CHECKER"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"BLOCK first-person"* ]]
+}
+
+# The strip runs before every prose check, so an allowed token must not mask
+# one: the deictic warning survives a line the strip has touched.
+@test "allowed-form stripping does not mask the deictic check" {
+  plant_fact "ddaanet/a-fact.md" "a-fact" "I/O usage currently trips the cap."
+  run "$CHECKER"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"deictic"* ]]
+}
+
 # The `my own` half is case-insensitive; the bare-pronoun half must not be, or
 # every `i.e.` in the store becomes a violation.
 @test "first person: a lowercase standalone i is not a pronoun hit" {
