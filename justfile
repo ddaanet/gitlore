@@ -39,7 +39,7 @@ export PLUGIN_DEV_GATE_TOOLS := "bats --version\nshellcheck --version\njq --vers
 # `dist.include` and the commit skill are single files the suites read
 # (plugin_bin, commit_skill_template, evals/lib/setup); the rest
 # of `skills` stays out, for the reason below.
-precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules bin dist.include hooks justfile plugin-dev scripts skills/commit/SKILL.md tests tools"
+precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules bin dist.include hooks justfile plugin-dev plugin.json scripts skills/commit/SKILL.md tests tools"
 
 # The evals reach agents, commands and skills through the installed plugin.
 # Those stay out of `precommit_inputs` because the full bats suite is 7m30s
