@@ -123,12 +123,13 @@ block from the other scope on every run, so one wiring is what's left).
 The foreign hook runs under the command sandbox. The first observation said
 otherwise: one probe hook's write outside the workdir failed silently while an
 in-workdir write succeeded; the reconciled probe set (2026-11-26) finds hook
-commands write `/tmp` just fine and only the session-log scratchpad area is
-closed, so the hook still reads and computes only, but the boundary is the
-session-log area and not the workdir. The rest of D87's Claude Code surface
-splits: the index-sync, composition and upgrade-notice guards got subjects (D94,
-D95); the relay drain and the worktree-drift guard did not (ledger below), and
-Vibe's `Edit` is not CC's line-deleting one for the weld pair.
+commands write `/tmp` just fine, and the only area observed closed is the
+session-log scratchpad. The reads-and-computes-only shape of D87's hook is the
+script's own restraint, not a boundary the sandbox enforces. The rest of D87's
+Claude Code surface splits: the index-sync, composition and upgrade-notice
+guards got subjects (D94, D95); the relay drain and the worktree-drift guard did
+not (ledger below), and Vibe's `Edit` is not CC's line-deleting one for the weld
+pair.
 
 **D94 — The index guards run per watched tool call, through a shim adapter**
 
@@ -141,8 +142,9 @@ qualified `file_system.write_file`, `file_system.search_replace`,
 an output translation (CC's camel-case `hookSpecificOutput.additionalContext`
 onto Vibe's snake_case key on the way out) — the CC scripts keep emitting the
 PostToolBatch shape. Three wrappers (`index-sync-pre.sh`, `index-sync-post.sh`,
-`index-compose.sh`) read the Vibe payload, map it, resolve the install root from
-their own path, and exec the CC script.
+`index-compose.sh`) read the Vibe payload, resolve the install root from their
+own path, and exec the CC script — only `index-sync-pre.sh` maps the tool name,
+whose CC gate selects on it.
 
 The install root has to resolve from the wrapper's own path — the CC scripts
 root themselves on `CLAUDE_PLUGIN_ROOT`, a variable Vibe does not set, and a
@@ -157,10 +159,13 @@ where the edit happens) because the guards' consume-keys absorb the extra
 firings: a call that changed nothing drops its claimed preimage or stamp
 silently. `agent_id` is absent from the Vibe payload, and the CC reads'
 fall-back to the main-thread key is right for the platform: a Vibe session has
-no subagent ids ever — a dispatched child is its own session that fires no
-hooks. Vibe spawns foreign hooks in the session cwd, which is the launch cwd
-throughout (no in-session worktree switch exists), so the CC scripts' own
-launch-repo fallback needs no variable either.
+no subagent ids ever, and a dispatched child is its own session that reads the
+repository's `AGENTS.md` itself; whether foreign hooks fire inside the child is
+unprobed — no probe has observed a child's hook surface — so the main-thread
+key's safety under a child is assumed here, not measured. Vibe spawns foreign
+hooks in the session cwd, which is the launch cwd throughout (no in-session
+worktree switch exists), so the CC scripts' own launch-repo fallback needs no
+variable either.
 
 **D95 — The upgrade notice rides the post-tool context channel**
 

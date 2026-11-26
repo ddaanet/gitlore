@@ -36,9 +36,9 @@ clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
 repository for Vibe sessions: the memory store path in a managed block that
 replaces itself at the top of `AGENTS.md`, the sandbox-mask excludes, the
 gitlore hook directory, and a managed hook block in `.vibe/hooks.toml` —
-a subagent store briefing on a `task` dispatch, per-tool-call index sync and
-composition for memory-file edits, and a once-per-episode upgrade notice when
-the installed snapshot changes mid-session. Add `--user` to wire the hooks
+per-tool-call index sync and composition for memory-file edits, and a
+once-per-episode upgrade notice when the installed snapshot changes
+mid-session. Add `--user` to wire the hooks
 machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository. Update
 with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; run `/reload-plugins` in a
 live session afterwards.
@@ -46,9 +46,15 @@ live session afterwards.
 Vibe has no session start and no launcher, so there, unlike under Claude Code,
 the memory index is not preloaded — the first `/gitlore:recall` in a session
 reads it — and post-batch index composition and the worktree-drift guard have
-no subject. The wired hook (`gitlore:subagent-store-line`) prepends the memory
-store path to every task dispatch, which is how a Vibe subagent learns where
-the store is. Everything else behaves as documented above.
+no subject. No wiring briefs a Vibe subagent with the store path: a dispatch
+travels as `agents.spawn`, which hooks observe but cannot rewrite, and the
+child is its own session that reads the repository's `AGENTS.md` itself — the
+managed store-line block is the channel that reaches it, and a dispatch brief
+needing recall carries the line. The shipped `gitlore:subagent-store-line`
+hook (on a `task` dispatch) fires nothing under the Unified Harness, where no
+call named `task` occurs; whether it switches to a deny-gate or is removed is
+recorded as an open decision in `docs/references/vibe-platform.md`. Everything
+else behaves as documented above.
 
 ## Requirements
 
