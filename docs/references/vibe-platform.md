@@ -96,9 +96,9 @@ withholds tool groups and hook bindings from Core, "Core calls what it
 advertises, and neither has an execution adapter yet". A foreign `hooks.toml` —
 the project's `.vibe/hooks.toml` (trusted folder) or the user's
 `$VIBE_HOME/hooks.toml` — is what Vibe actually runs. So the D87 subagent store
-line ships as one script, `scripts/vibe-hooks/ subagent-store-line.sh`, wired by
-install as a `pre_tool` hook matching `task`: it reads the session cwd from the
-stdin JSON, gates on the install's `gitlore.hooksDir` pin (shared by both wiring
+line ships as one script wired by install as a `pre_tool` hook matching `task`;
+`scripts/vibe-hooks/subagent-store-line.sh` reads the session cwd from the stdin
+JSON, gates on the install's `gitlore.hooksDir` pin (shared by both wiring
 scopes, which is what makes `--user` safe — a repo that never ran the install
 bails silently), and prepends the D87 line to the task prompt by rewriting
 `tool_input`.
@@ -176,9 +176,10 @@ entry clause naming both mechanisms carries the same load in one file (D90).
 would vanish or become a machine-wide edit; the user's call cuts the other way —
 `--user` exists as an option, the per-repo default stands, and in the user-wired
 form the hook's `gitlore.hooksDir` gate is what keeps repos that never ran the
-install silent. Shadowing the hook's name in a project `hooks.toml` overrides it
-per repo (project entries win over user entries in Vibe), which is the per-repo
-opt-out the gate cannot be (D93).
+install silent. Shadowing the hook's name is no opt-out either: a same-named
+user entry wins over the project one — probed 2026-11-25, with the name in both
+scopes only the user hook fired — so a user-side shadow removes the hook from
+every repo at once (D93).
 
 **Plugin hooks.toml as the shipping vehicle** is not a rejected alternative kept
 open — it was the iteration's first premise, and the probe killed it: the file

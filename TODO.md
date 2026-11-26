@@ -2,7 +2,7 @@
 
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Port gitlore to Mistral Vibe: iteration 1 (skills-only) landed on `dev` in `1bae97b7..82e080..`; iteration 2 (hooks, D93) landed 2026-11-25 in this working set — `scripts/vibe-hooks/subagent-store-line.sh` wired as a foreign `pre_tool` hook, `install.sh --user`, plugin-manifest hooks probed inert (no execution adapter in 3.0.1). Left: the release carries the wired hook — until a `just release` cuts the snapshot and `install.sh --tag` re-pins the machine install, the user-wide hook's command points at a script the `v0.14.0` snapshot lacks (fail-open only). Records: plans/2026-11-25-vibe-port.md, plans/2026-11-25-vibe-hooks.md.
+- Port gitlore to Mistral Vibe: iteration 1 (skills-only) landed on `dev` in `1bae97b7..82e080..`; iteration 2 (hooks, D93) landed 2026-11-25 in this working set — `scripts/vibe-hooks/subagent-store-line.sh` wired as a foreign `pre_tool` hook, `install.sh --user`, plugin-manifest hooks probed inert (no execution adapter in 3.0.1). Left: the release carries the wired hook — until a `just release` cuts the snapshot and `install.sh --tag` re-pins the machine install, the user-wide hook's command points at a script the `v0.14.0` snapshot lacks (fail-open, probed 2026-11-25: a nonexistent command leaves the session clean). Records: plans/2026-11-25-vibe-port.md, plans/2026-11-25-vibe-hooks.md.
 
 - Route the two untracked `inbox/` briefs: `brief-vibe-install.md` (its task landed; commit the brief as the task's record or drop it) and `brief-launcher-shim-ls-tree.md` (an unstarted task's input — its work is not scheduled).
 

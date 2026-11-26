@@ -99,6 +99,19 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
 }
 
+@test "wiring: an unterminated managed block refuses and nothing is lost" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  # A merge conflict or a hand edit can leave BEGIN without its END; the
+  # lines after the loose marker are foreign and must survive the refusal.
+  local hooks_file="$TMP_REPO/.vibe/hooks.toml"
+  sed '/# END gitlore: managed/d' "$hooks_file" > "$hooks_file.tmp"
+  printf '\n[[hooks]]\nname = "foreign-after-the-block"\n' >> "$hooks_file.tmp"
+  mv "$hooks_file.tmp" "$hooks_file"
+  run ! bash "$INSTALL" --plugin "$(fake_plugin)"
+  grep -Fqx 'name = "foreign-after-the-block"' "$hooks_file"
+  grep -Fq '# BEGIN gitlore: managed' "$hooks_file"
+}
+
 @test "wiring: a repo without the memory submodule wires no hooks user-wide either" {
   plain="$BATS_TEST_TMPDIR/plain-repo"
   git init -q "$plain"

@@ -137,12 +137,15 @@ EOF
 }
 
 # Print the file's content minus the managed block; an empty result means a
-# file that held no unmanaged lines.
+# file that held no unmanaged lines. Exit 3 rather than print when the
+# markers are unbalanced — a BEGIN without its END would otherwise consume
+# every line after it as if it were managed.
 unmanaged_hooks_lines() {
   awk '
-    $0 == begin { inblock = 1; next }
-    $0 == end   { inblock = 0; next }
+    $0 == begin { if (inblock) exit 3; inblock = 1; next }
+    $0 == end   { if (!inblock) exit 3; inblock = 0; next }
     !inblock { print }
+    END { if (inblock) exit 3 }
   ' begin="$hooks_block_begin" end="$hooks_block_end" "$1"
 }
 
@@ -175,6 +178,16 @@ drop_hooks_block() {
 
 repo_hooks_file="$toplevel/.vibe/hooks.toml"
 home_hooks_file="$vibe_home/hooks.toml"
+# Validate before any write: an unterminated managed block — a merge
+# conflict, a hand edit — would let the rewrite lose the unmanaged lines
+# after its loose BEGIN, silently removing a foreign hook. Refuse instead.
+for hooks_file in "$repo_hooks_file" "$home_hooks_file"; do
+  [ -f "$hooks_file" ] || continue
+  if ! body=$(unmanaged_hooks_lines "$hooks_file"); then
+    echo "gitlore: $hooks_file holds a managed block with no END marker; balance the markers and re-run." >&2
+    exit 1
+  fi
+done
 if [ -n "$user_wiring" ]; then
   write_hooks_block "$home_hooks_file"
   drop_hooks_block "$repo_hooks_file"
