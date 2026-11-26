@@ -34,14 +34,18 @@ From a gitlore checkout:
 installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
 clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
 repository for Vibe sessions: the memory store path in a managed block that
-replaces itself at the top of `AGENTS.md`, the sandbox-mask excludes, and the
-gitlore hook directory. Update with `scripts/vibe/install.sh --tag dist-vX.Y.Z`;
+replaces itself at the top of `AGENTS.md`, the sandbox-mask excludes, the
+gitlore hook directory, and a managed hook block in `.vibe/hooks.toml`. Add
+`--user` to wire the hooks machine-wide into `$VIBE_HOME/hooks.toml` instead of
+in this repository. Update with `scripts/vibe/install.sh --tag dist-vX.Y.Z`;
 run `/reload-plugins` in a live session afterwards.
 
 Vibe has no session start and no launcher, so there, unlike under Claude Code,
 the memory index is not preloaded — the first `/gitlore:recall` in a session
-reads it — and the worktree-drift guard and post-batch index composition do not
-run. Everything else behaves as documented above.
+reads it — and post-batch index composition and the worktree-drift guard have
+no subject. The wired hook (`gitlore:subagent-store-line`) prepends the memory
+store path to every task dispatch, which is how a Vibe subagent learns where
+the store is. Everything else behaves as documented above.
 
 ## Requirements
 

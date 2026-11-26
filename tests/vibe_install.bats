@@ -59,6 +59,56 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   grep -Fq 'sandbox masks' "$output"
 }
 
+@test "wiring: default writes the managed hook block into the repository's .vibe/hooks.toml" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  grep -Fqx '# BEGIN gitlore: managed (replaced by scripts/vibe/install.sh)' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx '[[hooks]]' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'type = "pre_tool"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'match = "task"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx "command = \"$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh\"" "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx '# END gitlore: managed' "$TMP_REPO/.vibe/hooks.toml"
+  cp "$TMP_REPO/.vibe/hooks.toml" "$BATS_TEST_TMPDIR/first"
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  cmp "$TMP_REPO/.vibe/hooks.toml" "$BATS_TEST_TMPDIR/first"
+}
+
+@test "wiring: hook-block replacement keeps foreign hooks beside the managed one" {
+  mkdir -p "$TMP_REPO/.vibe"
+  printf '%s\n\n[[hooks]]\nname = "user-lint"\ntype = "post_tool"\ncommand = "lint"\n' 'their guard' \
+    > "$TMP_REPO/.vibe/hooks.toml"
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  grep -Fqx 'their guard' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'name = "user-lint"' "$TMP_REPO/.vibe/hooks.toml"
+  run grep -c 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  [ "$output" = 1 ]
+}
+
+@test "wiring: --user writes the hook block into the Vibe home and removes the repo block" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)" --user
+  grep -Fqx 'name = "gitlore:subagent-store-line"' "$VIBE_HOME/hooks.toml"
+  [ ! -e "$TMP_REPO/.vibe/hooks.toml" ]
+}
+
+@test "wiring: a plain run after --user moves the hook block back to the repository" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)" --user
+  [ -f "$VIBE_HOME/hooks.toml" ]
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  [ ! -e "$VIBE_HOME/hooks.toml" ]
+  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+}
+
+@test "wiring: a repo without the memory submodule wires no hooks user-wide either" {
+  plain="$BATS_TEST_TMPDIR/plain-repo"
+  git init -q "$plain"
+  run -0 bash -c "cd '$plain' && bash '$INSTALL' --plugin '$(fake_plugin)' --user"
+  [ ! -e "$VIBE_HOME/hooks.toml" ]
+  [ ! -e "$plain/.vibe" ]
+  [ -z "$(git -C "$plain" config gitlore.hooksDir || true)" ]
+  [[ "$output" == *"registers no gitlore-memory submodule"* ]]
+}
+
 @test "wiring: a repo without the memory submodule wires nothing" {
   plain="$BATS_TEST_TMPDIR/plain-repo"
   git init -q "$plain"
@@ -85,11 +135,9 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 @test "plugin: bootstraps the installation from the newest release snapshot" {
   origin="$BATS_TEST_TMPDIR/origin.git"
   git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
-  # The dist tree carries plugin.json; the checkout holds it untracked, so
-  # the fixture puts it in the tagged commit the way dist.sh puts it on dist.
-  cp "$PLUGIN_ROOT/plugin.json" "$origin/"
-  git -C "$origin" add plugin.json
-  git -C "$origin" commit -q -m 'snapshot' && git -C "$origin" tag dist-v9.9.9
+  # plugin.json is tracked on dev (1bae97b7), so the clone's HEAD already has
+  # the manifest the dist tree carries; tag it as the fixture's snapshot.
+  git -C "$origin" tag dist-v9.9.9
   plain="$BATS_TEST_TMPDIR/plain-repo"
   git init -q "$plain"
   run -0 bash -c "cd '$plain' && GITLORE_VIBE_ORIGIN='$origin' bash '$INSTALL'"
@@ -103,9 +151,7 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 @test "plugin: --tag updates an existing installation onto the named snapshot" {
   origin="$BATS_TEST_TMPDIR/origin.git"
   git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
-  cp "$PLUGIN_ROOT/plugin.json" "$origin/"
-  git -C "$origin" add plugin.json
-  git -C "$origin" commit -q -m 'older snapshot' && git -C "$origin" tag dist-v0.0.1
+  git -C "$origin" tag dist-v0.0.1
   git -C "$origin" commit -q --allow-empty -m 'newer snapshot' && git -C "$origin" tag dist-v0.0.2
   plain="$BATS_TEST_TMPDIR/plain-repo"
   git init -q "$plain"
