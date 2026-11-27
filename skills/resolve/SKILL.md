@@ -67,7 +67,7 @@ The store line names which repository diverged: the project memory store, or a t
 
 ## Dispatch memory-merger sub-agent (turn 1 — synthesis)
 
-Use the `Task` tool with `subagent_type: "gitlore:memory-merger"`. Pass the state-file path, the continuation command, and any problem lines the directive carried. The sub-agent synthesizes, stages the paths it merged in the store, and returns a prose summary. Leave the dispatch's `name` unset: an unnamed sub-agent returns once, as the tool result, while a named one becomes a teammate whose report and idle notices each arrive as a separate message. Capture the `agentId`.
+Under Mistral Vibe, which has no `Task` tool, follow [vibe-dispatch.md](references/vibe-dispatch.md): `agents.spawn` starts the child and `agents.send_message` resumes it. Under Claude Code use the `Task` tool with `subagent_type: "gitlore:memory-merger"`. Pass the state-file path, the continuation command, and any problem lines the directive carried. The sub-agent synthesizes, stages the paths it merged in the store, and returns a prose summary. Under Claude Code leave the dispatch's `name` unset: an unnamed sub-agent returns once, as the tool result, while a named one becomes a teammate whose report and idle notices each arrive as a separate message. Capture the `agentId`.
 
 ## Approve or reject (turn 2 — resume)
 
@@ -75,7 +75,7 @@ Read the sub-agent's summary. Compare against session context: does the synthesi
 
 `No conflict.` is one of its valid answers — the prepared merge was already right and it changed nothing. Judge it as you would any other summary, against what the two sides actually did; it is a finding to check, not an admission that the sub-agent skipped the work.
 
-Resume via `SendMessage` to the `agentId`:
+Resume via `SendMessage` to the `agentId` (Vibe: `agents.send_message`):
 - If correct: `"approved"`.
 - If anything is off: `"rejected: <specific reason>"` — the sub-agent re-synthesizes and returns a new summary; loop back to evaluating it.
 

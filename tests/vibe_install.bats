@@ -106,19 +106,22 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   [ "$output" = 1 ]
 }
 
-@test "wiring: --user writes the hook block into the Vibe home and removes the repo block" {
+@test "wiring: --user writes the hook block into the Vibe home and keeps an existing repo block" {
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)" --user
   grep -Fqx 'name = "gitlore:subagent-store-line"' "$VIBE_HOME/hooks.toml"
-  [ ! -e "$TMP_REPO/.vibe/hooks.toml" ]
+  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
 }
 
-@test "wiring: a plain run after --user moves the hook block back to the repository" {
+@test "wiring: a plain run keeps an existing user-wide block, which another repository relies on" {
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)" --user
   [ -f "$VIBE_HOME/hooks.toml" ]
-  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
-  [ ! -e "$VIBE_HOME/hooks.toml" ]
+  before=$(cat "$VIBE_HOME/hooks.toml")
+  run --separate-stderr bash "$INSTALL" --plugin "$(fake_plugin)"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$VIBE_HOME/hooks.toml")" = "$before" ]
   grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  [[ "$output$stderr" != *removed* ]]
 }
 
 @test "wiring: an unterminated managed block refuses and nothing is lost" {

@@ -11,7 +11,7 @@ This is step 3 of `edify:release`, over `main...dev` at `08ddcb0b`, after the
 
 Severities below are the triage's, not the reviewers'. The raw Fable files
 (`.claude/review-08ddcb0b-*.md`) and the Codex outputs (`.claude/codex-*.out`)
-are deleted once the fixes land.
+are deleted, the fixes having landed.
 
 A Fable reviewer patched `scripts/commit-memory.sh` in place, through a
 symlinked probe harness, from 12:29 to 12:36 CET. It was restored from HEAD.

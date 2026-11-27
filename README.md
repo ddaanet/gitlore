@@ -39,7 +39,8 @@ gitlore hook directory, and a managed hook block in `.vibe/hooks.toml` —
 per-tool-call index sync and composition for memory-file edits, and a
 once-per-episode upgrade notice when the installed snapshot changes
 mid-session. Add `--user` to wire the hooks
-machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository. Update
+machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository; an
+install leaves the other scope's block as it is. Update
 with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
 with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until

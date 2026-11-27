@@ -156,10 +156,10 @@ gitlore_exclude_masks "$mempath"
 # Default scope is the repository's .vibe/hooks.toml (a trusted folder loads
 # it); --user moves it to $VIBE_HOME/hooks.toml, which fires in every folder
 # — the hook script's install-mark gate is what keeps unwired repos silent
-# there. Each run removes the block from the other scope: the install owns
-# the wiring, and both scopes at once would rewrite a task prompt with
-# duplicate lines (absorbed by the hook's already-carries bail, but there is
-# one wiring to have).
+# there. Each run writes its own scope's block and leaves the other scope's
+# alone: a --user block may be the one another repository's sessions run on,
+# and both scopes at once are harmless — Vibe keeps the project entry and
+# drops the same-named user entry as a duplicate, so each hook fires once.
 hooks_block_begin='# BEGIN gitlore: managed (replaced by scripts/vibe/install.sh)'
 hooks_block_end='# END gitlore: managed'
 
@@ -221,18 +221,6 @@ write_hooks_block() {
   hook_block_body >> "$file"
 }
 
-# Drop the managed block from $1, leaving no file when nothing else remains.
-drop_hooks_block() {
-  local file="$1" body=""
-  [ -f "$file" ] || return 0
-  body=$(unmanaged_hooks_lines "$file")
-  if [ -z "$body" ]; then
-    rm "$file"
-  else
-    printf '%s\n' "$body" > "$file"
-  fi
-}
-
 repo_hooks_file="$toplevel/.vibe/hooks.toml"
 home_hooks_file="$vibe_home/hooks.toml"
 # Validate before any write: an unterminated managed block — a merge
@@ -247,11 +235,10 @@ for hooks_file in "$repo_hooks_file" "$home_hooks_file"; do
 done
 if [ -n "$user_wiring" ]; then
   write_hooks_block "$home_hooks_file"
-  drop_hooks_block "$repo_hooks_file"
-  echo "gitlore: wired the hooks user-wide ($home_hooks_file); removed the repository block, if any."
+  echo "gitlore: wired the hooks user-wide ($home_hooks_file); a repository block is left as it is."
 else
   write_hooks_block "$repo_hooks_file"
-  drop_hooks_block "$home_hooks_file"
+  echo "gitlore: wired the hooks in this repository ($repo_hooks_file); a user-wide block is left as it is."
 fi
 
 # The memory-store line (D85). A .claude/settings.json flag does nothing for

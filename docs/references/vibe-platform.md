@@ -26,13 +26,18 @@ the installed Vibe source 1.x and `claude plugin validate --strict`
 - The upgrade notice — **D95** it ports as a session-keyed marker written by a
   foreign `post_tool` hook that reports a mid-session snapshot change once
   through the post-tool context channel
+- The merge dispatch — **D96** the resolve skill's memory-merger runs under Vibe
+  as a spawned child, resumed with `agents.send_message`; the node is
+  [vibe-merge-dispatch.md](vibe-merge-dispatch.md)
 
 *Rejected:* a `vibe-plugin/` subdirectory beside the Claude tree · a symlink
 into the versioned Claude Code plugin cache · a live-checkout install with
 `git pull` as the update story · a harness-filtered copy of each skill body
 assembled at install · user-wide-only wiring without a per-repo option ·
-disabling the per-repo gate on the `--user` hook · a per-call worktree-drift
-check · the upgrade notice through `systemMessage`.
+disabling the per-repo gate on the `--user` hook · removing the other scope's
+hook block on every install · the main agent merging inline under Vibe · a Vibe
+agent profile for the memory-merger · a per-call worktree-drift check · the
+upgrade notice through `systemMessage`.
 
 ---
 
@@ -116,9 +121,13 @@ shaping the dispatch prompt is the only way a subagent learns the store at its
 start — the placement D87 rejects under Claude Code, forced by the platform here
 rather than chosen. The rewrite preserves the prompt's other `tool_input`
 fields, and a prompt that already opens with the line is left alone (a nested
-dispatch re-fires the hook once per level; a stale second block from an old
-wiring would compose twice — the bail absorbs it and the install removes the
-block from the other scope on every run, so one wiring is what's left).
+dispatch re-fires the hook once per level; a stale second block would compose
+twice — the bail absorbs it).
+
+An install writes its own scope's block and leaves the other scope's alone: the
+`--user` block may be the one another repository's sessions run on. Both scopes
+at once are harmless — the same-named hooks fire once (the project entry in a
+trusted folder, the user entry in an untrusted one).
 
 The foreign hook runs under the command sandbox. The first observation said
 otherwise: one probe hook's write outside the workdir failed silently while an
@@ -232,8 +241,9 @@ the session-start and relay machinery Claude Code provides:
   switch. The adjacent Vibe facts are grim and unhookable — a forked session
   lands in a worktree with no materialized submodules, and a session started in
   a worktree would need a session-start warning, the point that does not exist.
-- The resolve skill's sub-agent step runs through Vibe's `task` dispatch; probed
-  against the plugin hooks, not yet against a live dispatch.
+- The resolve skill's sub-agent step runs through `agents.spawn` and
+  `agents.send_message` (D96). Slash commands are not loaded under Vibe; the
+  skills are the entry points.
 - A cloned repository without `--recurse-submodules` keeps the store
   unmaterialized; `scripts/vibe/install.sh` refuses it, wiring nothing, until
   `git submodule update --init -- <store>` has checked it out. The clone story
@@ -241,6 +251,13 @@ the session-start and relay machinery Claude Code provides:
   which does not run.
 
 ## Rejected alternatives
+
+**Removing the other scope's hook block on every install.** A default install in
+repository B deleted the user-wide block that repository A wired with `--user`
+and runs on. Both scopes at once are harmless: the same-named hook fires once,
+from the project entry in a trusted folder and from the user entry in an
+untrusted one, so an install writes its own scope's block and leaves the other
+alone (D93).
 
 **A `vibe-plugin/` subdirectory beside the Claude tree.** A second tracked tree
 kept in lockstep with `skills/` by hand — the drift between two co-maintained
@@ -267,10 +284,10 @@ entry clause naming both mechanisms carries the same load in one file (D90).
 would vanish or become a machine-wide edit; the user's call cuts the other way —
 `--user` exists as an option, the per-repo default stands, and in the user-wired
 form the hook's `gitlore.hooksDir` gate is what keeps repos that never ran the
-install silent. Shadowing the hook's name is no opt-out either: a same-named
-user entry wins over the project one — probed 2026-11-25, with the name in both
-scopes only the user hook fired — so a user-side shadow removes the hook from
-every repo at once (D93).
+install silent. Shadowing the hook's name is no opt-out either: with the name in
+both scopes Vibe 3.0.1 keeps the project entry and drops the user one as a
+duplicate (`Duplicate hook name`, probed 2026-11-27), so the shadow changes
+nothing in a trusted folder (D93).
 
 **Plugin hooks.toml as the shipping vehicle** is not a rejected alternative kept
 open — it was the iteration's first premise, and the probe killed it: the file

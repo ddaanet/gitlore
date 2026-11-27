@@ -10,6 +10,11 @@ You are synthesizing a semantic merge of memory files. The merge is already prep
 
 ## Inputs
 
+Tool names differ by harness: Read, Write, Edit and Bash under Claude Code;
+`read_file`, `write_file`, `edit` and `bash` under Mistral Vibe, where the parent
+points you at this file instead of dispatching you by type. Use the one your
+harness has.
+
 The parent agent will give you two inputs:
 1. An absolute path to a state file.
 2. The continuation command — a `cd "<parent-repo>" && bash "<plugin>/scripts/resolve.sh" <subcommand>` invocation lifted verbatim from the prepare hook's directive. Run this command exactly as given on approval; do not reconstruct it from the state file or your environment, and do not strip the `cd` (the script needs a parent-repo CWD to find `.gitmodules`).
