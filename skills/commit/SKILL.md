@@ -105,7 +105,8 @@ resolve.
    that as the next step. If it exits non-zero, surface the output
    verbatim and stop; do not retry with altered text. The exceptions are an
    abort that tells you to run `gitlore-compose`: run it, then retry with the
-   same text; and output containing `gitlore: memory merge prepared`, which
+   same text, unless `gitlore-compose` itself exits non-zero, in which case relay
+   its output and stop, with no retry; and output containing `gitlore: memory merge prepared`, which
    hands over to the `gitlore:resolve` skill: invoke it, without asking. If that retry is refused because a store has changes and no
    section, redraft and get approval again.
 5. If the user asks for changes, redraft the summary, show it again, and end

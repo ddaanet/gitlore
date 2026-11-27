@@ -63,6 +63,21 @@ strand_live_behind_head() {
   [ "$before" != "$remote_sha" ]
 }
 
+@test "takes from a subdirectory and from inside the store as from the root" {
+  wire_memory_remote
+  push_memory_fact
+  remote_sha=$(git --git-dir="$MEMORY_REMOTE" rev-parse live)
+  mkdir -p sub
+  run bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/sub" "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"no memory submodule"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$remote_sha" ]
+  run bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/memory" "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"no memory submodule"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$remote_sha" ]
+}
+
 @test "fast-forwards HEAD onto a local 'live' that strictly contains it, clean store, no remote change (D59)" {
   wire_memory_remote
   advance_branch_with_file memory live EXTRA.md extra "Advance live"

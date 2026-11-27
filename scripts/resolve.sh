@@ -23,6 +23,18 @@ source "$PLUGIN_ROOT/scripts/lib/index-compose.sh"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/continuation.sh"
 
+# The launch repo, whatever directory the shell is in: a run from a
+# subdirectory or from inside the store behaves like one from the root.
+launch_rc=0
+gitlore_cd_launch_repo || launch_rc=$?
+case "$launch_rc" in
+  0 | 2) ;;
+  1)
+    echo "gitlore: resolve: the project directory '$CLAUDE_PROJECT_DIR' cannot be entered." >&2
+    exit 1 ;;
+  *) exit 1 ;;
+esac
+
 # Subcommand dispatch (Plan 03 continuations).
 if [ $# -ge 1 ]; then
   subcmd="$1"

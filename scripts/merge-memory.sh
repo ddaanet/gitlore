@@ -43,6 +43,18 @@ if [ $# -gt 0 ]; then
   exit 2
 fi
 
+# The launch repo, whatever directory the shell is in: a run from a
+# subdirectory or from inside the store behaves like one from the root.
+launch_rc=0
+gitlore_cd_launch_repo || launch_rc=$?
+case "$launch_rc" in
+  0 | 2) ;;
+  1)
+    echo "gitlore: merge: the project directory '$CLAUDE_PROJECT_DIR' cannot be entered." >&2
+    exit 1 ;;
+  *) exit 1 ;;
+esac
+
 mempath=$(gitlore_memory_path) || mempath=""
 
 if [ -z "$mempath" ]; then

@@ -69,6 +69,20 @@ assert_memory_stays_local() {
   [ -z "$(git -C memory config --get remote.origin.url || true)" ]
 }
 
+@test "resolve: a run from a subdirectory or from inside the store behaves like one from the root" {
+  make_parent_with_memory
+  git -C memory remote remove origin
+  mkdir -p sub
+  # shellcheck disable=SC2016 # $1 and $2 expand in the inner shell
+  run --separate-stderr bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/sub" "$RESOLVE"
+  [ "$status" -eq 0 ]
+  [[ "$output$stderr" != *"not installed"* ]]
+  # shellcheck disable=SC2016 # $1 and $2 expand in the inner shell
+  run --separate-stderr bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/memory" "$RESOLVE"
+  [ "$status" -eq 0 ]
+  [[ "$output$stderr" != *"not installed"* ]]
+}
+
 @test "resolve: memory with a placeholder origin stays local the same way" {
   make_parent_with_memory
   git -C memory remote set-url origin "$TMP_REPO/.git/gitlore-placeholder"

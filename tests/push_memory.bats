@@ -61,6 +61,20 @@ add_memory_commit() {
   [[ "$output" == *"not checked out in this worktree"* ]]
 }
 
+@test "publishes from a subdirectory and from inside the store as from the root" {
+  wire_memory_remote
+  add_memory_commit
+  mkdir -p sub
+  run bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/sub" "$CMD"
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory rev-parse live)" = "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" ]
+  add_memory_commit B.md second
+  run bash -c 'cd "$1" && bash "$2"' _ "$TMP_REPO/memory" "$CMD"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"no memory submodule"* ]]
+  [ "$(git -C memory rev-parse live)" = "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" ]
+}
+
 @test "rejects arguments: approval belongs to the commit, not the push" {
   wire_memory_remote
   run --separate-stderr bash "$CMD" -m "a summary"
