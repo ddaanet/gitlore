@@ -25,5 +25,5 @@ agent_type=$(printf '%s\n' "$payload" | jq -r '.agent_type // empty')
 mempath=$(gitlore_memory_path) || exit 0
 store="$PWD/$mempath"
 
-line="gitlore: the memory store is at $store; its index, $store/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."
+line=$(gitlore_subagent_store_line "$store")
 jq -nc --arg c "$line" '{hookSpecificOutput:{hookEventName:"SubagentStart",additionalContext:$c}}'

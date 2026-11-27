@@ -38,6 +38,58 @@ _vibe_install_root() {
   (cd "$1/../.." && pwd)
 }
 
+# _vibe_enter_env <wrapper-dir> unsets CC's launch-env variables, sets ROOT to
+# the install root and re-points CLAUDE_PLUGIN_ROOT at it; the CC scripts read
+# no other root variable.
+_vibe_enter_env() {
+  unset CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR
+  ROOT=$(_vibe_install_root "$1")
+  CLAUDE_PLUGIN_ROOT=$ROOT
+  export CLAUDE_PLUGIN_ROOT
+}
+
+# _vibe_run_post_guard <wrapper-dir> <cc-script-name>: run the named
+# scripts/cc-hooks guard on stdin, translate its report on the way out, and
+# re-raise its exit code. stderr is untouched.
+_vibe_run_post_guard() {
+  local report rc=0
+  _vibe_enter_env "$1"
+  report=$("$ROOT/scripts/cc-hooks/$2") || rc=$?
+  if [ -n "$report" ]; then
+    printf '%s\n' "$report" | _vibe_translate_output
+  fi
+  exit "$rc"
+}
+
+# _vibe_wired_gate <wrapper-dir> <payload-cwd>: the wired-repo gate shared by
+# the foreign hooks that act only in a gitlore-wired repo. Sets ROOT (the
+# install the hook command baked), sources the util lib, enters the payload's
+# cwd when it names a directory, and exits 0 unless the launch repo carries the
+# install's gitlore.hooksDir pin and a memory submodule, whose path it leaves
+# in mempath.
+_vibe_wired_gate() {
+  ROOT=$(_vibe_install_root "$1")
+  # shellcheck disable=SC1091
+  source "$ROOT/scripts/lib/util.sh"
+  if [ -n "$2" ] && [ -d "$2" ]; then
+    cd "$2" || exit 1
+  fi
+  gitlore_cd_launch_repo || exit 0
+  git config --local --get gitlore.hooksDir >/dev/null || exit 0
+  # shellcheck disable=SC2034 # mempath is read by the sourcing hook
+  mempath=$(gitlore_memory_path) || exit 0
+}
+
+# _vibe_snapshot_name <install-dir> [<untagged-prefix>]: print the install's
+# exact tag, else its short HEAD sha behind the prefix; fail when neither
+# resolves, leaving the caller's own fallback to apply.
+_vibe_snapshot_name() {
+  local sha
+  git -C "$1" describe --tags --exact-match 2>/dev/null && return 0
+  sha=$(git -C "$1" rev-parse --short HEAD 2>/dev/null) || return 1
+  printf '%s%s\n' "${2:-}" "$sha"
+}
+
 _vibe_map_tool_name() {
   case "$1" in
     file_system.write_file)     printf 'Write\n' ;;

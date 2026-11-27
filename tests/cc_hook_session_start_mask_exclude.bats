@@ -12,6 +12,7 @@ load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/cc-hook-session-start
+load helpers/mask-exclude
 
 # The block as the contract spells it, independent of the lib's constant.
 BLOCK='# gitlore: root dot-entries are sandbox masks; a store commits only the four named below
@@ -20,19 +21,6 @@ BLOCK='# gitlore: root dot-entries are sandbox masks; a store commits only the f
 !/.gitmodules
 !/.gitignore
 !/.gitattributes'
-
-start_session() {
-  enable_gitlore
-  GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
-  [ "$status" -eq 0 ]
-}
-
-# The absolute path of the exclude file of the store at $1.
-exclude_of() {
-  local p
-  p=$(git -C "$1" rev-parse --git-path info/exclude)
-  case "$p" in /*) printf '%s\n' "$p" ;; *) printf '%s/%s\n' "$1" "$p" ;; esac
-}
 
 # Exit 0 when the exclude file of the store at $1 holds the block once, its
 # lines contiguous and in order.

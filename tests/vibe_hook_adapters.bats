@@ -8,15 +8,10 @@ bats_require_minimum_version 1.5.0
 load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
+load helpers/vibe
 
 setup() {
-  BATS_RUN_TMPDIR="$BATS_TEST_TMPDIR/run"
-  mkdir -p "$BATS_RUN_TMPDIR"
-  VIBE_HOME="$BATS_TEST_TMPDIR/vibehome"
-  export VIBE_HOME
-  setup_tmp_repo
-  make_parent_with_memory
-  git -C "$TMP_REPO" config --local gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
+  setup_vibe_fixture pin
   SHIM="$PLUGIN_ROOT/scripts/vibe-hooks/_shim.sh"
   VPRE="$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-pre.sh"
   VPOST="$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-post.sh"
@@ -32,6 +27,21 @@ edit_payload() {
   jq -nc --arg t "$1" --arg f "$2" --arg cwd "${3:-$TMP_REPO}" \
     '{hook_event_name:"pre_tool", cwd:$cwd, tool_name:$t, tool_call_id:"c1",
       tool_input:{file_path:$f, old_string:"a", new_string:"b"}}'
+}
+
+# A Vibe post_tool payload for a successful call. $1 = tool name, $2 = file path.
+post_payload() {
+  jq -nc --arg t "$1" --arg f "$2" --arg cwd "$TMP_REPO" \
+    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:$t, tool_call_id:"c1",
+      tool_status:"success", tool_input:{file_path:$f}}'
+}
+
+# The post_tool payload of a read_file call, the one plugin-upgrade watches.
+# $1 = session id.
+upgrade_payload() {
+  jq -nc --arg cwd "$TMP_REPO" --arg s "$1" \
+    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
+      tool_call_id:"c1", session_id:$s, tool_status:"success", tool_input:{file_path:"x"}}'
 }
 
 @test "shim: Vibe tool names map onto the CC names and unmatched come back empty" {
@@ -94,9 +104,7 @@ edit_payload() {
   run -0 bash "$VPRE" < "$BATS_RUN_TMPDIR/pre"
   # The watched edit lands: the index line's hook text changes.
   printf -- '- [a](a.md) — after\n' > memory/MEMORY.md
-  jq -nc --arg t "file_system.search_replace" --arg f "$abs" --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:$t, tool_call_id:"c1",
-      tool_status:"success", tool_input:{file_path:$f}}' > "$BATS_RUN_TMPDIR/post"
+  post_payload file_system.search_replace "$abs" > "$BATS_RUN_TMPDIR/post"
   run -0 bash "$VPOST" < "$BATS_RUN_TMPDIR/post"
   # The propagated hook reaches the file's frontmatter, and the report (when
   # there is one) carries Vibe's snake_case context key, not CC's.
@@ -120,9 +128,7 @@ edit_payload() {
   # pointer path and a compose rightly refuses that store.
   sed 's/a portable fact/a portable fact, revised/' "$carrier" > "$BATS_RUN_TMPDIR/carrier" \
     && mv -f -- "$BATS_RUN_TMPDIR/carrier" "$carrier"
-  jq -nc --arg t "file_system.write_file" --arg f "$carrier" --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:$t, tool_call_id:"c2",
-      tool_status:"success", tool_input:{file_path:$f}}' > "$BATS_RUN_TMPDIR/post"
+  post_payload file_system.write_file "$carrier" > "$BATS_RUN_TMPDIR/post"
   run -0 bash "$VCOMPOSE" < "$BATS_RUN_TMPDIR/post"
   # Composition's text flows root-down only: the root index keeps its spliced
   # tier line, the carrier is re-texted back to match it, and the stamp is
@@ -134,10 +140,7 @@ edit_payload() {
 }
 
 @test "upgrade: the first watched call records the version silently" {
-  jq -nc --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
-      tool_call_id:"c1", session_id:"sess-1", tool_status:"success", tool_input:{file_path:"x"}}' \
-    > "$BATS_RUN_TMPDIR/payload"
+  upgrade_payload sess-1 > "$BATS_RUN_TMPDIR/payload"
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v1.2.3 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   [ -z "$output" ]
   marker=$(git -C memory rev-parse --git-path gitlore-vibe-snapshot-sess-1)
@@ -145,10 +148,7 @@ edit_payload() {
 }
 
 @test "upgrade: a changed snapshot reports once naming the remedy, then goes quiet" {
-  jq -nc --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
-      tool_call_id:"c1", session_id:"sess-1", tool_status:"success", tool_input:{file_path:"x"}}' \
-    > "$BATS_RUN_TMPDIR/payload"
+  upgrade_payload sess-1 > "$BATS_RUN_TMPDIR/payload"
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v1.2.3 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   [ -z "$output" ]
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v3.0.0 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
@@ -168,18 +168,12 @@ edit_payload() {
 }
 
 @test "upgrade: sessions are keyed separately, so a fresh session re-arms" {
-  jq -nc --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
-      tool_call_id:"c1", session_id:"sess-1", tool_status:"success", tool_input:{file_path:"x"}}' \
-    > "$BATS_RUN_TMPDIR/payload"
+  upgrade_payload sess-1 > "$BATS_RUN_TMPDIR/payload"
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v1.2.3 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v2.0.0 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   # A second session records its own marker at its own start: it notices only
   # what changes under IT.
-  jq -nc --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
-      tool_call_id:"c1", session_id:"sess-2", tool_status:"success", tool_input:{file_path:"x"}}' \
-    > "$BATS_RUN_TMPDIR/payload"
+  upgrade_payload sess-2 > "$BATS_RUN_TMPDIR/payload"
   run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v2.0.0 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   [ -z "$output" ]
   [ "$(cat -- "$(git -C memory rev-parse --git-path gitlore-vibe-snapshot-sess-2)")" = "dist-v2.0.0" ]
@@ -187,10 +181,7 @@ edit_payload() {
 
 @test "upgrade: a repo without the pin or the submodule is silent and unwritten" {
   git -C "$TMP_REPO" config --unset gitlore.hooksDir
-  jq -nc --arg cwd "$TMP_REPO" \
-    '{hook_event_name:"post_tool", cwd:$cwd, tool_name:"file_system.read_file",
-      tool_call_id:"c1", session_id:"sess-1", tool_status:"success", tool_input:{file_path:"x"}}' \
-    > "$BATS_RUN_TMPDIR/payload"
+  upgrade_payload sess-1 > "$BATS_RUN_TMPDIR/payload"
   run -0 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
   [ -z "$output" ]
   [ ! -e "$(git -C memory rev-parse --git-path gitlore-vibe-snapshot-sess-1)" ]
@@ -200,10 +191,6 @@ edit_payload() {
   # Invocation path, not just code: the install bakes these paths into
   # hooks.toml, and a non-executable wrapper dies in the command sandbox
   # as Vibe's fail-open warning on every watched call.
-  local f
-  for f in _shim index-sync-pre index-sync-post index-compose plugin-upgrade; do
-    [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/$f.sh" ] || [ "$f" = _shim ]
-  done
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-pre.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-post.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-compose.sh" ]

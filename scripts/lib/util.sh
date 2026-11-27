@@ -154,6 +154,31 @@ gitlore_has_submodule() {
   gitlore_memory_path >/dev/null
 }
 
+# Refuse a linked worktree: exit 0 in the main worktree; in a linked one, name
+# the main worktree on stderr and return 1. A git-dir that cannot be resolved
+# returns that failure's status. Args: $1 = the command to re-run there.
+gitlore_require_main_worktree() {
+  local git_dir common_dir
+  git_dir=$(cd "$(git rev-parse --git-dir)" && pwd) || return
+  common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd) || return
+  [ "$git_dir" != "$common_dir" ] || return 0
+  echo "gitlore: run $1 from the main worktree, not a linked worktree ($PWD)." >&2
+  echo "gitlore: the main worktree is at $(dirname "$common_dir")." >&2
+  return 1
+}
+
+# The line a subagent gets naming the memory store, shared by the Claude Code
+# SubagentStart hook and the Vibe task hook. Args: $1 = the store's absolute path.
+gitlore_subagent_store_line() {
+  printf '%s\n' "gitlore: the memory store is at $1; its index, $1/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."
+}
+
+# True when $1 is non-empty and its last byte is not a newline, so an append
+# would weld onto its last line. Args: $1 = file path.
+gitlore_file_ends_unterminated() {
+  [ -s "$1" ] && [ "$(tail -c 1 -- "$1" | wc -l | tr -d ' ')" = 0 ]
+}
+
 # Ref pinning the pending (divergent) commit while a merge is prepared. Under
 # the detached-at-`live` branch model no named branch holds that commit, and
 # `merge --abort` drops MERGE_HEAD — without this ref the only remaining handle

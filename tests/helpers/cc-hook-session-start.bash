@@ -2,19 +2,14 @@
 # Shared setup for the SessionStart hook suites: the hook path both drive,
 # and the tmp-repo/worktree lifecycle both need for teardown.
 
-# shellcheck disable=SC2034   # used by callers' @test bodies
-SESSION_START="$PLUGIN_ROOT/scripts/cc-hooks/session-start.sh"
+# SESSION_START, enable_gitlore and start_session.
+# shellcheck source=tests/helpers/start-session.bash
+source "${BATS_TEST_DIRNAME}/helpers/start-session.bash"
 
 setup()    { setup_tmp_repo; export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"; }
 teardown() {
   [ -n "${WT:-}" ] && rm -rf "$WT"
   teardown_tmp_repo
-}
-
-# Enable gitlore in the fixture repo, as a launched session sees it.
-enable_gitlore() {
-  mkdir -p .claude
-  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
 }
 
 # Assert one report line, matched loosely by ERE, on BOTH hook channels: the

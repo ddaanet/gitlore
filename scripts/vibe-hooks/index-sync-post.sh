@@ -21,17 +21,4 @@ here=$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck disable=SC1091
 source "$here/_shim.sh"
 
-payload=$(cat)
-
-unset CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR
-ROOT=$(_vibe_install_root "$here")
-CLAUDE_PLUGIN_ROOT=$ROOT
-export CLAUDE_PLUGIN_ROOT
-
-report=""
-rc=0
-report=$("$ROOT/scripts/cc-hooks/index-sync-post.sh" <<<"$payload") || rc=$?
-if [ -n "$report" ]; then
-  printf '%s\n' "$report" | _vibe_translate_output
-fi
-exit "$rc"
+_vibe_run_post_guard "$here" index-sync-post.sh

@@ -7,16 +7,11 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/fixtures
+load helpers/vibe
 
 setup() {
-  BATS_RUN_TMPDIR="$BATS_TEST_TMPDIR/run"
-  mkdir -p "$BATS_RUN_TMPDIR"
-  VIBE_HOME="$BATS_TEST_TMPDIR/vibehome"
-  export VIBE_HOME
-  setup_tmp_repo
-  make_parent_with_memory
+  setup_vibe_fixture pin
   HOOK="$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh"
-  git -C "$TMP_REPO" config --local gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
 }
 
 teardown() { teardown_tmp_repo; }

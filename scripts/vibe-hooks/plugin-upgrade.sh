@@ -27,54 +27,47 @@
 # `vibe -c`.
 set -euo pipefail
 
-# The install the hook command baked; --user and project wiring both resolve
-# here, and GITLORE_VIBE_SNAPSHOT_TAG keeps tests off real git metadata.
-HOOK_ROOT=$(cd "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-
+here=$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck disable=SC1091
-source "$HOOK_ROOT/scripts/lib/util.sh"
+source "$here/_shim.sh"
 
 payload=$(cat)
 
 # The session cwd rides on stdin and the process is spawned there; same gate
 # as the store line: the install's gitlore.hooksDir pin is the wired mark, so
 # user-wide wiring stays silent in repos that never ran the install.
-cwd=$(jq -r '.cwd // empty' <<<"$payload")
-if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-  cd "$cwd"
-fi
-gitlore_cd_launch_repo || exit 0
-git config --local --get gitlore.hooksDir >/dev/null || exit 0
-gitlore_has_submodule || exit 0
-mempath=$(gitlore_memory_path) || exit 0
+# ROOT, the install the hook command baked (--user and project wiring
+# both resolve here; GITLORE_VIBE_SNAPSHOT_TAG keeps tests off real git
+# metadata), is set by the gate.
+_vibe_wired_gate "$here" "$(jq -r '.cwd // empty' <<<"$payload")"
 
 session=$(jq -r '.session_id // ""' <<<"$payload") || exit 0
 
 if [ -n "${GITLORE_VIBE_SNAPSHOT_TAG:-}" ]; then
   version=$GITLORE_VIBE_SNAPSHOT_TAG
 else
-  version=$(git -C "$HOOK_ROOT" describe --tags --exact-match 2>/dev/null \
-    || git -C "$HOOK_ROOT" rev-parse --short HEAD 2>/dev/null) || exit 0
+  version=$(_vibe_snapshot_name "$ROOT") || exit 0
 fi
 [ -n "$version" ] || exit 0
 
 safe=$(printf '%s' "${session:-nosession}" | LC_ALL=C sed 's/[^A-Za-z0-9-]/_/g')
+# shellcheck disable=SC2154 # mempath is set by _vibe_wired_gate
 marker=$(git -C "$mempath" rev-parse --git-path "gitlore-vibe-snapshot-$safe") || exit 0
-
-# Session-keyed markers whose session ended linger; the gitdir sweep keeps it
-# bounded, the same grace CC's nudge-reset grants. Best-effort, as there: a
-# refused unlink must not abort the hook.
-marker_dir=$(dirname -- "$marker")
-find "$marker_dir" -maxdepth 1 -name 'gitlore-vibe-snapshot-*' -type f -mtime +7 -delete >/dev/null 2>&1 || true
 
 recorded=""
 if [ -f "$marker" ]; then
-  recorded=$(cat -- "$marker") || exit 0
+  recorded=$(<"$marker") || exit 0
 fi
 
 if [ "$recorded" = "$version" ]; then
   exit 0
 fi
+
+# Session-keyed markers whose session ended linger; the gitdir sweep keeps it
+# bounded, the same grace CC's nudge-reset grants. It runs only where a marker
+# is written. Best-effort, as there: a refused unlink must not abort the hook.
+marker_dir=$(dirname -- "$marker")
+find "$marker_dir" -maxdepth 1 -name 'gitlore-vibe-snapshot-*' -type f -mtime +7 -delete >/dev/null 2>&1 || true
 
 # Record the version best-effort, then notice iff an older record stood:
 # the marker's rewrite is the once-per-episode promise, so the notice must
@@ -87,8 +80,7 @@ if ! { printf '%s\n' "$version" > "$tmp" && mv -f -- "$tmp" "$marker"; }; then
   rm -f -- "$tmp" 2>/dev/null || true
 fi
 if [ -n "$recorded" ]; then
-  old=$recorded
-  jq -n --arg v "$version" --arg o "$old" \
+  jq -n --arg v "$version" --arg o "$recorded" \
     '{hook_specific_output: {additional_context:
       ("gitlore: this session started on Vibe plugin snapshot " + $o + ", but " + $v + " is what is installed now. A mid-session upgrade does not take effect: the session keeps the skill bodies it loaded. Exit and relaunch with `vibe -c` — it resumes this session.")}}'
 fi

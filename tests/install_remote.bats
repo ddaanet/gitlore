@@ -7,6 +7,7 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/gh-mock
+load helpers/mask-exclude
 
 RUN_INSTALL="$PLUGIN_ROOT/scripts/install/run.sh"
 
@@ -348,15 +349,7 @@ fake_github_repo() {
 # creates, so a memory commit later in the same session, before any session
 # start, leaves a root mask out. The store's exclude is the module gitdir's.
 assert_memory_ignores_masks() {
-  local exclude
-  exclude=$(git -C memory rev-parse --path-format=absolute --git-path info/exclude)
-  [ "$exclude" = "$TMP_REPO/.git/modules/gitlore-memory/info/exclude" ]
-  mkdir -p memory/.claude
-  : > memory/.mcp.json
-  : > memory/.claude/settings.json
-  [ -z "$(git -C memory status --porcelain)" ]
-  # The block's own line is what ignores them.
-  grep -Fqx -- '/.*' "$exclude"
+  assert_store_ignores_masks memory "$TMP_REPO/.git/modules/gitlore-memory/info/exclude"
 }
 
 @test "auto mode install leaves memory's exclude ignoring root sandbox masks" {

@@ -10,6 +10,7 @@ load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/add-tier
+load helpers/mask-exclude
 
 # --- invocation path -------------------------------------------------------
 
@@ -255,15 +256,7 @@ load helpers/add-tier
 # any session start: its own exclude, under the memory store's modules/, holds
 # the block. Args: $1 = tier name.
 assert_tier_ignores_masks() {
-  local exclude
-  exclude=$(git -C "memory/$1" rev-parse --path-format=absolute --git-path info/exclude)
-  [ "$exclude" = "$TMP_REPO/.git/modules/gitlore-memory/modules/$1/info/exclude" ]
-  mkdir -p "memory/$1/.claude"
-  : > "memory/$1/.mcp.json"
-  : > "memory/$1/.claude/settings.json"
-  [ -z "$(git -C "memory/$1" status --porcelain)" ]
-  # The block's own line is what ignores them.
-  grep -Fqx -- '/.*' "$exclude"
+  assert_store_ignores_masks "memory/$1" "$TMP_REPO/.git/modules/gitlore-memory/modules/$1/info/exclude"
 }
 
 @test "add-tier: a mounted tier's exclude ignores root sandbox masks" {

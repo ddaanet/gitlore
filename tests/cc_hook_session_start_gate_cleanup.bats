@@ -43,12 +43,6 @@ leave_gate() {
 hook_of() { printf '%s/pre-commit\n' "$(store_hooks_dir "$1")"; }
 hooksdir_of() { git -C "$1" config --local --get gitlore.hooksDir || true; }
 
-start_session() {
-  enable_gitlore
-  GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
-  [ "$status" -eq 0 ]
-}
-
 @test "SessionStart removes the retired gate wrapper from memory and a tier and unsets both hooksDir mirrors" {
   make_parent_with_memory
   mount_tier_at_live ddaanet

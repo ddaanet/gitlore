@@ -23,7 +23,9 @@ gitlore_emit_hook_wrapper "$common_dir/gitlore-pre-push" pre-push
 # the worktree this runs in; where hooks differ per worktree (a relative
 # core.hooksPath, extensions.worktreeConfig), another worktree's hook is not
 # seen.
-hook=$(git rev-parse --git-path hooks/pre-commit)
-if [ ! -f "$hook" ] || ! grep -qF 'gitlore-pre-commit' "$hook"; then
-  rm -f "$common_dir/gitlore-pre-commit"
+if [ -e "$common_dir/gitlore-pre-commit" ]; then
+  hook=$(git rev-parse --git-path hooks/pre-commit)
+  if [ ! -f "$hook" ] || ! grep -qF 'gitlore-pre-commit' "$hook"; then
+    rm -f "$common_dir/gitlore-pre-commit"
+  fi
 fi

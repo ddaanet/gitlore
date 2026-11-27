@@ -24,9 +24,6 @@ payload=$(cat)
 cc_tool=$(_vibe_map_tool_name "$(jq -r '.tool_name // empty' <<<"$payload")")
 mapped=$(jq -c --arg t "$cc_tool" '.tool_name = $t' <<<"$payload")
 
-unset CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR
-PLUGIN_ROOT=$(_vibe_install_root "$here")
-CLAUDE_PLUGIN_ROOT=$PLUGIN_ROOT
-export PLUGIN_ROOT CLAUDE_PLUGIN_ROOT
+_vibe_enter_env "$here"
 
-exec "$PLUGIN_ROOT/scripts/cc-hooks/index-sync-pre.sh" <<<"$mapped"
+exec "$ROOT/scripts/cc-hooks/index-sync-pre.sh" <<<"$mapped"

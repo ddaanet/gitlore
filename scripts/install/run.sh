@@ -36,13 +36,7 @@ toplevel=$(git rev-parse --show-toplevel)
 # up to the parent repo — staging the parent's HEAD as the memory gitlink and
 # creating branches in the parent. A linked worktree's per-worktree git dir
 # differs from the common git dir; the main worktree's matches.
-git_dir=$(cd "$(git rev-parse --git-dir)" && pwd)
-common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd)
-if [ "$git_dir" != "$common_dir" ]; then
-  echo "gitlore: run /gitlore:install from the main worktree, not a linked worktree ($PWD)." >&2
-  echo "gitlore: the main worktree is at $(dirname "$common_dir")." >&2
-  exit 1
-fi
+gitlore_require_main_worktree /gitlore:install || exit
 
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the

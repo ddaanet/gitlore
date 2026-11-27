@@ -146,7 +146,6 @@ EOF
   # One wrapper reference: the PrePush one, so nothing is wired under PreCommit.
   [ "$(grep -c 'git rev-parse --git-common-dir' .overcommit.yml)" -eq 1 ]
   grep -q 'gitlore-pre-push' .overcommit.yml
-  grep -qF 'git rev-parse --git-common-dir' .overcommit.yml
   [ "$(cat .claude/gitlore-hook-setup)" = "overcommit --install" ]
 }
 

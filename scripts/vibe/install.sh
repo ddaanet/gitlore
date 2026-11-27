@@ -21,9 +21,10 @@ PLUGIN_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"
 # shellcheck disable=SC1091
-source "$PLUGIN_ROOT/scripts/lib/util-config.sh"
-# shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
+# _vibe_snapshot_name, shared with the plugin-upgrade hook.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/vibe-hooks/_shim.sh"
 
 usage() {
   echo "usage: scripts/vibe/install.sh [--tag dist-vX.Y.Z] [--plugin <dir>] [--user]" >&2
@@ -85,8 +86,7 @@ plugin=$(resolve_installed_plugin)
 # Publish a stable path to the installed tree, as the brief's constraint
 # names it: below the Vibe home, one fixed directory, and whatever is inside
 # it is a release snapshot, never a live checkout.
-plugin_tag=$(git -C "$plugin" describe --tags --exact-match 2>/dev/null \
-  || echo "detached at $(git -C "$plugin" rev-parse --short HEAD 2>/dev/null || echo '?')")
+plugin_tag=$(_vibe_snapshot_name "$plugin" "detached at ") || plugin_tag="detached at ?"
 
 # --- the repository wiring -------------------------------------------------
 
@@ -96,13 +96,7 @@ if ! gitlore_has_submodule; then
   exit 0
 fi
 
-git_dir=$(cd "$(git rev-parse --git-dir)" && pwd)
-common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd)
-if [ "$git_dir" != "$common_dir" ]; then
-  echo "gitlore: run scripts/vibe/install.sh from the main worktree, not a linked worktree ($PWD)." >&2
-  echo "gitlore: the main worktree is at $(dirname "$common_dir")." >&2
-  exit 1
-fi
+gitlore_require_main_worktree scripts/vibe/install.sh || exit
 
 mempath=$(gitlore_memory_path)
 toplevel=$(git rev-parse --show-toplevel)
@@ -130,39 +124,22 @@ hooks_block_begin='# BEGIN gitlore: managed (replaced by scripts/vibe/install.sh
 hooks_block_end='# END gitlore: managed'
 
 hook_block_body() {
-  cat <<EOF
-$hooks_block_begin
-[[hooks]]
-name = "gitlore:subagent-store-line"
-type = "pre_tool"
-match = "task"
-command = "$plugin/scripts/vibe-hooks/subagent-store-line.sh"
+  local rw='re:^(edit|write_file|bash)$' pre=pre_tool post=post_tool
+  echo "$hooks_block_begin"
+  hook_stanza subagent-store-line "$pre" task
+  hook_stanza index-sync-pre "$pre" "$rw"
+  hook_stanza index-sync-post "$post" "$rw"
+  hook_stanza index-compose "$post" "$rw"
+  hook_stanza plugin-upgrade "$post" 're:^(read_file|edit|write_file|bash)$' last
+  echo "$hooks_block_end"
+}
 
-[[hooks]]
-name = "gitlore:index-sync-pre"
-type = "pre_tool"
-match = "re:^(edit|write_file|bash)\$"
-command = "$plugin/scripts/vibe-hooks/index-sync-pre.sh"
-
-[[hooks]]
-name = "gitlore:index-sync-post"
-type = "post_tool"
-match = "re:^(edit|write_file|bash)\$"
-command = "$plugin/scripts/vibe-hooks/index-sync-post.sh"
-
-[[hooks]]
-name = "gitlore:index-compose"
-type = "post_tool"
-match = "re:^(edit|write_file|bash)\$"
-command = "$plugin/scripts/vibe-hooks/index-compose.sh"
-
-[[hooks]]
-name = "gitlore:plugin-upgrade"
-type = "post_tool"
-match = "re:^(read_file|edit|write_file|bash)\$"
-command = "$plugin/scripts/vibe-hooks/plugin-upgrade.sh"
-$hooks_block_end
-EOF
+# One [[hooks]] stanza: gitlore:<name> runs vibe-hooks/<name>.sh; a blank
+# line follows it unless a fifth argument marks the last.
+hook_stanza() {
+  printf '[[hooks]]\nname = "gitlore:%s"\ntype = "%s"\nmatch = "%s"\ncommand = "%s/scripts/vibe-hooks/%s.sh"\n' \
+    "$1" "$2" "$3" "$plugin" "$1"
+  [ -n "${4:-}" ] || echo
 }
 
 # Print the file's content minus the managed block; an empty result means a
@@ -212,7 +189,7 @@ home_hooks_file="$vibe_home/hooks.toml"
 # after its loose BEGIN, silently removing a foreign hook. Refuse instead.
 for hooks_file in "$repo_hooks_file" "$home_hooks_file"; do
   [ -f "$hooks_file" ] || continue
-  if ! body=$(unmanaged_hooks_lines "$hooks_file"); then
+  if ! unmanaged_hooks_lines "$hooks_file" >/dev/null; then
     echo "gitlore: $hooks_file holds a managed block with no END marker; balance the markers and re-run." >&2
     exit 1
   fi

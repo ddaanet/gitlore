@@ -6,7 +6,7 @@ unset CDPATH   # else `cd "$mempath"` below may search elsewhere and land in
 
 # shellcheck disable=SC1091
 source "$(dirname "$0")/../lib/util.sh"
-# gitlore_exclude_store_masks, the store's sandbox-mask exclude (D89).
+# gitlore_exclude_masks, the store's sandbox-mask exclude (D89).
 # shellcheck disable=SC1091
 source "$(dirname "$0")/../lib/mask-exclude.sh"
 
@@ -81,12 +81,6 @@ EOF
     gitlore_git add -A
     gitlore_git commit -q --allow-empty -m "Initial memory"
   )
-  # The store ignores the sandbox's masks once the initial commit holds whatever
-  # the migration brought: a root dot-entry from the auto-memory dir is tracked
-  # before the block exists, and a later commit in the same session stages no
-  # mask. A session start would write the block only from the next session
-  # (D89). The absorb in step 4 carries the exclude into the module gitdir.
-  gitlore_exclude_store_masks "$mempath"
 
   # 4. Absorb gitdir manually: move <mempath>/.git into .git/modules/gitlore-memory
   #    and replace it with a gitfile pointer. This mirrors what `git submodule add`

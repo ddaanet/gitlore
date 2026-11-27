@@ -8,6 +8,7 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/gh-mock
+load helpers/mask-exclude
 
 RUN_INSTALL="$PLUGIN_ROOT/scripts/install/run.sh"
 
@@ -123,8 +124,7 @@ teardown() { teardown_tmp_repo; }
   [[ "$output" == *".notes.md"* ]]
   [[ "$output" == *".archive/old.md"* ]]
   [[ "$output" == *"MEMORY.md"* ]]
-  exclude=$(git -C memory rev-parse --git-path info/exclude)
-  case "$exclude" in /*) ;; *) exclude="memory/$exclude" ;; esac
+  exclude=$(exclude_of memory)
   grep -Fqx '# gitlore: root dot-entries are sandbox masks; a store commits only the four named below' "$exclude"
 }
 

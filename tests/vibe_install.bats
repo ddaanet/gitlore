@@ -7,14 +7,10 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/fixtures
+load helpers/vibe
 
 setup() {
-  BATS_RUN_TMPDIR="$BATS_TEST_TMPDIR/run"
-  mkdir -p "$BATS_RUN_TMPDIR"
-  VIBE_HOME="$BATS_TEST_TMPDIR/vibehome"
-  export VIBE_HOME
-  setup_tmp_repo
-  make_parent_with_memory
+  setup_vibe_fixture
   INSTALL="$PLUGIN_ROOT/scripts/vibe/install.sh"
 }
 
@@ -157,7 +153,7 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 
 @test "plugin: bootstraps the installation from the newest release snapshot" {
   origin="$BATS_TEST_TMPDIR/origin.git"
-  git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
+  git clone -q --depth 1 "file://$PLUGIN_ROOT" "$origin"
   # plugin.json is tracked on dev (1bae97b7), so the clone's HEAD already has
   # the manifest the dist tree carries; tag it as the fixture's snapshot.
   git -C "$origin" tag dist-v9.9.9
@@ -173,7 +169,7 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 
 @test "plugin: --tag updates an existing installation onto the named snapshot" {
   origin="$BATS_TEST_TMPDIR/origin.git"
-  git clone -q --no-hardlinks "$PLUGIN_ROOT" "$origin"
+  git clone -q --depth 1 "file://$PLUGIN_ROOT" "$origin"
   git -C "$origin" tag dist-v0.0.1
   git -C "$origin" commit -q --allow-empty -m 'newer snapshot' && git -C "$origin" tag dist-v0.0.2
   plain="$BATS_TEST_TMPDIR/plain-repo"

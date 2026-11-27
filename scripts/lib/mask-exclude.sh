@@ -24,7 +24,7 @@ gitlore_exclude_store_masks() {
   # A gitdir made without git's templates has no info/ directory.
   mkdir -p -- "$(dirname -- "$exclude")" || return 0
   # A last line with no newline would weld onto the marker.
-  if [ -s "$exclude" ] && [ "$(tail -c 1 -- "$exclude" | wc -l | tr -d ' ')" = 0 ]; then
+  if gitlore_file_ends_unterminated "$exclude"; then
     printf '\n' >> "$exclude" || return 0
   fi
   printf '%s\n' "$GITLORE_MASK_EXCLUDE_BLOCK" >> "$exclude" || return 0

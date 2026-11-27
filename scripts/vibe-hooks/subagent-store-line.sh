@@ -23,36 +23,33 @@ set -euo pipefail
 # The hook command is wired absolute (D91's fixed install directory), but
 # resolving self-referentially keeps --plugin fixture installs and in-tree
 # runs honest too.
-HOOK_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck disable=SC1091
-source "$HOOK_ROOT/scripts/lib/util.sh"
+source "$here/_shim.sh"
 
 payload=$(cat)
 
-[ "$(jq -r '.tool_name // empty' <<<"$payload")" = "task" ] || exit 0
+# One parse: the tool name, then the cwd behind an "x" so an empty one survives
+# the command substitution.
+parsed=$(jq -r '(.tool_name // ""), "x" + (.cwd // "")' <<<"$payload")
+[ "${parsed%%$'\n'*}" = "task" ] || exit 0
 
 # The session cwd rides on stdin; the process is spawned there too, so a
 # missing field falls back to the process cwd rather than naming a fake root.
-cwd=$(jq -r '.cwd // empty' <<<"$payload")
-if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-  cd "$cwd"
-fi
-gitlore_cd_launch_repo || exit 0
+# The gate also sets ROOT and sources the util lib.
+_vibe_wired_gate "$here" "${parsed#*$'\n'x}"
 
 # CC reads .claude/settings.json's gitlore.enabled; Vibe has no per-repo
 # settings equivalent, and >=3.0.1 gives a foreign hook nothing from the
 # plugin (no $PLUGIN_ROOT either). The install's `gitlore.hooksDir` pin is the
 # wired mark it already owns — the same variable CC's SessionStart re-pins.
-git config --local --get gitlore.hooksDir >/dev/null || exit 0
-gitlore_has_submodule || exit 0
-mempath=$(gitlore_memory_path) || exit 0
+# shellcheck disable=SC2154 # mempath is set by _vibe_wired_gate
 store="$PWD/$mempath"
 
 old_task=$(jq -r '.tool_input.task // empty' <<<"$payload")
 [ -n "$old_task" ] || exit 0
 
-line="gitlore: the memory store is at $store; its index, $store/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."
+line=$(gitlore_subagent_store_line "$store")
 
 # Already carries the line: a nested task dispatch re-fires this hook for
 # every level, and a project and --user block present at once would compose
@@ -65,6 +62,5 @@ $old_task"
 # Splicing into the object as received keeps every field TaskArgs carries
 # (today task and agent; any future one) — the envelope replaces tool_input
 # whole, and Vibe re-validates the result against the tool's schema.
-base=$(jq -c '.tool_input' <<<"$payload")
-jq -nc --argjson base "$base" --arg task "$new_task" \
-  '{decision:"allow", hook_specific_output:{tool_input:($base + {task:$task})}}'
+jq -c --arg task "$new_task" \
+  '{decision:"allow", hook_specific_output:{tool_input:(.tool_input + {task:$task})}}' <<<"$payload"

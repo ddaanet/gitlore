@@ -304,9 +304,11 @@ fi
 manifest="$mempath/.gitlore-tiers"
 # The manifest is documented as hand-editable (final message below), so a hand
 # edit, an agent Edit, or any writer that leaves the last line bare must not
-# have this append weld onto it — same guard gitlore_compose_write and
-# gitlore_index_merge already carry, separator-only, never normalisation.
-if [ -s "$manifest" ] && [ "$(tail -c 1 "$manifest" | wc -l | tr -d ' ')" = 0 ]; then
+# have this append weld onto it — the guard gitlore_file_ends_unterminated
+# holds for this file and mask-exclude.sh, and gitlore_compose_write and
+# gitlore_index_merge carry in their own copy: separator-only, never
+# normalisation.
+if gitlore_file_ends_unterminated "$manifest"; then
   printf '\n' >> "$manifest"
 fi
 printf '%s\n' "$name" >> "$manifest"

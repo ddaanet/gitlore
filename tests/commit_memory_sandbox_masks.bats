@@ -8,6 +8,7 @@ load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/commit-memory
 load helpers/gh-mock
+load helpers/start-session
 
 # The Claude Code command sandbox leaves zero-byte entries on disk under a
 # sandboxed call's working directory for as long as the call runs. The commit
@@ -33,9 +34,7 @@ seed_commit_with_masks() {
   seed_tier_bullet ddaanet org-fact.md "org hook"
   seed_root_bullet sandbox-fact.md "root hook"
   printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
-  mkdir -p "$at/.claude"
-  local m
-  for m in "${MASKS[@]}"; do : > "$at/$m"; done
+  plant_masks "$at"
   SUMMARY='== ddaanet ==
 
 ddaanet: record the org fact
@@ -45,12 +44,11 @@ ddaanet: record the org fact
 memory: record the sandbox fact'
 }
 
-# Run SessionStart in the fixture as a launched, enabled session does.
-start_session() {
-  mkdir -p .claude
-  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
-  GITLORE_LAUNCHED=1 run --separate-stderr bash "$PLUGIN_ROOT/scripts/cc-hooks/session-start.sh"
-  [ "$status" -eq 0 ]
+# Plant every mask at the root of the store at $1, as the sandbox leaves them.
+plant_masks() {
+  local m
+  mkdir -p "$1/.claude"
+  for m in "${MASKS[@]}"; do : > "$1/$m"; done
 }
 
 # The paths commit $2 of store $1 adds or changes, one per line, sorted.
@@ -132,9 +130,7 @@ gitlore_commit_root() {
   mount_tier_at_live ddaanet
   start_session
   seed_tier_bullet ddaanet org-fact.md "org hook"
-  mkdir -p memory/.claude
-  local m
-  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  plant_masks memory
   cd memory
   run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== ddaanet ==
 
@@ -151,9 +147,7 @@ ddaanet: record the org fact'
   start_session
   seed_root_bullet sandbox-fact.md "root hook"
   printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
-  mkdir -p memory/ddaanet/.claude
-  local m
-  for m in "${MASKS[@]}"; do : > "memory/ddaanet/$m"; done
+  plant_masks memory/ddaanet
   cd memory
   run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== memory ==
 
@@ -173,9 +167,7 @@ memory: record the sandbox fact'
   [ "$status" -eq 0 ]
   seed_root_bullet sandbox-fact.md "root hook"
   printf -- '---\nname: sandbox-fact\ndescription: ""\n---\n\nbody\n' > memory/sandbox-fact.md
-  mkdir -p memory/.claude
-  local m
-  for m in "${MASKS[@]}"; do : > "memory/$m"; done
+  plant_masks memory
   cd memory
   run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-commit" <<<'== memory ==
 
@@ -202,9 +194,7 @@ memory: compose the org fact'
   run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-add-tier" < "$BATS_TEST_TMPDIR/intent"
   [ "$status" -eq 0 ]
   seed_tier_bullet ddaanet org-fact.md "org hook"
-  mkdir -p memory/ddaanet/.claude
-  local m
-  for m in "${MASKS[@]}"; do : > "memory/ddaanet/$m"; done
+  plant_masks memory/ddaanet
   cd memory
   # The tier is active, so its new line is composed into the root index first.
   run --separate-stderr "$PLUGIN_ROOT/bin/gitlore-compose"
