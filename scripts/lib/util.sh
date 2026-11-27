@@ -260,6 +260,12 @@ gitlore_probe_writable() {
 }
 
 # Exit 0 if a git stderr blob signals lock contention worth retrying, 1 if not.
+# The sleeps between lock retries, space-separated; the callers that retry
+# share it, so GITLORE_GIT_RETRY_SCHEDULE overrides them all.
+gitlore_git_retry_schedule() {
+  printf '%s\n' "${GITLORE_GIT_RETRY_SCHEDULE:-0.1 0.2 0.4 0.8 1.6 3.2 3.7}"
+}
+
 # Lowercases the haystack so casing in git's messages doesn't matter. See D13.
 # Args: $1 = the captured stderr text.
 gitlore_git_is_lock_error() {
@@ -286,7 +292,7 @@ gitlore_git_is_lock_error() {
 # the English lock messages match under any caller locale. See D13.
 gitlore_git() {
   local -a schedule
-  read -r -a schedule <<< "${GITLORE_GIT_RETRY_SCHEDULE:-0.1 0.2 0.4 0.8 1.6 3.2 3.7}"
+  read -r -a schedule <<< "$(gitlore_git_retry_schedule)"
   local errfile rc i=0
   errfile=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX")
   while :; do

@@ -249,24 +249,6 @@ STUB
   [ -z "$(git -C memory status --porcelain)" ]
 }
 
-@test "a bookkeeping message that fails to build commits nothing" {
-  take_staged_on_dirty_root
-  stub_commit_script 'gitlore_bookkeeping_message() { return 1; }'
-  run --separate-stderr commit_with "$SUMMARY"
-  [ "$status" -eq 1 ]
-  [[ "$stderr" == *"the bookkeeping commit for the moves a take staged (ddaanet) failed, and nothing was committed"* ]]
-  [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
-}
-
-@test "an empty bookkeeping message commits nothing" {
-  take_staged_on_dirty_root
-  stub_commit_script 'gitlore_bookkeeping_message() { :; }'
-  run --separate-stderr commit_with "$SUMMARY"
-  [ "$status" -eq 1 ]
-  [[ "$stderr" == *"failed, and nothing was committed"* ]]
-  [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
-}
-
 @test "a store whose HEAD is unborn has no takes to record" {
   git init -q "$BATS_TEST_TMPDIR/unborn"
   run --separate-stderr bash -c "source '$PLUGIN_ROOT/scripts/lib/util.sh' && source '$PLUGIN_ROOT/scripts/lib/log.sh' && source '$PLUGIN_ROOT/scripts/lib/resolve.sh' && gitlore_commit_staged_takes '$BATS_TEST_TMPDIR/unborn' ''"
@@ -275,10 +257,12 @@ STUB
   [ -z "$stderr" ]
 }
 
-# update-ref fails on a held HEAD.lock while HEAD stays at the captured sha: git's message surfaces and the take is not folded into the
-# approved commit.
+# update-ref fails on a held HEAD.lock while HEAD stays at the captured sha: the lock is retried, then git's message surfaces and the take
+# is not folded into the approved commit.
 @test "an update-ref failure with HEAD unmoved fails the bookkeeping commit" {
   take_staged_on_dirty_root
+  # shellcheck disable=SC2030
+  export GITLORE_GIT_RETRY_SCHEDULE="0.05 0.05"
   stub_commit_script "$(cat <<'STUB'
 eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
 gitlore_compose_up() {
@@ -292,4 +276,27 @@ STUB
   [[ "$stderr" == *"failed, and nothing was committed"* ]]
   [[ "$stderr" == *".lock"* ]]
   [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
+}
+
+@test "a HEAD.lock released while update-ref retries lets the bookkeeping commit land" {
+  take_staged_on_dirty_root
+  # shellcheck disable=SC2031
+  export GITLORE_GIT_RETRY_SCHEDULE="0.05 0.05"
+  stub_commit_script "$(cat <<'STUB'
+eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
+gitlore_compose_up() {
+  lock=$(git -C "$mempath" rev-parse --git-path HEAD.lock)
+  : > "$lock"
+  gitlore_real_compose_up "$@"
+}
+# The holder lets go when the first retry sleeps, so no timing is involved.
+sleep() { rm -f "$(git -C "$mempath" rev-parse --git-path HEAD.lock)"; }
+STUB
+)"
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 0 ]
+  [[ "$stderr" != *"nothing was committed"* ]]
+  [ "$(git -C memory rev-list --count "$BASE..HEAD")" -eq 2 ]
+  [ "$(git -C memory rev-parse HEAD~2)" = "$BASE" ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
 }

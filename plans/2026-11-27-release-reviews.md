@@ -177,3 +177,18 @@ project.
 Declined as low: the bookkeeping commit bypassing memory's commit hooks; a
 failed `ls-remote` read as "no release tag"; the stale `_shim.sh` header; the
 TODO entry over its cap (trimmed).
+
+## Step 5, round 2: /code-review medium over 8be7fe6c..c7b2e07a
+
+Accepted: a lock a concurrent commit holds while renaming its ref aborted the
+approved commit; the bookkeeping `update-ref` now retries a lock error on
+`gitlore_git`'s schedule. Round 1's empty-message guard is reverted:
+`gitlore_bookkeeping_message` always prints its subject, so the guard could not
+fire and its `|| exit 1` let a body failure abort the commit.
+
+Declined as low: an unborn HEAD and a corrupt one both read as nothing to
+record; the unborn-HEAD test calls the function rather than the commit script.
+
+## Step 5, round 3: /code-review medium over c7b2e07a..1a169467
+
+Six lows, all declined; the loop ends.

@@ -124,9 +124,9 @@ gitlore_commit_takes_in_scratch() {
   err=$({
     export GIT_INDEX_FILE="$scratch/index"
     git -C "$mempath" read-tree "$base" || exit 1
-    msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || exit 1
-    # commit-tree accepts an empty message, so an empty one fails here.
-    [ -n "$msg" ] || { printf 'gitlore: the bookkeeping message came out empty.\n'; exit 1; }
+    # The subject always prints first, so a failure in the per-tier body is
+    # cosmetic and does not abort the approved commit.
+    msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || :
     while IFS= read -r rec; do
       [ -n "$rec" ] || continue
       git -C "$mempath" update-index --cacheinfo "160000,${rec%% *},${rec#* }" || exit 1
@@ -136,14 +136,23 @@ gitlore_commit_takes_in_scratch() {
     fi
     tree=$(git -C "$mempath" write-tree) || exit 1
     new=$(gitlore_git -C "$mempath" commit-tree "$tree" -p "$base" -m "$msg") || exit 1
-    # Plain git, not gitlore_git: a moved HEAD reads as "cannot lock ref", which
-    # its retry would wait out.
-    git -C "$mempath" update-ref -m "commit: $names bookkeeping" HEAD "$new" "$base" || {
-      # A HEAD still at the captured sha means the ref failed for another reason
-      # (a held lock): git's message goes to the failure branch.
+    # Not gitlore_git: a moved HEAD reads as "cannot lock ref", which its retry
+    # would wait out. A HEAD still at the captured sha means the ref failed for
+    # another reason: a lock error (a concurrent commit holding HEAD.lock while
+    # it renames the ref into place) is retried on gitlore_git's schedule; any
+    # other error goes to the failure branch with git's message.
+    read -r -a schedule <<< "$(gitlore_git_retry_schedule)"
+    i=0
+    while ! uerr=$(LC_ALL=C git -C "$mempath" update-ref -m "commit: $names bookkeeping" HEAD "$new" "$base" 2>&1); do
       [ "$(git -C "$mempath" rev-parse -q --verify HEAD)" = "$base" ] || exit 3
-      exit 1
-    }
+      if gitlore_git_is_lock_error "$uerr" && [ "$i" -lt "${#schedule[@]}" ]; then
+        sleep "${schedule[$i]}"
+        i=$((i + 1))
+      else
+        printf '%s\n' "$uerr"
+        exit 1
+      fi
+    done
   } 2>&1) || rc=$?
   case $rc in
     0) ;;
