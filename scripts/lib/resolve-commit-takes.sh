@@ -19,14 +19,18 @@
 # after git's message when the bookkeeping commit fails.
 gitlore_commit_staged_takes() {
   local mempath="$1" yielded="$2" tier pin staged takes="" records="" names=""
-  local abs objects scratch rc=0
+  local abs objects scratch base rc=0
+  # HEAD as the bookkeeping commit composes against; the commit parents on this
+  # sha and moves the ref only from it, so a commit landing meanwhile is not
+  # reverted.
+  base=$(git -C "$mempath" rev-parse -q --verify HEAD) || return 1
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$mempath/$tier/.git" ] || continue
     ! grep -Fqx -- "$tier" <<<"$yielded" || continue
     # `-q --verify` is silent on the expected misses: a tier HEAD does not
     # record yet (mid-mount), and no stage-0 entry.
-    pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
+    pin=$(git -C "$mempath" rev-parse -q --verify "$base:$tier") || continue
     staged=$(git -C "$mempath" rev-parse -q --verify ":$tier") || continue
     [ "$staged" != "$pin" ] || continue
     [ "$(git -C "$mempath/$tier" rev-parse -q --verify HEAD)" = "$staged" ] || continue
@@ -59,18 +63,18 @@ gitlore_commit_staged_takes() {
 # that function's locals; the caller removes the scratch directory. Returns 2
 # after its message when the compose cannot settle the take alone.
 gitlore_commit_takes_in_scratch() {
-  local store f gitdir blob="" mode="" err rec
+  local store f gitdir blob="" mode="" err rec msg tree new rc=0
   store="$scratch/store"
   # The scratch store is memory at HEAD: its files the compose reads, its tiers
   # below, and HEAD readable through memory's objects.
   if ! { git init -q "$store" \
       && printf '%s\n' "$objects" > "$store/.git/objects/info/alternates" \
-      && git -C "$store" update-ref HEAD "$(git -C "$mempath" rev-parse HEAD)"; }; then
+      && git -C "$store" update-ref HEAD "$base"; }; then
     return 1
   fi
   for f in MEMORY.md .gitmodules .gitlore-tiers; do
-    git -C "$mempath" rev-parse -q --verify "HEAD:$f" >/dev/null || continue
-    git -C "$mempath" cat-file blob "HEAD:$f" > "$store/$f" || return 1
+    git -C "$mempath" rev-parse -q --verify "$base:$f" >/dev/null || continue
+    git -C "$mempath" cat-file blob "$base:$f" > "$store/$f" || return 1
   done
   # No tier's working tree reaches the compose: every tier holds its carrier
   # at the commit it is recorded at, a taken tier at its staged sha and any
@@ -91,7 +95,7 @@ gitlore_commit_takes_in_scratch() {
       gitdir=$(git -C "$abs/$tier" rev-parse --absolute-git-dir) || return 1
       printf 'gitdir: %s\n' "$gitdir" > "$store/$tier/.git" || return 1
     else
-      pin=$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier") || continue
+      pin=$(git -C "$mempath" rev-parse -q --verify "$base:$tier") || continue
     fi
     git -C "$abs/$tier" rev-parse -q --verify "$pin:MEMORY.md" >/dev/null || continue
     git -C "$abs/$tier" cat-file blob "$pin:MEMORY.md" > "$store/$tier/MEMORY.md" \
@@ -106,17 +110,20 @@ gitlore_commit_takes_in_scratch() {
   if [ -f "$store/MEMORY.md" ]; then
     blob=$(git -C "$mempath" hash-object -w --no-filters -- "$store/MEMORY.md") \
       || return 1
-    mode=$(git -C "$mempath" ls-tree HEAD -- MEMORY.md)
+    mode=$(git -C "$mempath" ls-tree "$base" -- MEMORY.md)
     mode=${mode%% *}
   fi
 
-  # A scratch index on memory's own repository: the commit moves HEAD and
-  # touches neither the real index nor the working tree. The message is read
-  # with that index holding HEAD, so its ranges start at HEAD's gitlinks.
-  # `-m`, not `-F -`: gitlore_git's lock retry cannot re-read stdin.
-  if ! err=$({
+  # A scratch index on memory's own repository, read from the captured commit:
+  # the commit moves HEAD and touches neither the real index nor the working
+  # tree. The message is read with that index holding the captured commit, so
+  # its ranges start at its gitlinks. The ref moves only from the captured
+  # sha: a commit that landed meanwhile makes the move fail, and nothing is
+  # recorded here. `-m`, not `-F -`: gitlore_git's lock retry cannot re-read
+  # stdin.
+  err=$({
     export GIT_INDEX_FILE="$scratch/index"
-    git -C "$mempath" read-tree HEAD || exit 1
+    git -C "$mempath" read-tree "$base" || exit 1
     msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || :
     while IFS= read -r rec; do
       [ -n "$rec" ] || continue
@@ -125,9 +132,21 @@ gitlore_commit_takes_in_scratch() {
     if [ -n "$blob" ]; then
       git -C "$mempath" update-index --cacheinfo "$mode,$blob,MEMORY.md" || exit 1
     fi
-    gitlore_git -C "$mempath" commit -q -m "$msg" || exit 1
-  } 2>&1); then
-    printf 'gitlore: the bookkeeping commit for the moves a take staged (%s) failed, and nothing was committed. git said:\n%s\n' "$names" "$err" >&2
-    return 1
-  fi
+    tree=$(git -C "$mempath" write-tree) || exit 1
+    new=$(gitlore_git -C "$mempath" commit-tree "$tree" -p "$base" -m "$msg") || exit 1
+    # Plain git, not gitlore_git: a moved HEAD reads as "cannot lock ref", which
+    # its retry would wait out.
+    git -C "$mempath" update-ref -m "commit: $names bookkeeping" HEAD "$new" "$base" || exit 3
+  } 2>&1) || rc=$?
+  case $rc in
+    0) ;;
+    3)
+      printf 'gitlore: memory moved while the take was being recorded, so this commit also records the moves the take staged.\n' >&2
+      return 2
+      ;;
+    *)
+      printf 'gitlore: the bookkeeping commit for the moves a take staged (%s) failed, and nothing was committed. git said:\n%s\n' "$names" "$err" >&2
+      return 1
+      ;;
+  esac
 }

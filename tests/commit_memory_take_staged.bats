@@ -147,7 +147,7 @@ assert_take_landed_apart() {
   cat "$BATS_TEST_TMPDIR/root" > memory/MEMORY.md
   commit_memory_state
   git -C memory push -q . HEAD:refs/heads/live
-  TAKEN=$(push_tier_fact ddaanet '- [upstream](upstream.md) — published by another repo')
+  push_tier_fact ddaanet '- [upstream](upstream.md) — published by another repo' >/dev/null
   dirty_root
   run --separate-stderr bash "$CMD"
   [ "$status" -eq 0 ]
@@ -214,4 +214,37 @@ STUB
   [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
   [ "$(git -C memory rev-parse live)" = "$(git -C memory rev-parse HEAD~1)" ]
   [ "$(git ls-files -s -- memory | awk '{ print $2 }')" = "$(git -C memory rev-parse HEAD~1)" ]
+}
+
+@test "a commit landing after the snapshot is not reverted by the bookkeeping commit" {
+  take_staged_on_dirty_root
+  # Another writer lands other.md in the store, as a commit and in the shared
+  # index, once the compose has read the snapshot and before the commit.
+  stub_commit_script "$(cat <<'STUB'
+eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
+gitlore_compose_up() {
+  local blob tree commit
+  blob=$(printf 'landed meanwhile\n' | git -C "$mempath" hash-object -w --stdin)
+  tree=$(
+    export GIT_INDEX_FILE="$scratch/other-index"
+    git -C "$mempath" read-tree HEAD
+    git -C "$mempath" update-index --add --cacheinfo "100644,$blob,other.md"
+    git -C "$mempath" write-tree
+  )
+  printf 'landed meanwhile\n' > "$mempath/other.md"
+  commit=$(git -C "$mempath" commit-tree "$tree" -p HEAD -m "other writer")
+  git -C "$mempath" update-ref HEAD "$commit"
+  git -C "$mempath" update-index --add --cacheinfo "100644,$blob,other.md"
+  gitlore_real_compose_up "$@"
+}
+STUB
+)"
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 0 ]
+  [[ "$stderr" == *"memory moved while the take was being recorded"* ]]
+  [ "$(git -C memory show HEAD:other.md)" = "landed meanwhile" ]
+  [ "$(git -C memory log -1 --format=%s HEAD~1)" = "other writer" ]
+  [ "$(git -C memory rev-parse HEAD~2)" = "$BASE" ]
+  [ "$(git -C memory rev-parse HEAD:ddaanet)" = "$TAKEN" ]
+  [ -z "$(git -C memory status --porcelain)" ]
 }
