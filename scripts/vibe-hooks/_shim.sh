@@ -48,13 +48,16 @@ _vibe_enter_env() {
   export CLAUDE_PLUGIN_ROOT
 }
 
-# _vibe_run_post_guard <wrapper-dir> <cc-script-name>: run the named
-# scripts/cc-hooks guard on stdin, translate its report on the way out, and
+# _vibe_run_post_guard <wrapper-dir> <cc-script-name>: behind the wired-repo
+# gate (which leaves the cwd at the launch repo root), run the named
+# scripts/cc-hooks guard on the stdin payload, translate its report on the way out, and
 # re-raise its exit code. stderr is untouched.
 _vibe_run_post_guard() {
-  local report rc=0
+  local report rc=0 payload
+  payload=$(cat)
+  _vibe_wired_gate "$1" "$(jq -r '.cwd // empty' <<<"$payload")"
   _vibe_enter_env "$1"
-  report=$("$ROOT/scripts/cc-hooks/$2") || rc=$?
+  report=$("$ROOT/scripts/cc-hooks/$2" <<<"$payload") || rc=$?
   if [ -n "$report" ]; then
     printf '%s\n' "$report" | _vibe_translate_output
   fi
@@ -65,10 +68,14 @@ _vibe_run_post_guard() {
 # the foreign hooks that act only in a gitlore-wired repo. Sets ROOT (the
 # install the hook command baked), sources the util lib, enters the payload's
 # cwd when it names a directory, and exits 0 unless the launch repo carries the
-# install's gitlore.hooksDir pin and a memory submodule, whose path it leaves
-# in mempath.
+# install's gitlore.hooksDir pin and a checked-out memory submodule, whose
+# path it leaves in mempath, with the cwd at the launch repo root; it unsets
+# CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_ROOT first.
 _vibe_wired_gate() {
   ROOT=$(_vibe_install_root "$1")
+  # An inherited CLAUDE_PROJECT_DIR (a Vibe session nested in Claude Code)
+  # would make the climb act on the CC session's repo.
+  unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT
   # shellcheck disable=SC1091
   source "$ROOT/scripts/lib/util.sh"
   if [ -n "$2" ] && [ -d "$2" ]; then
@@ -78,6 +85,9 @@ _vibe_wired_gate() {
   git config --local --get gitlore.hooksDir >/dev/null || exit 0
   # shellcheck disable=SC2034 # mempath is read by the sourcing hook
   mempath=$(gitlore_memory_path) || exit 0
+  # A registered submodule that is not checked out makes git -C operate on
+  # the parent.
+  [ -e "$mempath/.git" ] || exit 0
 }
 
 # _vibe_snapshot_name <install-dir> [<untagged-prefix>]: print the install's

@@ -187,6 +187,51 @@ upgrade_payload() {
   [ ! -e "$(git -C memory rev-parse --git-path gitlore-vibe-snapshot-sess-1)" ]
 }
 
+@test "adapter pre: an unpinned repo gets no preimage and no stamp" {
+  git -C "$TMP_REPO" config --local --unset gitlore.hooksDir
+  printf -- '- [a](a.md) — before\n' > memory/MEMORY.md
+  edit_payload file_system.search_replace "$TMP_REPO/memory/MEMORY.md" \
+    > "$BATS_RUN_TMPDIR/payload"
+  run -0 bash "$VPRE" < "$BATS_RUN_TMPDIR/payload"
+  [ ! -f "$(git -C memory rev-parse --git-path gitlore-index-preimage)" ]
+  [ ! -f "$(git -C memory rev-parse --git-path gitlore-compose-stamp)" ]
+}
+
+@test "adapter pre: a launch from a repo subdirectory still stashes the preimage" {
+  mkdir -p docs
+  printf -- '- [a](a.md) — before\n' > memory/MEMORY.md
+  edit_payload file_system.search_replace "$TMP_REPO/memory/MEMORY.md" "$TMP_REPO/docs" \
+    > "$BATS_RUN_TMPDIR/payload"
+  run -0 bash -c "cd docs && bash '$VPRE' < '$BATS_RUN_TMPDIR/payload'"
+  [ -f "$(git -C memory rev-parse --git-path gitlore-index-preimage)" ]
+  [ -f "$(git -C memory rev-parse --git-path gitlore-compose-stamp)" ]
+}
+
+@test "adapter post and compose: an unpinned repo is silent and keeps its stash" {
+  printf -- '- [a](a.md) — before\n' > memory/MEMORY.md
+  abs="$TMP_REPO/memory/MEMORY.md"
+  edit_payload file_system.search_replace "$abs" > "$BATS_RUN_TMPDIR/pre"
+  run -0 bash "$VPRE" < "$BATS_RUN_TMPDIR/pre"
+  git -C "$TMP_REPO" config --local --unset gitlore.hooksDir
+  printf -- '- [a](a.md) — after\n' > memory/MEMORY.md
+  post_payload file_system.search_replace "$abs" > "$BATS_RUN_TMPDIR/post"
+  run -0 bash "$VPOST" < "$BATS_RUN_TMPDIR/post"
+  [ -z "$output" ]
+  [ -f "$(git -C memory rev-parse --git-path gitlore-index-preimage)" ]
+  run -0 bash "$VCOMPOSE" < "$BATS_RUN_TMPDIR/post"
+  [ -z "$output" ]
+  [ -f "$(git -C memory rev-parse --git-path gitlore-compose-stamp)" ]
+}
+
+@test "upgrade: a registered submodule that is not checked out writes no marker" {
+  git -C "$TMP_REPO" submodule deinit -f memory >/dev/null 2>&1
+  [ ! -e memory/.git ]
+  upgrade_payload sess-1 > "$BATS_RUN_TMPDIR/payload"
+  run -0 env GITLORE_VIBE_SNAPSHOT_TAG=dist-v1.2.3 bash "$VUPGRADE" < "$BATS_RUN_TMPDIR/payload"
+  [ -z "$output" ]
+  [ -z "$(find "$(git -C "$TMP_REPO" rev-parse --git-common-dir)" -name 'gitlore-vibe-snapshot-*' -print -quit)" ]
+}
+
 @test "wiring: the four adapter scripts and the shim are shipped executable" {
   # Invocation path, not just code: the install bakes these paths into
   # hooks.toml, and a non-executable wrapper dies in the command sandbox

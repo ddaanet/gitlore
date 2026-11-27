@@ -105,3 +105,13 @@ then the real prompt" > "$BATS_RUN_TMPDIR/payload"
   task=$(jq -r '.hook_specific_output.tool_input.task' <<<"$output")
   [[ "$task" == "gitlore: the memory store is at $TMP_REPO/memory;"* ]]
 }
+
+@test "env: a CLAUDE_PROJECT_DIR naming another repo does not redirect the gate" {
+  other="$BATS_RUN_TMPDIR/other"
+  mkdir -p "$other"
+  git -C "$other" init -q
+  task_payload "$TMP_REPO" > "$BATS_RUN_TMPDIR/payload"
+  run -0 env CLAUDE_PROJECT_DIR="$other" bash "$HOOK" < "$BATS_RUN_TMPDIR/payload"
+  task=$(jq -r '.hook_specific_output.tool_input.task' <<<"$output")
+  [[ "$task" == "gitlore: the memory store is at $TMP_REPO/memory;"* ]]
+}

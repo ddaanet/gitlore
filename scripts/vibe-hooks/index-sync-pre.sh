@@ -24,6 +24,7 @@ payload=$(cat)
 cc_tool=$(_vibe_map_tool_name "$(jq -r '.tool_name // empty' <<<"$payload")")
 mapped=$(jq -c --arg t "$cc_tool" '.tool_name = $t' <<<"$payload")
 
+_vibe_wired_gate "$here" "$(jq -r '.cwd // empty' <<<"$payload")"
 _vibe_enter_env "$here"
 
 exec "$ROOT/scripts/cc-hooks/index-sync-pre.sh" <<<"$mapped"
