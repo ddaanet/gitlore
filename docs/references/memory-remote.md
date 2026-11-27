@@ -115,8 +115,11 @@ credential helper, or
 puts that clone back on SSH and is printed only when the store's origin is a
 GitHub https url, with the store's absolute path and the owner and repo read
 from that url filled in. Nothing rewrites a clone's remote automatically.
-Existing installs keep the url they have; nothing rewrites a `.gitmodules` after
-the install that wrote it.
+Existing installs keep the url they have. The one rewrite of a recorded
+`.gitmodules` url is an install re-run: when origin is a real url and the
+recorded one is still the placeholder, `create-remote.sh` writes the https form
+of origin and stages it. Nothing else rewrites a `.gitmodules` after the install
+that wrote it.
 
 A private repository anywhere in the chain aborts an anonymous recursive clone
 whatever the url form. When the person supplies the memory remote (url mode) and
@@ -162,8 +165,9 @@ pushes stay on their transport. The mechanism and its residuals are in
 [The url `.gitmodules` records](#remote-repository) above. Recording the ssh url
 aborts an anonymous clone on a publickey error; rewriting the remote to https as
 well breaks existing push auth; rewriting an existing install's `.gitmodules`
-from `SessionStart` or install touches repos that were never asked, so those are
-fixed through per-repo briefs only.
+from `SessionStart` touches repos that were never asked, so those are fixed
+through per-repo briefs only, apart from the placeholder repair an install
+re-run makes in the repo it is run in.
 
 **D65 — A private remote under a public parent is warned about, never changed**
 

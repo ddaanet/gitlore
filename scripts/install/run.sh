@@ -2,6 +2,9 @@
 set -euo pipefail
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) captures below
 
+# The invocation as typed, every argument shell-quoted, for the sandbox re-run line.
+rerun_args=$(printf ' %q' "$@")
+
 mempath="${1:-memory}"
 remote_mode="${2:-auto}"
 remote_url="${3:-}"
@@ -49,7 +52,7 @@ for probe_dir in "$toplevel" "$common_dir_abs"; do
     {
       echo "gitlore: cannot write to '$probe_dir' — the command sandbox is blocking install."
       echo "gitlore: re-run with the sandbox disabled:"
-      echo "  bash '${BASH_SOURCE[0]}' '$mempath'"
+      echo "  bash $(printf '%q' "${BASH_SOURCE[0]}")$rerun_args"
     } >&2
     exit 3
   fi

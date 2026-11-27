@@ -271,6 +271,17 @@ teardown() { teardown_tmp_repo; }
   [ "$status" -ne 0 ]
 }
 
+@test "run.sh's sandbox re-run line carries the mode and url it was given" {
+  chmod 555 .git
+  run --separate-stderr bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 3 ]
+  [[ "$stderr" == *"  bash $(printf '%q' "$RUN_INSTALL") memory local" ]] || { chmod 755 .git; false; }
+  run --separate-stderr bash "$RUN_INSTALL" memory url "https://example.com/a b.git"
+  chmod 755 .git   # restore for teardown
+  [ "$status" -eq 3 ]
+  [[ "$stderr" == *"  bash $(printf '%q' "$RUN_INSTALL") memory url $(printf '%q' "https://example.com/a b.git")" ]]
+}
+
 @test "run.sh fails loudly with a paste-able command when repo root is unwritable" {
   # Make the git common dir unwritable so the probe trips before any mutation.
   chmod 555 .git

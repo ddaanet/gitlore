@@ -102,8 +102,9 @@ and write the sandbox-mask exclude block into memory and its tiers when their
 exclude lacks it (D89); existing settings keys → overwrite only if value
 differs; migration → detect prior migration (by presence of migrated files or a
 done-marker) and skip; existing hook-manager wiring with our marker → skip;
-existing remote → skip creation. A partial install (user aborted mid-flow) is
-recovered by re-running.
+existing remote → skip creation, and repair a placeholder `.gitmodules` url
+under a real origin by recording origin's https form and staging it. A partial
+install (user aborted mid-flow) is recovered by re-running.
 
 ## Hook Manager Support
 

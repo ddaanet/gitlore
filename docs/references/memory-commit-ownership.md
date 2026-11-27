@@ -51,10 +51,16 @@ recorded. FR11's approval stays: summarize, ask, then commit.
 and every `SessionStart` deletes the exit-0 `gitlore-pre-commit` stub an earlier
 install left in the common dir once no `pre-commit` hook names it. A
 `pre-commit` hook that calls the stub would fail every commit with `not found`,
-so the stub stays while one does; `wire-direct.sh` removes the shim it once
-wrote and a hook whose whole content is the exec line the manual wiring once
-printed, strips the appended gitlore block from a hand-rolled hook, and leaves
-any other `pre-commit` hook alone. `write-settings.sh` deletes a leftover
+so the stub stays while one does. The guard reads only the file
+`git rev-parse --git-path hooks/pre-commit` names, so a manager config
+(lefthook, overcommit, husky v9) that execs the stub is not seen and the stub
+goes anyway. That bound rests on the premise recorded in
+`plans/2026-11-20-retire-pre-commit-stub.md` (Settled: no other users): gitlore
+has no user besides my human partner, and the survey found no such config under
+`~/code`. Beyond the guard, `wire-direct.sh` removes the shim it once wrote and
+a hook whose whole content is the exec line the manual wiring once printed,
+strips the appended gitlore block from a hand-rolled hook, and leaves any other
+`pre-commit` hook alone. `write-settings.sh` deletes a leftover
 `gitlore.precommitCommand`.
 
 **D70 — The agent commits memory itself, with the summary passed in the call**
