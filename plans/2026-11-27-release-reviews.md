@@ -139,3 +139,24 @@ The stopped reviewer was resumed and filed `.claude/review-08ddcb0b-tests.md`.
   3 and the rest of 4 are A2 and A3.
 
 Declined as low: tests 5-11.
+
+## Probes for Q1 and Q2 (Vibe 3.0.1, 2026-11-27)
+
+Probe dirs: `/tmp/claude-1000/vibe-dupscope-probe`,
+`/tmp/claude-1000/vibe-resume-probe`.
+
+- Q1. The same hook name in both scopes fires once, from the project entry. The
+  user entry is dropped with `Duplicate hook name: '<name>'` in the session
+  export, nothing on stdout (`vibe/core/hooks/config.py:99-113`, project-first
+  order in `vibe/core/config/harness_files/_harness_manager.py:130-135`). In an
+  untrusted folder the project file is not loaded and the user entry runs.
+  Differently named hooks in both scopes all fire. `install.sh` names each hook
+  `gitlore:<hook>` in both scopes, so both blocks at once run each hook once.
+- Q2. A spawned child can be resumed. The agents tool group is `agents.list`,
+  `agents.spawn`, `agents.send_message`, `agents.interrupt`
+  (`mistralai_vibe_local_harness/vibe/_subagents/_core_adapter.py:30-35`).
+  `send_message({agent_path: "<name>", message})` starts a new turn in the same
+  child session with its context kept; `spawn` returns `{"type":"success"}`
+  without waiting, the parent waits with the `wait` tool, and a finished turn
+  arrives as "Subagent <name> completed turn N.". Live: a token given at spawn
+  was written by the child in its second turn, from a message without it.

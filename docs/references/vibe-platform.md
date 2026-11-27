@@ -235,9 +235,10 @@ the session-start and relay machinery Claude Code provides:
 - The resolve skill's sub-agent step runs through Vibe's `task` dispatch; probed
   against the plugin hooks, not yet against a live dispatch.
 - A cloned repository without `--recurse-submodules` keeps the store
-  unmaterialized until the install step wires it; the clone story otherwise
-  belongs to the Claude Code session-start materialization (D59), which does not
-  run.
+  unmaterialized; `scripts/vibe/install.sh` refuses it, wiring nothing, until
+  `git submodule update --init -- <store>` has checked it out. The clone story
+  otherwise belongs to the Claude Code session-start materialization (D59),
+  which does not run.
 
 ## Rejected alternatives
 

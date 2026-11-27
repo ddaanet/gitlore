@@ -3,6 +3,8 @@
 # what the CC SessionStart does per session — hooksDir, the mask exclude, the
 # AGENTS.md store line — and the plugin arm installs from a release snapshot,
 # never a live checkout.
+# $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
+# shellcheck disable=SC2154
 bats_require_minimum_version 1.5.0
 
 load helpers/setup
@@ -24,6 +26,20 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   run git -C "$TMP_REPO" config gitlore.hooksDir
   [ "$output" = "$PLUGIN_ROOT/scripts/git-hooks" ]
+}
+
+@test "refuses a clone whose memory submodule is not materialized, wiring nothing" {
+  # A clone without --recurse-submodules: the gitlink and .gitmodules stay,
+  # the store directory is empty.
+  find "$TMP_REPO/memory" -mindepth 1 -delete
+  run --separate-stderr bash "$INSTALL" --plugin "$(fake_plugin)"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"'memory' is registered as a submodule but not checked out here."* ]]
+  [[ "$stderr" == *"git submodule update --init -- memory"* ]]
+  [ ! -e "$TMP_REPO/AGENTS.md" ]
+  [ ! -e "$TMP_REPO/.vibe/hooks.toml" ]
+  run git -C "$TMP_REPO" config --get gitlore.hooksDir
+  [ "$status" -ne 0 ]
 }
 
 @test "wiring: writes the managed store line into AGENTS.md once, idempotently" {

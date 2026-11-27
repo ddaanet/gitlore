@@ -41,7 +41,9 @@ once-per-episode upgrade notice when the installed snapshot changes
 mid-session. Add `--user` to wire the hooks
 machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository. Update
 with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
-with `vibe -c` afterwards, which resumes it.
+with `vibe -c` afterwards, which resumes it. On a clone made without
+`--recurse-submodules` the install refuses until
+`git submodule update --init` has checked the memory store out.
 
 Vibe has no session start and no launcher, so there, unlike under Claude Code,
 the memory index is not preloaded — the first `/gitlore:recall` in a session

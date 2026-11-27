@@ -130,6 +130,15 @@ fi
 gitlore_require_main_worktree scripts/vibe/install.sh || exit
 
 mempath=$(gitlore_memory_path)
+# A clone without --recurse-submodules leaves the store directory empty, and
+# every git call into it would answer for this repository. Vibe has no session
+# start to materialize it, so the install refuses, as install/init-submodule.sh
+# does.
+if [ ! -e "$mempath/.git" ]; then
+  echo "gitlore: '$mempath' is registered as a submodule but not checked out here." >&2
+  echo "gitlore: run 'git submodule update --init -- $mempath', then re-run install." >&2
+  exit 1
+fi
 toplevel=$(git rev-parse --show-toplevel)
 git config gitlore.hooksDir "$plugin/scripts/git-hooks"
 gitlore_exclude_masks "$mempath"
