@@ -232,7 +232,7 @@ upgrade_payload() {
   [ -z "$(find "$(git -C "$TMP_REPO" rev-parse --git-common-dir)" -name 'gitlore-vibe-snapshot-*' -print -quit)" ]
 }
 
-@test "wiring: the four adapter scripts and the shim are shipped executable" {
+@test "wiring: the five adapter scripts and the shim are shipped executable" {
   # Invocation path, not just code: the install bakes these paths into
   # hooks.toml, and a non-executable wrapper dies in the command sandbox
   # as Vibe's fail-open warning on every watched call.
@@ -240,5 +240,6 @@ upgrade_payload() {
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-post.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-compose.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/plugin-upgrade.sh" ]
+  [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh" ]
   grep -Fq "vibe-hooks" "$PLUGIN_ROOT/scripts/vibe/install.sh"
 }

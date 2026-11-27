@@ -178,6 +178,7 @@ memory: record the sandbox fact'
 }
 
 @test "after add-tier, with no session start since, masks at the tier's root stay out of its commit" {
+  install_gh_mock
   make_parent_with_memory
   start_session
   local bare

@@ -78,9 +78,24 @@ setup_tmp_repo() {
   TMP_REPO="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/gitlore-test.XXXXXX")" && pwd -P)"
   export TMP_REPO
   cd "$TMP_REPO"
+  isolate_git_config
   git init -q -b main
   git config user.email "test@example.com"
   git config user.name  "Test"
+}
+
+# The developer's global and system git config never reach a test: a global
+# core.hooksPath would send every fixture's hook installs, overwrites and
+# deletions into the developer's own hooks directory. The global config is a
+# per-test file holding only the identity the suites commit under and the
+# default branch they create bare remotes with (`git init --bare` is not given
+# `-b main`); a test that runs `git config --global` writes there. Needs BATS_TEST_TMPDIR, so it runs
+# from setup, never at load time.
+isolate_git_config() {
+  GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig-global"
+  printf '[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n' > "$GIT_CONFIG_GLOBAL"
+  GIT_CONFIG_NOSYSTEM=1
+  export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 }
 
 # A macOS check drives bats with a modern bash while the scripts under test

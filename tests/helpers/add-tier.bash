@@ -6,8 +6,14 @@
 # shellcheck disable=SC2034   # used by callers' @test bodies
 ADD_TIER="$PLUGIN_ROOT/scripts/add-tier.sh"
 
+# shellcheck source=tests/helpers/gh-mock.bash
+source "$BATS_TEST_DIRNAME/helpers/gh-mock.bash"
+
 setup() {
   setup_tmp_repo
+  # The url checks and create mode call gh; a stub first on PATH keeps the
+  # developer's real gh and its credentials out of every add-tier suite.
+  install_gh_mock
   export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
   # Submodule adds from a local path need this; scoped to the test process
   # rather than written into anyone's global config.
