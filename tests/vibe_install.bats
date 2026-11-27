@@ -72,7 +72,7 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   # TOML-valid and the regexes live; pin both spellings.
   grep -Fqx 'match = "re:^(edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'match = "re:^(read_file|edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
-  grep -Fqx "command = \"$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh\"" "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx "command = \"'$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh'\"" "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '# END gitlore: managed' "$TMP_REPO/.vibe/hooks.toml"
   cp "$TMP_REPO/.vibe/hooks.toml" "$BATS_TEST_TMPDIR/first"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
@@ -151,32 +151,143 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   [ "$status" -ne 0 ]
 }
 
-@test "plugin: bootstraps the installation from the newest release snapshot" {
+# A release-snapshot origin: three dist tags, whose version order differs from
+# the lexical one (0.0.10 sorts below 0.0.2 as text), and a default-branch
+# HEAD past the newest tag, so only a tag-aware install lands on a tag.
+make_dist_origin() {
   origin="$BATS_TEST_TMPDIR/origin.git"
   git clone -q --depth 1 "file://$PLUGIN_ROOT" "$origin"
-  # plugin.json is tracked on dev (1bae97b7), so the clone's HEAD already has
-  # the manifest the dist tree carries; tag it as the fixture's snapshot.
-  git -C "$origin" tag dist-v9.9.9
+  git -C "$origin" config user.name tester
+  git -C "$origin" config user.email tester@example.invalid
+  git -C "$origin" tag dist-v0.0.1
+  git -C "$origin" commit -q --allow-empty -m 'snapshot 2'
+  git -C "$origin" tag dist-v0.0.2
+  git -C "$origin" commit -q --allow-empty -m 'snapshot 10'
+  git -C "$origin" tag dist-v0.0.10
+  git -C "$origin" commit -q --allow-empty -m 'unreleased work'
   plain="$BATS_TEST_TMPDIR/plain-repo"
   git init -q "$plain"
+}
+
+# Nothing of the repository wiring exists after a refused install.
+assert_nothing_wired() {
+  [ ! -e "$TMP_REPO/AGENTS.md" ]
+  [ ! -e "$TMP_REPO/.vibe/hooks.toml" ]
+  [ -z "$(git -C "$TMP_REPO" config gitlore.hooksDir || true)" ]
+}
+
+@test "plugin: bootstraps the installation from the newest release snapshot" {
+  make_dist_origin
   run -0 bash -c "cd '$plain' && GITLORE_VIBE_ORIGIN='$origin' bash '$INSTALL'"
   # One fixed directory below the Vibe home: the stable path the brief asks for.
   [ -f "$VIBE_HOME/plugins/gitlore/plugin.json" ]
   [[ "$output" == *"registers no gitlore-memory submodule"* ]]
+  # The newest tag by version order, not the default-branch HEAD.
   run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
-  [ "$output" = "dist-v9.9.9" ]
+  [ "$output" = "dist-v0.0.10" ]
+  [ "$(git -C "$VIBE_HOME/plugins/gitlore" rev-parse HEAD)" != "$(git -C "$origin" rev-parse HEAD)" ]
+}
+
+@test "plugin: a bootstrap with no dist tag in the origin refuses and wires nothing" {
+  bare_origin="$BATS_TEST_TMPDIR/origin.git"
+  git clone -q --depth 1 "file://$PLUGIN_ROOT" "$bare_origin"
+  run ! env GITLORE_VIBE_ORIGIN="$bare_origin" bash "$INSTALL"
+  [[ "$output" == *"dist-v"* ]]
+  [ ! -e "$VIBE_HOME/plugins/gitlore" ]
+  assert_nothing_wired
+}
+
+@test "plugin: a bootstrap from a missing origin fails with git's message and wires nothing" {
+  run ! env GITLORE_VIBE_ORIGIN="$BATS_TEST_TMPDIR/nope.git" bash "$INSTALL"
+  [[ "$output" == *"nope.git"* ]]
+  assert_nothing_wired
+}
+
+@test "plugin: a bootstrap --tag that does not exist fails and wires nothing" {
+  make_dist_origin
+  run ! env GITLORE_VIBE_ORIGIN="$origin" bash "$INSTALL" --tag dist-v7.7.7
+  [[ "$output" == *"dist-v7.7.7"* ]]
+  assert_nothing_wired
+}
+
+@test "plugin: a bootstrap from a tree with no origin fails and wires nothing" {
+  copy="$BATS_TEST_TMPDIR/no-origin"
+  mkdir -p "$copy"
+  cp -R "$PLUGIN_ROOT/scripts" "$copy/scripts"
+  git init -q "$copy"
+  run ! bash "$copy/scripts/vibe/install.sh"
+  [[ "$output" == *"origin"* ]]
+  assert_nothing_wired
 }
 
 @test "plugin: --tag updates an existing installation onto the named snapshot" {
-  origin="$BATS_TEST_TMPDIR/origin.git"
-  git clone -q --depth 1 "file://$PLUGIN_ROOT" "$origin"
-  git -C "$origin" tag dist-v0.0.1
-  git -C "$origin" commit -q --allow-empty -m 'newer snapshot' && git -C "$origin" tag dist-v0.0.2
-  plain="$BATS_TEST_TMPDIR/plain-repo"
-  git init -q "$plain"
+  make_dist_origin
   GITLORE_VIBE_ORIGIN="$origin" bash -c "cd '$plain' && bash '$INSTALL'" > /dev/null
+  run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
+  [ "$output" = "dist-v0.0.10" ]
   run -0 bash -c "cd '$plain' && GITLORE_VIBE_ORIGIN='$origin' bash '$INSTALL' --tag dist-v0.0.1"
   [ -f "$VIBE_HOME/plugins/gitlore/plugin.json" ]
   run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
   [ "$output" = "dist-v0.0.1" ]
+}
+
+@test "plugin: an update --tag that does not exist fails and wires nothing" {
+  make_dist_origin
+  GITLORE_VIBE_ORIGIN="$origin" bash -c "cd '$plain' && bash '$INSTALL'" > /dev/null
+  run ! bash "$INSTALL" --tag dist-v7.7.7
+  [[ "$output" == *"dist-v7.7.7"* ]]
+  assert_nothing_wired
+  run git -C "$VIBE_HOME/plugins/gitlore" describe --tags --exact-match
+  [ "$output" = "dist-v0.0.10" ]
+}
+
+@test "plugin: an update of an installation whose origin is gone fails and wires nothing" {
+  make_dist_origin
+  GITLORE_VIBE_ORIGIN="$origin" bash -c "cd '$plain' && bash '$INSTALL'" > /dev/null
+  git -C "$VIBE_HOME/plugins/gitlore" remote remove origin
+  run ! bash "$INSTALL" --tag dist-v0.0.1
+  assert_nothing_wired
+}
+
+@test "script: runs bare, through its own shebang and exec bit" {
+  [ -x "$INSTALL" ]
+  run -0 "$INSTALL" --plugin "$(fake_plugin)"
+  [ -f "$TMP_REPO/AGENTS.md" ]
+}
+
+@test "wiring: the closing notice says to relaunch with vibe -c, not to reload" {
+  run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
+  [[ "$output" == *'vibe -c'* ]]
+  [[ "$output" != *'/reload-plugins'* ]]
+}
+
+@test "wiring: hook commands survive a Vibe home with a space, a quote and a backslash" {
+  VIBE_HOME=$(printf '%s/%s' "$BATS_TEST_TMPDIR" 'sp ace'\''q"b\s')
+  export VIBE_HOME
+  plug="$VIBE_HOME/plugins/gitlore"
+  mkdir -p "$plug/scripts/git-hooks" "$plug/scripts/vibe-hooks"
+  : > "$plug/scripts/git-hooks/pre-push"
+  for n in subagent-store-line index-sync-pre index-sync-post index-compose plugin-upgrade; do
+    printf '#!/bin/sh\necho "ran-%s"\n' "$n" > "$plug/scripts/vibe-hooks/$n.sh"
+    chmod +x "$plug/scripts/vibe-hooks/$n.sh"
+  done
+  run -0 bash "$INSTALL"
+  # The file parses as TOML, and each command, run through sh -c as a foreign
+  # hook is, executes its own script.
+  cmds="$BATS_TEST_TMPDIR/cmds"
+  python3 -I -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    hooks = tomllib.load(f)["hooks"]
+assert len(hooks) == 5, len(hooks)
+for h in hooks:
+    sys.stdout.write(h["command"] + "\0")
+' "$TMP_REPO/.vibe/hooks.toml" > "$cmds"
+  n=0
+  while IFS= read -r -d '' c; do
+    run -0 sh -c "$c"
+    [[ "$output" == ran-* ]]
+    n=$((n + 1))
+  done < "$cmds"
+  [ "$n" -eq 5 ]
 }

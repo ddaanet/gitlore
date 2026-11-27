@@ -51,37 +51,68 @@ default_plugin_dir="$vibe_home/plugins/gitlore"
 
 # --- the plugin installation: a clone of the release snapshot --------------
 
+# Sets $plugin to the installed tree. Called bare, never in a command
+# substitution: a failed clone or fetch must stop the install with git's own
+# message, and a substitution runs without errexit.
 resolve_installed_plugin() {
   if [ -n "$plugin_dir" ]; then
     [ -f "$plugin_dir/scripts/git-hooks/pre-push" ] || {
       echo "gitlore: --plugin $plugin_dir holds no gitlore scripts." >&2
       exit 1
     }
-    echo "$plugin_dir"
+    plugin="$plugin_dir"
     return 0
   fi
   if [ ! -f "$default_plugin_dir/scripts/git-hooks/pre-push" ]; then
     # Bootstrap: install from the published release snapshot. The url is the
     # running copy's origin; --tag selects an older one than the newest.
-    if [ -n "$tag" ]; then
-      echo "gitlore: installing the Vibe plugin from $tag" >&2
-    else
-      echo "gitlore: no installed gitlore Vibe plugin at $default_plugin_dir; installing the newest release." >&2
+    local origin="${GITLORE_VIBE_ORIGIN:-}" want="$tag"
+    if [ -z "$origin" ]; then
+      origin=$(git -C "$PLUGIN_ROOT" remote get-url origin)
     fi
-    git clone --depth 1 ${tag:+--branch "$tag"} \
-      "${GITLORE_VIBE_ORIGIN:-$(git -C "$PLUGIN_ROOT" remote get-url origin)}" \
-      "$default_plugin_dir"
-    echo "$default_plugin_dir"
+    if [ -z "$want" ]; then
+      echo "gitlore: no installed gitlore Vibe plugin at $default_plugin_dir; installing the newest release." >&2
+      want=$(newest_dist_tag "$origin")
+      [ -n "$want" ] || {
+        echo "gitlore: $origin holds no dist-vX.Y.Z release tag; nothing to install." >&2
+        exit 1
+      }
+    else
+      echo "gitlore: installing the Vibe plugin from $want" >&2
+    fi
+    git clone --depth 1 --branch "$want" "$origin" "$default_plugin_dir"
+    plugin="$default_plugin_dir"
     return 0
   fi
   if [ -n "$tag" ]; then
     git -C "$default_plugin_dir" fetch --depth 1 origin tag "$tag"
     git -C "$default_plugin_dir" checkout --detach "$tag"
   fi
-  echo "$default_plugin_dir"
+  plugin="$default_plugin_dir"
 }
 
-plugin=$(resolve_installed_plugin)
+# Print the highest dist-vX.Y.Z tag of the remote $1 by numeric components
+# (0.0.10 above 0.0.2), or nothing when it has none. Done in bash: sort -V is
+# not on every BSD sort. A tag that is not three numeric components is skipped.
+newest_dist_tag() {
+  local refs line ref a b c extra key best="" best_key=""
+  refs=$(git ls-remote --tags --refs "$1" 'refs/tags/dist-v*')
+  while IFS= read -r line || [ -n "$line" ]; do
+    ref=${line#*refs/tags/}
+    IFS=. read -r a b c extra <<< "${ref#dist-v}"
+    case "$a$b$c" in '' | *[!0-9]*) continue ;; esac
+    if [ -n "$extra" ] || [ -z "$a" ] || [ -z "$b" ] || [ -z "$c" ]; then continue; fi
+    key=$(printf '%010d%010d%010d' "$((10#$a))" "$((10#$b))" "$((10#$c))")
+    if [[ "$key" > "$best_key" ]]; then
+      best_key=$key
+      best=$ref
+    fi
+  done <<< "$refs"
+  printf '%s' "$best"
+}
+
+plugin=""
+resolve_installed_plugin
 
 # Publish a stable path to the installed tree, as the brief's constraint
 # names it: below the Vibe home, one fixed directory, and whatever is inside
@@ -137,9 +168,20 @@ hook_block_body() {
 # One [[hooks]] stanza: gitlore:<name> runs vibe-hooks/<name>.sh; a blank
 # line follows it unless a fifth argument marks the last.
 hook_stanza() {
-  printf '[[hooks]]\nname = "gitlore:%s"\ntype = "%s"\nmatch = "%s"\ncommand = "%s/scripts/vibe-hooks/%s.sh"\n' \
-    "$1" "$2" "$3" "$plugin" "$1"
+  printf '[[hooks]]\nname = "gitlore:%s"\ntype = "%s"\nmatch = "%s"\ncommand = "%s"\n' \
+    "$1" "$2" "$3" "$(toml_escape "$(shell_quote "$plugin/scripts/vibe-hooks/$1.sh")")"
   [ -n "${4:-}" ] || echo
+}
+
+# The hook command is a shell line inside a TOML basic string: single-quote
+# the path for the shell, then escape backslash and double quote for TOML. A
+# newline in the path is outside the bound (the sed calls work per line).
+shell_quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+toml_escape() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
 
 # Print the file's content minus the managed block; an empty result means a
@@ -233,4 +275,4 @@ fi
 printf '%s\n%s\n' "$first_line" "$line" >> "$agents"
 
 echo "gitlore: wired $toplevel for Mistral Vibe (plugin at $plugin, $plugin_tag)."
-echo "gitlore: in a live Vibe session run /reload-plugins to pick the plugin up."
+echo "gitlore: in a live Vibe session, exit and relaunch with \`vibe -c\` to pick the plugin up."
