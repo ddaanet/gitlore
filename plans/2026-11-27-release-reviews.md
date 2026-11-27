@@ -160,3 +160,20 @@ Probe dirs: `/tmp/claude-1000/vibe-dupscope-probe`,
   without waiting, the parent waits with the `wait` tool, and a finished turn
   arrives as "Subagent <name> completed turn N.". Live: a token given at spawn
   was written by the child in its second turn, from a message without it.
+
+## Step 5, round 1: /code-review medium over 08ddcb0b..8be7fe6c
+
+Accepted, all in `scripts/lib/resolve-commit-takes.sh`: an empty or failed
+bookkeeping message committed a subjectless commit (`commit-tree -m ""` accepts
+it); an unborn memory HEAD aborted the approved commit silently; every
+`update-ref` failure, a held `HEAD.lock` included, read as "memory moved".
+
+Held as low by default, for my human partner: `gitlore_cd_launch_repo` honours a
+`CLAUDE_PROJECT_DIR` that a Vibe session started from a Claude Code shell
+inherits, so push, merge and resolve act on the CC repo. Honouring it only when
+the cwd is inside it would change the CC behaviour after a `cd` out of the
+project.
+
+Declined as low: the bookkeeping commit bypassing memory's commit hooks; a
+failed `ls-remote` read as "no release tag"; the stale `_shim.sh` header; the
+TODO entry over its cap (trimmed).

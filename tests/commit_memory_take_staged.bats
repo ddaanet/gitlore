@@ -248,3 +248,48 @@ STUB
   [ "$(git -C memory rev-parse HEAD:ddaanet)" = "$TAKEN" ]
   [ -z "$(git -C memory status --porcelain)" ]
 }
+
+@test "a bookkeeping message that fails to build commits nothing" {
+  take_staged_on_dirty_root
+  stub_commit_script 'gitlore_bookkeeping_message() { return 1; }'
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"the bookkeeping commit for the moves a take staged (ddaanet) failed, and nothing was committed"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
+}
+
+@test "an empty bookkeeping message commits nothing" {
+  take_staged_on_dirty_root
+  stub_commit_script 'gitlore_bookkeeping_message() { :; }'
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"failed, and nothing was committed"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
+}
+
+@test "a store whose HEAD is unborn has no takes to record" {
+  git init -q "$BATS_TEST_TMPDIR/unborn"
+  run --separate-stderr bash -c "source '$PLUGIN_ROOT/scripts/lib/util.sh' && source '$PLUGIN_ROOT/scripts/lib/log.sh' && source '$PLUGIN_ROOT/scripts/lib/resolve.sh' && gitlore_commit_staged_takes '$BATS_TEST_TMPDIR/unborn' ''"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ -z "$stderr" ]
+}
+
+# update-ref fails on a held HEAD.lock while HEAD stays at the captured sha: git's message surfaces and the take is not folded into the
+# approved commit.
+@test "an update-ref failure with HEAD unmoved fails the bookkeeping commit" {
+  take_staged_on_dirty_root
+  stub_commit_script "$(cat <<'STUB'
+eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
+gitlore_compose_up() {
+  : > "$(git -C "$mempath" rev-parse --git-path HEAD.lock)"
+  gitlore_real_compose_up "$@"
+}
+STUB
+)"
+  run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"failed, and nothing was committed"* ]]
+  [[ "$stderr" == *".lock"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
+}

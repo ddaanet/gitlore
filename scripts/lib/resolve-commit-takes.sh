@@ -22,8 +22,8 @@ gitlore_commit_staged_takes() {
   local abs objects scratch base rc=0
   # HEAD as the bookkeeping commit composes against; the commit parents on this
   # sha and moves the ref only from it, so a commit landing meanwhile is not
-  # reverted.
-  base=$(git -C "$mempath" rev-parse -q --verify HEAD) || return 1
+  # reverted. An unborn HEAD has no tier to move: nothing to record.
+  base=$(git -C "$mempath" rev-parse -q --verify HEAD) || return 0
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     [ -e "$mempath/$tier/.git" ] || continue
@@ -124,7 +124,9 @@ gitlore_commit_takes_in_scratch() {
   err=$({
     export GIT_INDEX_FILE="$scratch/index"
     git -C "$mempath" read-tree "$base" || exit 1
-    msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || :
+    msg=$(gitlore_bookkeeping_message "$mempath" "$names" "$takes") || exit 1
+    # commit-tree accepts an empty message, so an empty one fails here.
+    [ -n "$msg" ] || { printf 'gitlore: the bookkeeping message came out empty.\n'; exit 1; }
     while IFS= read -r rec; do
       [ -n "$rec" ] || continue
       git -C "$mempath" update-index --cacheinfo "160000,${rec%% *},${rec#* }" || exit 1
@@ -136,7 +138,12 @@ gitlore_commit_takes_in_scratch() {
     new=$(gitlore_git -C "$mempath" commit-tree "$tree" -p "$base" -m "$msg") || exit 1
     # Plain git, not gitlore_git: a moved HEAD reads as "cannot lock ref", which
     # its retry would wait out.
-    git -C "$mempath" update-ref -m "commit: $names bookkeeping" HEAD "$new" "$base" || exit 3
+    git -C "$mempath" update-ref -m "commit: $names bookkeeping" HEAD "$new" "$base" || {
+      # A HEAD still at the captured sha means the ref failed for another reason
+      # (a held lock): git's message goes to the failure branch.
+      [ "$(git -C "$mempath" rev-parse -q --verify HEAD)" = "$base" ] || exit 3
+      exit 1
+    }
   } 2>&1) || rc=$?
   case $rc in
     0) ;;
