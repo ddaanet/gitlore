@@ -219,3 +219,5 @@ The D87 store line under the Unified Harness: keep the hook as shipped (fires
 nothing on Vibe), switch it to a spawn deny-gate, or remove it from the Vibe
 wiring until a Vibe-native injection channel lands. Default while undecided:
 keep as shipped + the brief-carries-line policy.
+
+Decided 2026-11-28 by my human partner: option 3, remove.

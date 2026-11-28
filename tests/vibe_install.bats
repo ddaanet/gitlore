@@ -75,20 +75,18 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   grep -Fqx '# BEGIN gitlore: managed (replaced by scripts/vibe/install.sh)' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '[[hooks]]' "$TMP_REPO/.vibe/hooks.toml"
-  # Five hooks: the D93 store line, the D94 index-sync pre/post and compose
-  # adapters, the D95 upgrade notice.
-  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  # Four hooks: the D94 index-sync pre/post and compose adapters, the D95
+  # upgrade notice.
   for n in gitlore:index-sync-pre gitlore:index-sync-post gitlore:index-compose gitlore:plugin-upgrade; do
     grep -Fqx "name = \"$n\"" "$TMP_REPO/.vibe/hooks.toml"
   done
   grep -Fqx 'type = "pre_tool"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'type = "post_tool"' "$TMP_REPO/.vibe/hooks.toml"
-  grep -Fqx 'match = "task"' "$TMP_REPO/.vibe/hooks.toml"
   # The unquoted heredoc's `\$` → `$` collapse is what keeps these lines
   # TOML-valid and the regexes live; pin both spellings.
   grep -Fqx 'match = "re:^(edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'match = "re:^(read_file|edit|write_file|bash)$"' "$TMP_REPO/.vibe/hooks.toml"
-  grep -Fqx "command = \"'$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh'\"" "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx "command = \"'$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-pre.sh'\"" "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx '# END gitlore: managed' "$TMP_REPO/.vibe/hooks.toml"
   cp "$TMP_REPO/.vibe/hooks.toml" "$BATS_TEST_TMPDIR/first"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
@@ -102,15 +100,15 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   grep -Fqx 'their guard' "$TMP_REPO/.vibe/hooks.toml"
   grep -Fqx 'name = "user-lint"' "$TMP_REPO/.vibe/hooks.toml"
-  run grep -c 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  run grep -c 'name = "gitlore:index-sync-pre"' "$TMP_REPO/.vibe/hooks.toml"
   [ "$output" = 1 ]
 }
 
 @test "wiring: --user writes the hook block into the Vibe home and keeps an existing repo block" {
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)" --user
-  grep -Fqx 'name = "gitlore:subagent-store-line"' "$VIBE_HOME/hooks.toml"
-  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'name = "gitlore:index-sync-pre"' "$VIBE_HOME/hooks.toml"
+  grep -Fqx 'name = "gitlore:index-sync-pre"' "$TMP_REPO/.vibe/hooks.toml"
 }
 
 @test "wiring: a plain run keeps an existing user-wide block, which another repository relies on" {
@@ -120,7 +118,7 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
   run --separate-stderr bash "$INSTALL" --plugin "$(fake_plugin)"
   [ "$status" -eq 0 ]
   [ "$(cat "$VIBE_HOME/hooks.toml")" = "$before" ]
-  grep -Fqx 'name = "gitlore:subagent-store-line"' "$TMP_REPO/.vibe/hooks.toml"
+  grep -Fqx 'name = "gitlore:index-sync-pre"' "$TMP_REPO/.vibe/hooks.toml"
   [[ "$output$stderr" != *removed* ]]
 }
 
@@ -288,7 +286,7 @@ assert_nothing_wired() {
   plug="$VIBE_HOME/plugins/gitlore"
   mkdir -p "$plug/scripts/git-hooks" "$plug/scripts/vibe-hooks"
   : > "$plug/scripts/git-hooks/pre-push"
-  for n in subagent-store-line index-sync-pre index-sync-post index-compose plugin-upgrade; do
+  for n in index-sync-pre index-sync-post index-compose plugin-upgrade; do
     printf '#!/bin/sh\necho "ran-%s"\n' "$n" > "$plug/scripts/vibe-hooks/$n.sh"
     chmod +x "$plug/scripts/vibe-hooks/$n.sh"
   done
@@ -300,7 +298,7 @@ assert_nothing_wired() {
 import sys, tomllib
 with open(sys.argv[1], "rb") as f:
     hooks = tomllib.load(f)["hooks"]
-assert len(hooks) == 5, len(hooks)
+assert len(hooks) == 4, len(hooks)
 for h in hooks:
     sys.stdout.write(h["command"] + "\0")
 ' "$TMP_REPO/.vibe/hooks.toml" > "$cmds"
@@ -310,5 +308,5 @@ for h in hooks:
     [[ "$output" == ran-* ]]
     n=$((n + 1))
   done < "$cmds"
-  [ "$n" -eq 5 ]
+  [ "$n" -eq 4 ]
 }

@@ -240,6 +240,5 @@ upgrade_payload() {
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-sync-post.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/index-compose.sh" ]
   [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/plugin-upgrade.sh" ]
-  [ -x "$PLUGIN_ROOT/scripts/vibe-hooks/subagent-store-line.sh" ]
   grep -Fq "vibe-hooks" "$PLUGIN_ROOT/scripts/vibe/install.sh"
 }

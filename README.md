@@ -53,11 +53,7 @@ no subject. No wiring briefs a Vibe subagent with the store path: a dispatch
 travels as `agents.spawn`, which hooks observe but cannot rewrite, and the
 child is its own session that reads the repository's `AGENTS.md` itself — the
 managed store-line block is the channel that reaches it, and a dispatch brief
-needing recall carries the line. The shipped `gitlore:subagent-store-line`
-hook (on a `task` dispatch) fires nothing under the Unified Harness, where no
-call named `task` occurs; whether it switches to a deny-gate or is removed is
-recorded as an open decision in `docs/references/vibe-platform.md`. Everything
-else behaves as documented above.
+needing recall carries the line. Everything else behaves as documented above.
 
 ## Requirements
 

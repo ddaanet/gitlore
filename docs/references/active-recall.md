@@ -132,20 +132,20 @@ so whether a fork inherits an index its parent does hold is unprobed.
 
 The three contexts recall runs in hold the index differently. A Claude Code main
 session carries it from the session-start load; a Claude Code subagent does not,
-and the `SubagentStart` line (D87) says so; a Mistral Vibe session has no
-session-start event, so nothing preloads it anywhere. A harness-specific branch
-in the body therefore sat in the wrong harness — "the index is in your context,
-do not Read it" was the main-session rule and "Read it first" the subagent one,
-which a Vibe session could never satisfy. The body asks one harness-neutral
-question instead: **is the index in your context?** If not, the first recall
-reads `<mempath>/MEMORY.md`; if it is, no tool call touches it. Every later
-recall in the same session decides from that copy, so a session with three
-triggers pays for one Read either way. A compaction discards the copy and an
-index edited mid-session goes stale, so both are read again — once, not per
-recall. Otherwise the rule guards against the wrong hazard: a Read before every
-recall (rejected below) charges every selection a round trip against a
-once-per-session event, and D74's writers compose the index precisely when they
-change it.
+and the `SubagentStart` line (D87) says so; a Mistral Vibe subagent gets no D87
+line (D93) and a Mistral Vibe session has no session-start event, so nothing
+preloads it anywhere. A harness-specific branch in the body therefore sat in the
+wrong harness — "the index is in your context, do not Read it" was the
+main-session rule and "Read it first" the subagent one, which a Vibe session
+could never satisfy. The body asks one harness-neutral question instead:
+**is the index in your context?** If not, the first recall reads
+`<mempath>/MEMORY.md`; if it is, no tool call touches it. Every later recall in
+the same session decides from that copy, so a session with three triggers pays
+for one Read either way. A compaction discards the copy and an index edited
+mid-session goes stale, so both are read again — once, not per recall. Otherwise
+the rule guards against the wrong hazard: a Read before every recall (rejected
+below) charges every selection a round trip against a once-per-session event,
+and D74's writers compose the index precisely when they change it.
 
 ## Rejected alternatives
 

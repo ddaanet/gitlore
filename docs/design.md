@@ -261,17 +261,18 @@ over the `.claude-plugin/` marker keeps one tree, one release, both harnesses
 exclude, the D85 store line in a managed `AGENTS.md` block — what the Claude
 Code `SessionStart` re-pins every session (D91). Vibe has no session-start
 event, so the store index reaches context through the recall skill instead
-(D92), and Vibe's plugin-manifest hooks never execute, so the D87 subagent store
-line ships as a foreign hook in a managed `hooks.toml` block the install wires —
-per repository by default, `$VIBE_HOME/hooks.toml` with `--user` (D93). The
-index-sync and composition pair runs there as foreign hooks around each watched
-tool call (D94), and the plugin-upgrade notice reports a mid-session snapshot
-change once through the post-tool context channel (D95); the relay drain (D51)
-and the worktree-drift guard (D15) keep no subject — a spawned child's report
-returns through Vibe's `agents` namespace, and Vibe has no in-process worktree
-switch. The resolve skill's memory-merger runs there as a child spawned by name
-and resumed with `agents.send_message` (D96). The platform facts and the
-capability ledger are in
+(D92), and Vibe's plugin-manifest hooks never execute, so the hooks ship as
+foreign hooks in a managed `hooks.toml` block the install wires — per repository
+by default, `$VIBE_HOME/hooks.toml` with `--user` (D93); the D87 subagent store
+line has no Vibe hook, since a dispatch is `agents.spawn` and a hook cannot
+rewrite it (D93). The index-sync and composition pair runs there as foreign
+hooks around each watched tool call (D94), and the plugin-upgrade notice reports
+a mid-session snapshot change once through the post-tool context channel (D95);
+the relay drain (D51) and the worktree-drift guard (D15) keep no subject — a
+spawned child's report returns through Vibe's `agents` namespace, and Vibe has
+no in-process worktree switch. The resolve skill's memory-merger runs there as a
+child spawned by name and resumed with `agents.send_message` (D96). The platform
+facts and the capability ledger are in
 [vibe-platform.md](references/vibe-platform.md).
 
 ### Workflows

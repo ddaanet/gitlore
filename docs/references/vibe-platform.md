@@ -16,10 +16,12 @@ the installed Vibe source 1.x and `claude plugin validate --strict`
 - The install — **D91** the Vibe install pins a clone of the release snapshot at
   a fixed directory under `$VIBE_HOME` and writes once, into the repository,
   what the Claude Code `SessionStart` re-pins every session
-- The hooks — **D93** the D87 subagent store line ships as a foreign `pre_tool`
-  hook the install wires into `hooks.toml` — the repository's `.vibe/hooks.toml`
-  by default, `$VIBE_HOME/hooks.toml` with `--user` — because a plugin's own
-  `ai.mistral.vibe/hooks.toml` never executes
+- The hooks — **D93** the hooks ship as foreign hooks the install wires into
+  `hooks.toml` — the repository's `.vibe/hooks.toml` by default,
+  `$VIBE_HOME/hooks.toml` with `--user` — because a plugin's own
+  `ai.mistral.vibe/hooks.toml` never executes; the D87 subagent store line has
+  no Vibe hook, because a dispatch is `agents.spawn`, which a hook cannot
+  rewrite
 - The index guards — **D94** the index-sync and composition pair ships as three
   thin Vibe foreign hooks around the unchanged Claude Code scripts, one adapter
   shared, and runs per watched tool call instead of per batch
@@ -107,22 +109,19 @@ a loaded plugin whose `hooks.toml` bound nothing while all its skills loaded)
 withholds tool groups and hook bindings from Core, "Core calls what it
 advertises, and neither has an execution adapter yet". A foreign `hooks.toml` —
 the project's `.vibe/hooks.toml` (trusted folder) or the user's
-`$VIBE_HOME/hooks.toml` — is what Vibe actually runs. So the D87 subagent store
-line ships as one script wired by install as a `pre_tool` hook matching `task`;
-`scripts/vibe-hooks/subagent-store-line.sh` reads the session cwd from the stdin
-JSON, gates on the install's `gitlore.hooksDir` pin (shared by both wiring
-scopes, which is what makes `--user` safe — a repo that never ran the install
-bails silently), and prepends the D87 line to the task prompt by rewriting
-`tool_input`.
+`$VIBE_HOME/hooks.toml` — is what Vibe actually runs. So the guards ship as
+scripts the install wires as foreign hooks (D94, D95), each gating on the
+install's `gitlore.hooksDir` pin, which both wiring scopes share — that is what
+makes `--user` safe: a repo that never ran the install bails silently.
 
-The scope is wide because the wire is narrow: `pre_tool` offers no
-additional-context channel, and Vibe has nothing like `SubagentStart`, so
-shaping the dispatch prompt is the only way a subagent learns the store at its
-start — the placement D87 rejects under Claude Code, forced by the platform here
-rather than chosen. The rewrite preserves the prompt's other `tool_input`
-fields, and a prompt that already opens with the line is left alone (a nested
-dispatch re-fires the hook once per level; a stale second block would compose
-twice — the bail absorbs it).
+The D87 subagent store line has no Vibe hook. A dispatch on Vibe 3.0.1 is
+`agents.spawn`, and a `pre_tool` rewrite of its `message` is inert: the child
+receives the text the parent sent. Vibe has no `SubagentStart` and `pre_tool`
+offers no additional-context channel, so the dispatch prompt was the only
+placement, and it is closed. A dispatch brief that wants recall carries the
+store line itself and says to Read `<store>/MEMORY.md` first; the child is its
+own session that loads the repository's `AGENTS.md`, where the D85 block names
+the store path.
 
 An install writes its own scope's block and leaves the other scope's alone: the
 `--user` block may be the one another repository's sessions run on. Both scopes
@@ -133,8 +132,8 @@ The foreign hook runs under the command sandbox. The first observation said
 otherwise: one probe hook's write outside the workdir failed silently while an
 in-workdir write succeeded; the reconciled probe set (2026-11-26) finds hook
 commands write `/tmp` just fine, and the only area observed closed is the
-session-log scratchpad. The reads-and-computes-only shape of D87's hook is the
-script's own restraint, not a boundary the sandbox enforces. The rest of D87's
+session-log scratchpad. The reads-and-computes-only shape of the hook scripts is
+their own restraint, not a boundary the sandbox enforces. The rest of D87's
 Claude Code surface splits: the index-sync, composition and upgrade-notice
 guards got subjects (D94, D95); the relay drain and the worktree-drift guard did
 not (ledger below), and Vibe's `Edit` is not CC's line-deleting one for the weld
@@ -205,28 +204,26 @@ shim's translation aliases it (`_vibe_translate_output` in
 `scripts/vibe-hooks/_shim.sh`), and a sysmsg-only report — which the guards emit
 exactly when their context half is empty — reaches the user alone. D21's rule
 holds unchanged: report and never repair; no hook can re-fire Vibe's session
-load, so the remedy is only the restart, `vibe -c`. Gates are the store line's
-(D93): the session cwd from the stdin JSON, the install's `gitlore.hooksDir`
-pin, the memory submodule — user-wide wiring stays silent in unwired repos.
+load, so the remedy is only the restart, `vibe -c`. Gates are D93's: the session
+cwd from the stdin JSON, the install's `gitlore.hooksDir` pin, the memory
+submodule — user-wide wiring stays silent in unwired repos.
 
 ## What the port leaves out
 
 The capability ledger for the Vibe install, present tense where the facts are
-standing. All skills run; five foreign hooks ship (D93, D94, D95); the gaps are
+standing. All skills run; four foreign hooks ship (D93, D94, D95); the gaps are
 the session-start and relay machinery Claude Code provides:
 
 - The store index is not preloaded; the first recall reads it and later recalls
   in the session decide from that copy (D92), and the repository's `AGENTS.md`
   names the store's path.
-- The D87 store line reaches the legacy harness's `task` dispatches through the
-  wired hook (D93). In the Unified Harness the dispatch is `agents.spawn`: hooks
-  observe it (`tool_input` `{name, message}`, 2026-11-26) but rewrites are inert
-  on it — a spawned child's admitted first message stays what the parent sent —
-  so a matcher extension buys nothing, and the only hook-expressible act is a
-  deny. The child is its own session that loads the repository's `AGENTS.md`, so
-  the D85 line reaches it without a hook; whether the shipped hook switches to a
-  deny-gate over `agents.spawn` is the open decision in
-  plans/2026-11-26-vibe-hooks-ports.md, default keep as shipped.
+- The D87 store line has no Vibe carrier (D93). The dispatch is `agents.spawn`:
+  hooks observe it (`tool_input` `{name, message}`, 2026-11-26) but rewrites are
+  inert on it — a spawned child's admitted first message stays what the parent
+  sent — and the only hook-expressible act is a deny. The child is its own
+  session that loads the repository's `AGENTS.md`, so the D85 line reaches it
+  without a hook, and a dispatch brief that needs recall carries the line and
+  says to Read the index first.
 - The index-sync guards and composition run per watched tool call (D94) —
   preimage stashed before, propagation and composition after, with the same
   consume-keys Claude Code uses; a commit that would leave an index silently
@@ -278,6 +275,16 @@ and an update racing an in-flight session changes the skill text it loaded
 drafted a `skills-vibe/` tree for everything the harnesses differ on. The copy
 meant every skill edit lands twice or drifts; the harness-neutral body with an
 entry clause naming both mechanisms carries the same load in one file (D90).
+
+**Keeping the inert rewrite hook for D87.** A `pre_tool` hook matching `task`
+that prepends the store line fires on no call under the Unified Harness, where a
+dispatch is `agents.spawn` and its rewrite is inert; a wired hook that delivers
+nothing reads as a working guarantee (D93).
+
+**A spawn deny-gate for D87.** Denying every `agents.spawn` whose brief lacks
+the store line is the one act a hook can express on a dispatch, but it blocks
+every unrelated dispatch in a wired repository until its briefs comply, for a
+line the child's own `AGENTS.md` already names the path of (D93).
 
 **User-wide-only wiring for the hooks, or dropping the hook's per-repo gate.** A
 `--user` block fires in every Vibe session in every folder, so per-repo consent

@@ -144,9 +144,9 @@ git config gitlore.hooksDir "$plugin/scripts/git-hooks"
 gitlore_exclude_masks "$mempath"
 
 # --- the hooks wiring (D93, D94, D95) ---------------------------------------
-# Five foreign hooks out of the installed snapshot. The store line (D93) is
-# the subagent briefing; the D94 adapters drive the CC index-sync and compose
-# guards per tool call (matchers in their own dialect); the upgrade notice
+# Four foreign hooks out of the installed snapshot. The D94 adapters drive the
+# CC index-sync and compose guards per tool call (matchers in their own
+# dialect); the upgrade notice
 # (D95) records the installed snapshot into a session-keyed marker and reports
 # a mid-session change once, as a post_tool report (its text rides
 # additional_context — Vibe drops systemMessage, probed 2026-11-26). Hook
@@ -166,7 +166,6 @@ hooks_block_end='# END gitlore: managed'
 hook_block_body() {
   local rw='re:^(edit|write_file|bash)$' pre=pre_tool post=post_tool
   echo "$hooks_block_begin"
-  hook_stanza subagent-store-line "$pre" task
   hook_stanza index-sync-pre "$pre" "$rw"
   hook_stanza index-sync-post "$post" "$rw"
   hook_stanza index-compose "$post" "$rw"

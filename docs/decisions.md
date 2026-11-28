@@ -262,7 +262,7 @@ subagent is told so it can. [active-recall.md](references/active-recall.md)
   bodies, no state
 - **D87** — a `SubagentStart` hook gives every subagent except a fork one line
   naming the store and saying its index is not loaded there, to be read once
-  before a recall
+  before a recall; a Mistral Vibe subagent gets no such hook line (D93)
 - **D92** — the store index reaches a session's context once: by the harness's
   session-start load where the harness does that, and by the first recall's Read
   where it does not; later recalls in the same session decide from the copy
