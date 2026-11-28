@@ -12,6 +12,12 @@ unset CDPATH
 # into that project. A test that needs it sets it itself.
 unset CLAUDE_PROJECT_DIR
 
+# Several messages have an agent arm and a user arm chosen by CLAUDECODE, and
+# preflight warns on CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: inherited from the
+# session that runs the gates, either one picks a test's variant for it. A test
+# that relies on one sets it on its own `run`.
+unset CLAUDECODE CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
+
 # The suites assert with `[[ … == *glob* ]]`, and under bash < 4.1 a failing
 # non-final `[[ ]]` does not fail a bats test, so a run there reports green for
 # assertions it never checked. Refused here, where every suite loads, rather
