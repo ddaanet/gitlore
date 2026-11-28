@@ -1,0 +1,3 @@
+## Current task
+
+Investigate the D92 discrepancy recorded in TODO.md: D92 (docs/references/active-recall.md) says a Claude Code main session carries the store index from the session-start load, but on CC 2.1.332 neither an interactive session in this repository nor a `claude -p` parent held any `memory/MEMORY.md` index lines, while `.claude/settings.json` sets no `autoMemoryDirectory`. First action: find what is meant to put `memory/MEMORY.md` into a session's context at start (the SessionStart hook, an auto-memory directory setting, or a symlink under `~/.claude/projects`), and report before changing D92 or the load.

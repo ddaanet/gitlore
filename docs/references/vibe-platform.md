@@ -39,7 +39,8 @@ assembled at install · user-wide-only wiring without a per-repo option ·
 disabling the per-repo gate on the `--user` hook · removing the other scope's
 hook block on every install · the main agent merging inline under Vibe · a Vibe
 agent profile for the memory-merger · a per-call worktree-drift check · the
-upgrade notice through `systemMessage`.
+upgrade notice through `systemMessage` · keeping the inert rewrite hook for D87
+· a spawn deny-gate for D87.
 
 ---
 
@@ -132,12 +133,10 @@ The foreign hook runs under the command sandbox. The first observation said
 otherwise: one probe hook's write outside the workdir failed silently while an
 in-workdir write succeeded; the reconciled probe set (2026-11-26) finds hook
 commands write `/tmp` just fine, and the only area observed closed is the
-session-log scratchpad. The reads-and-computes-only shape of the hook scripts is
-their own restraint, not a boundary the sandbox enforces. The rest of D87's
-Claude Code surface splits: the index-sync, composition and upgrade-notice
-guards got subjects (D94, D95); the relay drain and the worktree-drift guard did
-not (ledger below), and Vibe's `Edit` is not CC's line-deleting one for the weld
-pair.
+session-log scratchpad. Beyond D87, the Claude Code hook surface splits: the
+index-sync, composition and upgrade-notice guards got subjects (D94, D95); the
+relay drain and the worktree-drift guard did not (ledger below), and Vibe's
+`Edit` is not CC's line-deleting one for the weld pair.
 
 **D94 — The index guards run per watched tool call, through a shim adapter**
 

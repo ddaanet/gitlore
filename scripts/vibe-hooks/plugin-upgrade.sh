@@ -34,7 +34,7 @@ source "$here/_shim.sh"
 payload=$(cat)
 
 # The session cwd rides on stdin and the process is spawned there; same gate
-# as the store line: the install's gitlore.hooksDir pin is the wired mark, so
+# as the other Vibe hooks (_vibe_wired_gate): the install's gitlore.hooksDir pin is the wired mark, so
 # user-wide wiring stays silent in repos that never ran the install.
 # ROOT, the install the hook command baked (--user and project wiring
 # both resolve here; GITLORE_VIBE_SNAPSHOT_TAG keeps tests off real git
