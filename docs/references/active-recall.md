@@ -116,9 +116,14 @@ reaches the subagent before its first prompt; stdin carries `agent_id`,
 `agent_type`, `cwd`, `session_id`, `transcript_path` and `prompt_id`;
 `CLAUDE_PROJECT_DIR` is set; a `SendMessage` resume fires the event again with
 the same `agent_id`, and the resumed agent's context holds only the first
-injection's line. Not probed: a hook registered by a plugin rather than project
-settings, and whether a fork sees the parent's `MEMORY.md` (the control failed;
-the Claude Code docs say a fork inherits auto memory).
+injection's line.
+
+Probed on CC 2.1.332 in this repository under `claude -p`, the plugin loaded
+with `--plugin-dir`: the plugin-registered hook fires the same way (the debug
+log names it `plugin gitlore@inline`) and its line reaches a `general-purpose`
+subagent. A fork, for which the hook emits nothing, holds the parent's
+session-start store line. The parent of that run held no `MEMORY.md` index
+lines, so what a fork inherits of the index is whatever the parent holds (D92).
 
 ---
 
