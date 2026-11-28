@@ -120,10 +120,11 @@ injection's line.
 
 Probed on CC 2.1.332 in this repository under `claude -p`, the plugin loaded
 with `--plugin-dir`: the plugin-registered hook fires the same way (the debug
-log names it `plugin gitlore@inline`) and its line reaches a `general-purpose`
-subagent. A fork, for which the hook emits nothing, holds the parent's
-session-start store line. The parent of that run held no `MEMORY.md` index
-lines, so what a fork inherits of the index is whatever the parent holds (D92).
+log names it `plugin gitlore@inline`), and a `general-purpose` subagent quotes
+its line from its context. A fork, for which the hook emits nothing, quotes the
+parent's SessionStart line (D85) and no D87 line, so it meets D92's question
+with the store path in hand. That run's parent held no `MEMORY.md` index lines,
+so whether a fork inherits an index its parent does hold is unprobed.
 
 ---
 
