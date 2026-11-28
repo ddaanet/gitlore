@@ -175,7 +175,9 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 # HEAD past the newest tag, so only a tag-aware install lands on a tag.
 make_dist_origin() {
   origin="$BATS_TEST_TMPDIR/origin.git"
-  git clone -q --depth 1 "file://$PLUGIN_ROOT" "$origin"
+  # --no-tags: a release tag on the checkout's HEAD would land on the commit
+  # dist-v0.0.1 tags below, and describe --exact-match could name it instead.
+  git clone -q --depth 1 --no-tags "file://$PLUGIN_ROOT" "$origin"
   git -C "$origin" config user.name tester
   git -C "$origin" config user.email tester@example.invalid
   git -C "$origin" tag dist-v0.0.1
