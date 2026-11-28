@@ -19,6 +19,8 @@
 #   rewrite-guard.sh        refuse a divergence on rewritten history (D62)
 #   resolve-sync-tiers.sh   commit dirty tiers and fast-forward their `live`
 #   resolve-sync-memory.sh  commit dirty memory itself (the FR11 commit path)
+#   resolve-commit-takes.sh land the tier moves a take staged in their own
+#                            bookkeeping commit, ahead of the approved one
 #   resolve-push.sh         publish every store to its own remote
 #   resolve-merge-stores.sh take whatever each store's remote holds, without
 #                            publishing
@@ -48,6 +50,8 @@ source "${BASH_SOURCE[0]%/*}/commit-summary.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-sync-tiers.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-sync-memory.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-commit-takes.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-push.sh"
 # shellcheck disable=SC1091
@@ -139,10 +143,10 @@ gitlore_guard_stale_merge_state() {
       # unchanged — and by the time a gate meets it again the merger may already
       # have synthesized and staged an answer, which discarding the merge would
       # throw away. A merge whose authority moved meanwhile lands against the
-      # old one: a moved local `live` refuses the continuation's `HEAD:live`
-      # push, which can re-prepare it, and a moved remote is met by the next
-      # /gitlore:push, which prepares the next merge. Either costs one cycle;
-      # re-preparing every stale merge costs a synthesis.
+      # old one: a moved local `live` refuses the continuation's move of `live`
+      # to the merge commit, which can re-prepare it, and a moved remote is met
+      # by the next /gitlore:push, which prepares the next merge. Either costs
+      # one cycle; re-preparing every stale merge costs a synthesis.
       statefile=$(gitlore_merge_state_file "$mempath")
       # A preparation interrupted between its merge and its briefing left a
       # marker; the merge itself is staged in the store, so the briefing is

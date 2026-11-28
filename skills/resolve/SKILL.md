@@ -15,8 +15,15 @@ You are resolving a gitlore memory submodule from divergence.
 **Standalone** (user ran `/gitlore:resolve` or state is unclear): Run the resolver:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/resolve.sh"
+gitlore-resolve
 ```
+
+`gitlore-resolve` is the plugin `bin/` entry for `scripts/resolve.sh`: under
+Claude Code `bin/` entries sit on PATH; in a Mistral Vibe session the loaded
+skill's text ends with the base directory line naming this skill's directory,
+and the entry point is two levels up from it, at
+`$<base>/../../bin/gitlore-resolve` — substitute that path when the bare name
+does not resolve.
 
 Exit codes:
 - `0` — healthy, or a report with nothing to do here (a store ahead, behind or staying local). Summarize, relaying every `gitlore:` line the script printed, and stop.
@@ -60,7 +67,7 @@ The store line names which repository diverged: the project memory store, or a t
 
 ## Dispatch memory-merger sub-agent (turn 1 — synthesis)
 
-Use the `Task` tool with `subagent_type: "gitlore:memory-merger"`. Pass the state-file path, the continuation command, and any problem lines the directive carried. The sub-agent synthesizes, stages the paths it merged in the store, and returns a prose summary. Leave the dispatch's `name` unset: an unnamed sub-agent returns once, as the tool result, while a named one becomes a teammate whose report and idle notices each arrive as a separate message. Capture the `agentId`.
+Under Mistral Vibe, which has no `Task` tool, follow [vibe-dispatch.md](references/vibe-dispatch.md): `agents.spawn` starts the child and `agents.send_message` resumes it. Under Claude Code use the `Task` tool with `subagent_type: "gitlore:memory-merger"`. Pass the state-file path, the continuation command, and any problem lines the directive carried. The sub-agent synthesizes, stages the paths it merged in the store, and returns a prose summary. Under Claude Code leave the dispatch's `name` unset: an unnamed sub-agent returns once, as the tool result, while a named one becomes a teammate whose report and idle notices each arrive as a separate message. Capture the `agentId`.
 
 ## Approve or reject (turn 2 — resume)
 
@@ -68,7 +75,7 @@ Read the sub-agent's summary. Compare against session context: does the synthesi
 
 `No conflict.` is one of its valid answers — the prepared merge was already right and it changed nothing. Judge it as you would any other summary, against what the two sides actually did; it is a finding to check, not an admission that the sub-agent skipped the work.
 
-Resume via `SendMessage` to the `agentId`:
+Resume via `SendMessage` to the `agentId` (Vibe: `agents.send_message`):
 - If correct: `"approved"`.
 - If anything is off: `"rejected: <specific reason>"` — the sub-agent re-synthesizes and returns a new summary; loop back to evaluating it.
 
@@ -82,7 +89,7 @@ The sub-agent reports the continuation's exit status. The merge landed once its 
 
 ## Loop
 
-After the sub-agent exits, run `"${CLAUDE_PLUGIN_ROOT}/scripts/resolve.sh"` again to check for a second flavor. Its outcomes:
+After the sub-agent exits, run `gitlore-resolve` again to check for a second flavor. Its outcomes:
 - A directive: go to **Parse directive**.
 - Exit 0: the merge is resolved; go on to **Resume commit**.
 - A non-zero exit whose output holds a pin line: handle it as [pin-and-abort.md](references/pin-and-abort.md) says, then go to **Summarize**, skipping **Resume commit**.

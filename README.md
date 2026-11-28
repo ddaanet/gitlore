@@ -1,6 +1,7 @@
 # gitlore
 
-A Claude Code plugin that makes Claude's auto-memory versioned, shared, and git-backed.
+A plugin for Claude Code and Mistral Vibe that makes Claude's auto-memory
+versioned, shared, and git-backed.
 
 ## Install
 
@@ -22,6 +23,41 @@ automatically: direnv is approved if available, otherwise a global shim is insta
 under `~/.gitlore/bin/` and install prints the one-line `PATH` addition to add to
 your shell rc. Either way, Claude Code's auto-memory redirects into the submodule on
 the next session.
+
+## Mistral Vibe
+
+The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
+From a gitlore checkout:
+
+    scripts/vibe/install.sh
+
+installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
+clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
+repository for Vibe sessions: the memory store path in a managed block that
+replaces itself at the end of `AGENTS.md`, the sandbox-mask excludes, the
+gitlore hook directory, and a managed hook block in `.vibe/hooks.toml` —
+per-tool-call index sync and composition for memory-file edits, and a
+once-per-episode upgrade notice when the installed snapshot changes
+mid-session. Add `--user` to wire the hooks
+machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository; an
+install leaves the other scope's block as it is. Update
+with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
+with `vibe -c` afterwards, which resumes it. On a clone made without
+`--recurse-submodules` the install refuses until
+`git submodule update --init` has checked the memory store out.
+
+Vibe has no session start and no launcher, so there, unlike under Claude Code,
+the memory index is not preloaded — the first `/gitlore:recall` in a session
+reads it — and post-batch index composition and the worktree-drift guard have
+no subject. No wiring briefs a Vibe subagent with the store path: a dispatch
+travels as `agents.spawn`, which hooks observe but cannot rewrite, and the
+child is its own session that reads the repository's `AGENTS.md` itself — the
+managed store-line block is the channel that reaches it, and a dispatch brief
+needing recall carries the line. The shipped `gitlore:subagent-store-line`
+hook (on a `task` dispatch) fires nothing under the Unified Harness, where no
+call named `task` occurs; whether it switches to a deny-gate or is removed is
+recorded as an open decision in `docs/references/vibe-platform.md`. Everything
+else behaves as documented above.
 
 ## Requirements
 

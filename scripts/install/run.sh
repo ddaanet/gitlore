@@ -2,6 +2,9 @@
 set -euo pipefail
 unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) captures below
 
+# The invocation as typed, every argument shell-quoted, for the sandbox re-run line.
+rerun_args=$(printf ' %q' "$@")
+
 mempath="${1:-memory}"
 remote_mode="${2:-auto}"
 remote_url="${3:-}"
@@ -16,6 +19,14 @@ export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"
 
+# A memory url the person supplies is refused when it holds a secret, before
+# anything is installed: create-remote.sh wires it as origin, where git prints it
+# as given. The url gh resolves in auto mode never carries one.
+if [ "$remote_mode" = url ] && gitlore_url_has_credential "$remote_url"; then
+  echo "gitlore: $(gitlore_credential_url_refusal "$remote_url" "nothing was installed")" >&2
+  exit 1
+fi
+
 # Must be at repo root. `pwd -P`, not `$PWD`: git reports the toplevel with its
 # symlinks resolved, and a caller standing at the root through a symlinked path
 # — macOS `$TMPDIR` is one, and a symlinked home or checkout is another — would
@@ -28,13 +39,7 @@ toplevel=$(git rev-parse --show-toplevel)
 # up to the parent repo — staging the parent's HEAD as the memory gitlink and
 # creating branches in the parent. A linked worktree's per-worktree git dir
 # differs from the common git dir; the main worktree's matches.
-git_dir=$(cd "$(git rev-parse --git-dir)" && pwd)
-common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd)
-if [ "$git_dir" != "$common_dir" ]; then
-  echo "gitlore: run /gitlore:install from the main worktree, not a linked worktree ($PWD)." >&2
-  echo "gitlore: the main worktree is at $(dirname "$common_dir")." >&2
-  exit 1
-fi
+gitlore_require_main_worktree /gitlore:install || exit
 
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the
@@ -47,7 +52,7 @@ for probe_dir in "$toplevel" "$common_dir_abs"; do
     {
       echo "gitlore: cannot write to '$probe_dir' — the command sandbox is blocking install."
       echo "gitlore: re-run with the sandbox disabled:"
-      echo "  bash '${BASH_SOURCE[0]}' '$mempath'"
+      echo "  bash $(printf '%q' "${BASH_SOURCE[0]}")$rerun_args"
     } >&2
     exit 3
   fi

@@ -38,6 +38,12 @@ source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 # check_url.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
+# gitlore_add_tier_seed_remote.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-seed.sh"
+# gitlore_exclude_store_masks, the mounted tier's sandbox-mask exclude (D89).
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
 
 # Temp paths this run owns: the create branch's seed repo and the pre-run copy
 # of MEMORY.md. One EXIT trap covers both on every exit, including the die paths.
@@ -161,6 +167,16 @@ while IFS= read -r existing; do
   if [ "$existing" = "$name" ]; then die "'$name' is already a mounted tier."; fi
 done < <(gitlore_tier_paths "$mempath")
 
+# A url holding a secret is refused before any git call takes it, in both
+# modes, and before check_url, so no message shows it as given: git prints a
+# url as given, in its errors, in .gitmodules and in the tier's config, so a
+# token handed over here would reach all of them. A url derived from gh below
+# never carries one.
+if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
+  undone="nothing was mounted"
+  [ "$mode" != create ] || undone="no tier was created and $undone"
+  die "$(gitlore_credential_url_refusal "$url" "$undone")"
+fi
 if [ "$mode" = "mount" ]; then
   [ -n "$url" ] || die "mount needs a 'url=' for the existing tier remote."
   check_url "$url"
@@ -178,59 +194,14 @@ fi
 # not ours to know.
 created_visibility=""
 if [ "$mode" = "create" ]; then
-  # A url supplied for create is pushed to before anything is mounted, so it is
-  # checked here as well as at the mount below.
-  if [ -n "$url" ]; then check_url "$url"; fi
-  if [ -z "$url" ]; then
-    command -v gh >/dev/null 2>&1 || \
-      die "create without a 'url=' needs the gh CLI to make the remote. Install gh, or create the repo yourself and re-run with url=."
-    gh auth status >/dev/null 2>&1 || \
-      die "create without a 'url=' needs gh to be authenticated (gh auth login), or create the repo yourself and re-run with url=."
-    owner=$(gh api user -q .login) || die "could not determine the gh account to create the tier remote under."
-    full_name="${owner}/${name}-memory"
-    gh repo create "$full_name" --private || die "gh repo create $full_name failed."
-    url=$(gh repo view "$full_name" --json sshUrl -q .sshUrl) || url=""
-    [ -n "$url" ] || die "created $full_name but could not resolve its URL."
-    created_visibility="private"
-  fi
-
-  seed=$(mktemp -d "${TMPDIR:-/tmp}/gitlore-tier-seed.XXXXXX")
-  # `-b main`: the tier remote's default branch MUST stay `main` with `live`
-  # alongside. A `live` default gets checked out AS A BRANCH by the mount, and
-  # the ff-only `fetch origin live:live` then refuses to update a checked-out
-  # branch — propagation-in would die at the first hop.
-  git init -q -b main "$seed"
-  # jq quotes the description into a JSON string, which is a valid YAML double-
-  # quoted scalar. Interpolating it raw truncates the frontmatter at the first
-  # `"` the agent supplied — `Facts about the "core" team` reads back as garbage
-  # — and a trailing backslash would eat the closing quote outright. Same
-  # treatment gitlore_set_frontmatter_description already gives an edit.
-  desc_quoted=$(jq -Rn --arg d "$description" '$d')
-  {
-    printf -- '---\ndescription: %s\n---\n\n' "$desc_quoted"
-    printf '# %s tier index\n\n' "$name"
-    printf 'One line per fact, same format as a project index. Facts here travel\n'
-    printf 'to every repo that mounts this tier.\n'
-  } > "$seed/MEMORY.md"
-  git -C "$seed" add MEMORY.md
-  git -C "$seed" commit -q -m "Seed $name tier index"
-  git -C "$seed" branch live
-  git -C "$seed" remote add origin "$url"
-  # main first so the remote's default branch settles on it, live second.
-  if ! push_err=$(git -C "$seed" push -q -u origin main 2>&1); then
-    die "could not push the seeded tier to $url. git said: $push_err"
-  fi
-  if ! push_err=$(git -C "$seed" push -q origin live 2>&1); then
-    die "pushed main but not live to $url. git said: $push_err"
-  fi
-  rm -rf "$seed"
-  seed=""
+  gitlore_add_tier_seed_remote
 fi
 
 # ---------------------------------------------------------------- mount branch
 # --name pins the submodule's registered name to the mount path, so discovery by
 # enclosure and the manifest agree on one identifier. Re-check the url: in create
-# mode it may have been derived from gh since the check above.
+# mode it may have been derived from gh since the check in
+# scripts/lib/add-tier-seed.sh.
 check_url "$url"
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
   die "submodule add failed for $url. git said: $add_err"
@@ -240,17 +211,20 @@ tierpath="$mempath/$name"
 # Guard the submodule escape: without this, a failed add would leave `git -C`
 # operating on the memory store itself.
 [ -e "$tierpath/.git" ] || die "submodule add reported success but $tierpath is not a checkout."
+# The tier ignores the sandbox's masks before anything commits in it: a session
+# start writes this block only from the next session (D89).
+gitlore_exclude_store_masks "$tierpath"
 
 # `submodule add` recorded $url as given: the tier's own remote keeps it, so
 # pushes stay on the transport the person chose. The tracked entry takes the
 # https form, which a clone fetches with no GitHub SSH key. The rewrite dirties
 # the .gitmodules `submodule add` staged, so it is staged again.
-https_url=$(gitlore_github_https_url "$url")
-if [ "$https_url" != "$url" ]; then
-  git config --file "$mempath/.gitmodules" "submodule.${name}.url" "$https_url" || \
-    die "could not record the https url for tier '$name' in $mempath/.gitmodules."
+recorded_url=$(gitlore_github_https_url "$url")
+if [ "$recorded_url" != "$url" ]; then
+  git config --file "$mempath/.gitmodules" "submodule.${name}.url" "$recorded_url" || \
+    die "could not record the tracked url for tier '$name' in $mempath/.gitmodules."
   git -C "$mempath" add -- .gitmodules || \
-    die "could not stage $mempath/.gitmodules after recording the https url for tier '$name'."
+    die "could not stage $mempath/.gitmodules after recording the tracked url for tier '$name'."
 fi
 gitlore_warn_private_under_public "tier remote" "$url" "$created_visibility"
 
@@ -330,9 +304,11 @@ fi
 manifest="$mempath/.gitlore-tiers"
 # The manifest is documented as hand-editable (final message below), so a hand
 # edit, an agent Edit, or any writer that leaves the last line bare must not
-# have this append weld onto it — same guard gitlore_compose_write and
-# gitlore_index_merge already carry, separator-only, never normalisation.
-if [ -s "$manifest" ] && [ "$(tail -c 1 "$manifest" | wc -l | tr -d ' ')" = 0 ]; then
+# have this append weld onto it — the guard gitlore_file_ends_unterminated
+# holds for this file and mask-exclude.sh, and gitlore_compose_write and
+# gitlore_index_merge carry in their own copy: separator-only, never
+# normalisation.
+if gitlore_file_ends_unterminated "$manifest"; then
   printf '\n' >> "$manifest"
 fi
 printf '%s\n' "$name" >> "$manifest"

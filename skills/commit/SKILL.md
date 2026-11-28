@@ -16,8 +16,9 @@ Before drafting the summary, invoke the `gitlore:memory-writing` skill and hold
 every pending memory change against it: whether the fact belongs in the store at
 all, what its body claims, which tier it sits in, and whether its index line
 carries the literal a future session arrives holding, or for a HOW line the task
-condition. Land those fixes first — the summary describes the facts as they will
-be committed.
+condition. Its `Owner:`, `Learning:` and `Forward value:` lines go in the reply
+for each fact, ahead of the summary and never inside it. Land those fixes first
+— the summary describes the facts as they will be committed.
 
 ## Summary format
 
@@ -78,21 +79,34 @@ content now lives.
    Do not run any commit command in the same turn as the draft.
 2. A request to commit memory is not approval of a summary the user has not
    seen. Only the user's reply to the shown summary approves it.
-3. On an approving reply, run from the repo root, with the approved text
-   verbatim on stdin through a quoted heredoc so the shell expands nothing:
+3. On an approving reply, run it from the memory store, the path the
+   `gitlore: the memory store is at <path>` line in your context names, in a
+   subshell so your shell stays where it is, with the approved text verbatim on
+   stdin through a quoted heredoc so the shell expands nothing. With no such
+   line in your context, run it from the repository root and tell the user the
+   line was missing:
 
 ```bash
-gitlore-commit <<'EOF'
+(cd "<memory store path>" && gitlore-commit <<'EOF'
 <approved summary, verbatim>
 EOF
+)
 ```
+
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-commit`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-commit` —
+substitute that path into the block above when the bare name does not
+resolve.
 
 4. Relay the command's output. An exit 0 can still name `/gitlore:merge` as the
    next step, for a tier the commit left unrecorded or a diverged `live`; relay
    that as the next step. If it exits non-zero, surface the output
    verbatim and stop; do not retry with altered text. The exceptions are an
    abort that tells you to run `gitlore-compose`: run it, then retry with the
-   same text; and output containing `gitlore: memory merge prepared`, which
+   same text, unless `gitlore-compose` itself exits non-zero, in which case relay
+   its output and stop, with no retry; and output containing `gitlore: memory merge prepared`, which
    hands over to the `gitlore:resolve` skill: invoke it, without asking. If that retry is refused because a store has changes and no
    section, redraft and get approval again.
 5. If the user asks for changes, redraft the summary, show it again, and end

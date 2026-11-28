@@ -13,14 +13,14 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Skill(gitlore:memory-writing)"
      > Memory pushed to this remote may contain any context Claude has recorded — project details, decisions, or incidental session content. Each memory commit is reviewed and confirmed before it's pushed, so you control what goes up.
      Ask for explicit confirmation. Treat only a clear affirmative as approval.
    - If the user prefers a different host or already has an empty remote, ask for the clone URL and use **url mode**.
-   - If `gh` is unavailable/unauthed and the user has no URL, or the user declines remote creation, use **local-only mode** (memory works in-repo; a remote can be added later).
+   - If `gh` is unavailable/unauthed and the user has no URL, or the user declines remote creation, use **local-only mode** (memory works in-repo).
 
 3. **Run the installer** with the confirmed mode. This step writes `.gitmodules`, absorbs the memory submodule gitdir under `.git/`, and pushes a remote — all of which the Claude Code command sandbox blocks. Run it with the sandbox **disabled**.
    - Auto-create (default): `"${CLAUDE_PLUGIN_ROOT}/scripts/install/run.sh" "<memory-path>"`
    - Existing URL: `"${CLAUDE_PLUGIN_ROOT}/scripts/install/run.sh" "<memory-path>" url "<remote-url>"`
    - Local-only: `"${CLAUDE_PLUGIN_ROOT}/scripts/install/run.sh" "<memory-path>" local`
 
-   If it exits non-zero with a "command sandbox is blocking install" message, re-run the exact command it prints (same invocation, sandbox disabled). Surface stderr verbatim on non-zero exit and stop. Relay stdout and stderr to the user on success.
+   If it exits non-zero with a "command sandbox is blocking install" message, re-run the exact command it prints (the same invocation, mode and url included, sandbox disabled). Surface stderr verbatim on non-zero exit and stop. Relay stdout and stderr to the user on success.
 
 4. **Review the migrated facts.** Only when the installer reported `gitlore: migrated auto-memory from <src> into <path>`. That store came from Claude Code's own auto-memory, written under generic memory instructions with no review gate and no index cap; a scaffolded store has nothing to review, so skip this step when the line is absent.
 

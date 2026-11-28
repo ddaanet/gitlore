@@ -25,6 +25,12 @@ and that commit restructures lines without adding text, so it adds none either
 gitlore-push
 ```
 
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-push`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-push` —
+substitute that path when the bare name does not resolve.
+
 Exit codes:
 
 - `0` — done. Relay the `gitlore:` lines verbatim: which stores moved, how many
@@ -40,7 +46,8 @@ Exit codes:
   diverged. Go to **Diverged** below.
 - Non-zero **without** it — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, unreachable host, a refusal git did
-  not attribute to divergence) and the next action.
+  not attribute to divergence) and any next action. A missing remote is stated
+  with no action: relay it as it stands.
 
 If the call is denied rather than failing, nothing has happened — no ref moved
 and no merge was prepared. Hand the user the same command with a `!` prefix to

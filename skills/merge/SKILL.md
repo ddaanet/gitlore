@@ -21,6 +21,12 @@ publishing this repo's; this skill is the half that discloses nothing.
 gitlore-merge
 ```
 
+In Claude Code every installed plugin's `bin/` is on PATH and `gitlore-merge`
+resolves by bare name. In a Mistral Vibe session the loaded skill's text ends
+with the base directory line naming this skill's directory, and the entry
+point is two levels up from it, at `$<base>/../../bin/gitlore-merge` —
+substitute that path when the bare name does not resolve.
+
 Exit codes:
 
 - `0` — done. Relay the `gitlore:` lines verbatim: which stores moved and to
@@ -30,7 +36,8 @@ Exit codes:
   diverged. Go to **Diverged** below.
 - Non-zero **without** it — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, an unreachable host, uncommitted
-  changes in a store) and the next action.
+  changes in a store) and any next action. A missing remote is stated with no
+  action: relay it as it stands.
 
 If the call is denied rather than failing, nothing has happened — no ref moved
 and no merge was prepared. Hand the user the same command with a `!` prefix to
@@ -110,16 +117,16 @@ take repairs from scratch.
   memory's remote, which `/gitlore:resolve` and `revert-pin` do not read, so if
   that checkout is gone nothing in the plugin is known to revert it: say so
   rather than sending the user to `/gitlore:resolve`. When it goes on `the tier
-  has no remote and does not hold it …`, no push can supply the commit: the user
-  mounts the tier against a remote or unmounts it. Relay the line; the user
-  holds the urls.
+  has no remote and does not hold it …`, no push can supply the commit: relay the
+  line.
 
 ## Correcting what arrived
 
 Adopting a merged tier index into the root index is the run's work. Never
 rebuild the root index's block for a tier from the tier's `MEMORY.md` by hand;
 what a take leaves behind — a dirty memory store, the moved tier pointer and the
-recomposed root index — rides the next memory commit.
+recomposed root index — lands in a commit of its own when the next approved
+memory commit runs, or in that commit when memory holds no other change.
 
 Land upstream's lines first and author any correction to them as a later change
 of this repo's own. A take that also rewords what it took is indistinguishable
@@ -136,7 +143,7 @@ whether a commit has recorded the recomposed root index yet — a take on a clea
 store commits its own bookkeeping, while a take on a dirty store leaves that
 write for the next memory commit. So run
 `git -C "<mempath>" show HEAD:MEMORY.md`, where `<mempath>` is
-the absolute path the session-start line `gitlore: the memory store is at …`
+the absolute path the line `gitlore: the memory store is at …` in your context
 names, and look for the line before assuming one
 pass suffices: present there, removing it from the root index is enough; absent
 there, remove it from the tier's own `MEMORY.md` in the same change.

@@ -16,10 +16,26 @@ source "$PLUGIN_ROOT/scripts/lib/util.sh"
 mode="${2:-auto}"
 url_arg="${3:-}"
 
-# Idempotency: a real (non-placeholder) origin already wired → nothing to do. A
-# placeholder origin is a local-only install a `git submodule sync` has copied
-# out of `.gitmodules`; it names no repository, so the slot is still ours.
-gitlore_store_has_no_remote "$mempath" || exit 0
+record_gitmodules_url() {
+  # Args: $1 = origin's url. Writes its tracked https form, credentials cut,
+  # into .gitmodules and stages it; the one writer for both wiring a remote and
+  # repairing a stale placeholder. A hand-added origin can carry a token, and
+  # .gitmodules is tracked.
+  git config --file .gitmodules "submodule.${GITLORE_SUBMODULE_NAME}.url" \
+    "$(gitlore_url_without_userinfo "$(gitlore_github_https_url "$1")" login)"
+  git add .gitmodules
+}
+
+repair_placeholder_gitmodules() {
+  # A real origin whose .gitmodules url is still the placeholder (a hand
+  # `git remote add` inside memory) leaves a fresh clone unable to initialize
+  # memory. origin keeps its url untouched, so no `submodule sync`, which would
+  # copy the https form over it.
+  local recorded
+  recorded=$(git config --file .gitmodules --get "submodule.${GITLORE_SUBMODULE_NAME}.url" || true)
+  gitlore_is_placeholder_url "$recorded" || return 0
+  record_gitmodules_url "$(git -C "$mempath" config --get remote.origin.url)"
+}
 
 wire_and_push() {
   # Args: $1 = remote URL. Wires origin, rewrites .gitmodules URL, pushes live.
@@ -39,9 +55,7 @@ wire_and_push() {
   else
     git -C "$mempath" remote add origin "$remote_url"
   fi
-  git config --file .gitmodules "submodule.${GITLORE_SUBMODULE_NAME}.url" \
-    "$(gitlore_github_https_url "$remote_url")"
-  git add .gitmodules
+  record_gitmodules_url "$remote_url"
   if ! gitlore_git -C "$mempath" push -u origin live; then
     echo "gitlore: wired the remote but could not push memory's live branch; the install goes on. Run /gitlore:push to publish it." >&2
     return 0
@@ -50,8 +64,16 @@ wire_and_push() {
 
 local_only_notice() {
   echo "gitlore: installed local-only — memory is versioned in-repo with no remote." >&2
-  echo "gitlore: add a remote later by re-running /gitlore:install and supplying a URL." >&2
 }
+
+# Idempotency: a real (non-placeholder) origin already wired → nothing to wire,
+# only a placeholder .gitmodules url to repair. A placeholder origin is a
+# local-only install a `git submodule sync` has copied out of `.gitmodules`; it
+# names no repository, so the slot is still ours.
+if ! gitlore_store_has_no_remote "$mempath"; then
+  repair_placeholder_gitmodules
+  exit 0
+fi
 
 case "$mode" in
   url)

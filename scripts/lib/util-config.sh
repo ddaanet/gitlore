@@ -16,17 +16,27 @@
 # Whitespace safety: `-z` emits one NUL-terminated "key\nvalue" record per match,
 # so a submodule name or path containing spaces survives intact. (A field split on
 # the plain output loses both: for `[submodule "a b"]` it yields `b.path`, part of
-# the KEY.) Paths containing a newline are out of scope by construction — the
-# activation manifest is line-oriented, so such a tier could never be listed.
+# the KEY.)
 # No stderr redirect: --get-regexp is silent on no-match (rc=1, verified), so any
 # message here is a real failure worth seeing.
+# A path that is empty, absolute, or holds a `..` segment is not printed: the
+# `.gitmodules` arrives from a shared remote, and callers run git in
+# "$mempath/<path>", so such a path would act outside the store. A path holding
+# a newline is not printed either: the output is one path per line, so a caller
+# would read each of its lines as a path of its own, unchecked. Bound: the
+# check reads the path as text; a symlink inside the store is not followed or
+# checked.
 gitlore_tier_paths() {
-  local mempath="$1" rec
+  local mempath="$1" rec path
   [ -f "$mempath/.gitmodules" ] || return 0
   # LC_ALL=C: a NUL-delimited `read`,
   # against the bash 5.0-5.3 multibyte `read -d ''` overshoot (BP#65).
   while IFS= LC_ALL=C read -r -d '' rec; do
-    printf '%s\n' "${rec#*$'\n'}"
+    path="${rec#*$'\n'}"
+    case "$path" in
+      '' | /* | .. | ../* | */.. | */../* | *$'\n'*) continue ;;
+    esac
+    printf '%s\n' "$path"
   done < <(git config --file "$mempath/.gitmodules" -z --get-regexp '^submodule\..*\.path$')
   return 0
 }
@@ -34,16 +44,22 @@ gitlore_tier_paths() {
 # Print the tier paths listed in the activation manifest <mempath>/.gitlore-tiers,
 # in file order, one per line, whitespace-trimmed, skipping blank lines. The
 # manifest is the deliberate activation + precedence surface (listed = active,
-# order = precedence); a mounted but unlisted tier is dormant. No output (exit 0)
-# when the manifest is absent. (D17)
+# order = precedence); a mounted but unlisted tier is dormant. A tier listed
+# more than once counts once, at its first (highest-precedence) position. No
+# output (exit 0) when the manifest is absent. (D17)
 # Args: $1 = memory worktree path.
 gitlore_active_tiers() {
-  local manifest="$1/.gitlore-tiers" line
+  local manifest="$1/.gitlore-tiers" line seen=$'\n'
   [ -f "$manifest" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line#"${line%%[![:space:]]*}"}"     # trim leading whitespace
     line="${line%"${line##*[![:space:]]}"}"     # trim trailing whitespace
-    [ -n "$line" ] && printf '%s\n' "$line"
+    [ -n "$line" ] || continue
+    # Newline-delimited seen list: a path holds no newline (one per line), and
+    # bash 3.2 has no associative arrays.
+    case "$seen" in *$'\n'"$line"$'\n'*) continue ;; esac
+    seen="$seen$line"$'\n'
+    printf '%s\n' "$line"
   done < "$manifest"
   return 0
 }
@@ -149,21 +165,58 @@ gitlore_github_https_url() {
   esac
 }
 
+# Succeed when url $1 carries a secret: any userinfo in a non-ssh `scheme://`
+# url, and in an ssh url (`ssh://` or the scp form) any userinfo but a plain
+# login standing alone. The secret is exactly what the display rule cuts, so the two share one
+# parser. gitlore refuses such a url where a person hands it over
+# (`gitlore-add-tier`, install's url mode); one in the user's own config is
+# theirs, and is only shown cut.
+# Args: $1 = a url.
+gitlore_url_has_credential() {
+  [ "$(gitlore_url_for_display "$1")" != "$1" ]
+}
+
+# Print the refusal of url $1, which carries a secret, for $2, what the refusal
+# leaves undone ("nothing was mounted"). The url is shown cut, never as given,
+# and the cut form is the one to give: an ssh url whose userinfo does not open
+# with a plain login loses all of it, so the message says one may go back on.
+# Args: $1 = a url, $2 = what the refusal leaves undone.
+gitlore_credential_url_refusal() {
+  printf "the url given carries userinfo that can hold a secret, so %s. Give gitlore '%s' instead (an ssh url may name a plain login, as in git@host) and let a credential helper ('gh auth setup-git' for GitHub) or an ssh key authenticate, then try again.\n" \
+    "$2" "$(gitlore_url_for_display "$1")"
+}
+
 # Print url $1 as it may be shown. Userinfo in a non-ssh `scheme://` url is a
 # credential whatever its shape — `https://user:token@host`, `https://TOKEN@host`
-# — and goes whole. An ssh url names the login the reader needs to reach the
-# host, so `ssh://user:pw@host/path` and the scp form `user:pw@host:path` keep
-# the user and lose the `:pw`. A url with no userinfo, a local path and a `@`
-# that sits in a path or a query are printed as given.
+# — and goes whole. An ssh url keeps a plain login, which names the account
+# that reaches the host: the userinfo up to its first literal `:` is kept alone
+# when it is one (`user:pw@` shows `user@`), and otherwise the userinfo goes
+# whole (a percent-encoded `user%3Apw@`). Of the text before the authority's
+# last `@`, or before an scp url's last `@` when its userinfo is not a plain
+# login, only a plain login is printed. A url with no userinfo, a local path and
+# a `@` that sits in a path or a query are printed as given. Bound: a
+# `scheme://` url whose password holds a literal `/` is not seen as carrying
+# one, because the authority ends at the first `/`; it prints as given.
 # Args: $1 = a url.
 gitlore_url_for_display() {
   gitlore_url_without_userinfo "$1" login
 }
 
-# Print url $1 with its userinfo cut back to what $2 keeps: `login`, the user
-# of an ssh url, or `none`. The scp form `[user[:pw]@]host:path` is told from a
-# `@` in a plain path by the `:` that follows its `@`. Bound: a password holding
-# `@` is not parsed — the text after the authority's last `@` is the host.
+# Print url $1 with its userinfo cut back to what $2 keeps: `login`, or `none`.
+# Under `login`, an ssh url's userinfo up to its first literal `:` is kept, with
+# nothing after it, when it is a plain login: made solely of ASCII letters,
+# digits, `.`, `_` and `-`, a class spelled out letter by letter so no locale
+# widens it. Otherwise, empty included, the userinfo goes whole.
+# The scp form `[userinfo@]host:path` is told from a `@` in a plain path by the
+# `:` that follows its `@`. The host follows the authority's last `@` in a
+# `scheme://` url; in the scp form it follows the first `@` when the text before
+# that `@` is a plain login (`git@host:path@v2` keeps its path), and the last
+# `@` otherwise, so a password holding `@` leaves nothing of itself printed. So
+# of the userinfo only a plain login is printed. Bound: an scp url whose
+# userinfo is not a plain login and whose path holds `@` (`alice:pw@host:r@x`)
+# prints mangled, and is refused all the same; a `scheme://` url whose password
+# holds a literal `/` is not seen as carrying one, because the authority ends at
+# the first `/`, and prints as given.
 # Args: $1 = a url, $2 = `login` or `none`.
 gitlore_url_without_userinfo() {
   local url="$1" keep="$2" scheme rest authority userinfo host path
@@ -184,19 +237,37 @@ gitlore_url_without_userinfo() {
       esac
       case "$keep:$scheme" in
         login:ssh|login:git+ssh|login:ssh+git)
-          printf '%s://%s@%s%s\n' "$scheme" "${userinfo%%:*}" "$host" "$path" ;;
+          if gitlore_is_plain_login "${userinfo%%:*}"; then
+            printf '%s://%s@%s%s\n' "$scheme" "${userinfo%%:*}" "$host" "$path"
+          else
+            printf '%s://%s%s\n' "$scheme" "$host" "$path"
+          fi ;;
         *) printf '%s://%s%s\n' "$scheme" "$host" "$path" ;;
       esac ;;
     /*|./*|../*) printf '%s\n' "$url" ;;
     *@*:*)
       userinfo=${url%%@*}
-      rest=${url#*@}
-      if [ "$keep" = login ]; then
+      if gitlore_is_plain_login "$userinfo"; then
+        rest=${url#*@}
+      else
+        rest=${url##*@}
+      fi
+      if [ "$keep" = login ] && gitlore_is_plain_login "${userinfo%%:*}"; then
         printf '%s@%s\n' "${userinfo%%:*}" "$rest"
       else
         printf '%s\n' "$rest"
       fi ;;
     *) printf '%s\n' "$url" ;;
+  esac
+}
+
+# Succeed when $1 is a plain ssh login: non-empty, and made solely of ASCII
+# letters, digits, `.`, `_` and `-`. The class is enumerated, not a range, so
+# the locale cannot widen it.
+# Args: $1 = an ssh url's userinfo.
+gitlore_is_plain_login() {
+  case "$1" in
+    ""|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;;
   esac
 }
 
@@ -240,5 +311,5 @@ gitlore_warn_private_under_public() {
   [ -n "$vis" ] || vis=$(gitlore_repo_visibility "$url")
   [ "$vis" = "private" ] || return 0
   [ "$(gitlore_parent_visibility)" = "public" ] || return 0
-  echo "gitlore: warning: the $label $(gitlore_url_for_display "$url") is private but this repository is public, so an anonymous recursive clone of this repository fails at it whatever url .gitmodules records; making it public is the repository owner's call." >&2
+  echo "gitlore: warning: the $label $url is private but this repository is public, so an anonymous recursive clone of this repository fails at it whatever url .gitmodules records; making it public is the repository owner's call." >&2
 }

@@ -18,7 +18,7 @@ set -euo pipefail
 #
 # Guards exit 0 (FR12 coexistence, NFR8): not a gitlore repo, no memory
 # submodule, or a session-less worktree where memory was never checked out.
-# Exit 1 carries a message on stderr naming the next action — including a
+# Exit 1 carries a message on stderr naming any next action — including a
 # prepared merge routed to /gitlore:resolve when a store has diverged.
 
 # Defensive: a caller's env may carry leaked repo-local GIT_* vars (see
@@ -42,6 +42,18 @@ if [ $# -gt 0 ]; then
   echo "usage: gitlore-merge   (no arguments)" >&2
   exit 2
 fi
+
+# The launch repo, whatever directory the shell is in: a run from a
+# subdirectory or from inside the store behaves like one from the root.
+launch_rc=0
+gitlore_cd_launch_repo || launch_rc=$?
+case "$launch_rc" in
+  0 | 2) ;;
+  1)
+    echo "gitlore: merge: the project directory '$CLAUDE_PROJECT_DIR' cannot be entered." >&2
+    exit 1 ;;
+  *) exit 1 ;;
+esac
 
 mempath=$(gitlore_memory_path) || mempath=""
 
@@ -68,7 +80,7 @@ gitlore_merge_stores "$mempath"
 # degraded path — the root held unapproved work, and the moved tiers were staged
 # instead. Say so rather than leaving the user to discover it.
 if [ "$(gitlore_memory_dirty "$mempath")" = "1" ]; then
-  printf 'gitlore: the memory store has uncommitted changes. Anything this take staged rides the next memory commit (approved summary), and reaches the remote on the next /gitlore:push.\n'
+  printf 'gitlore: the memory store has uncommitted changes. Anything this take staged lands in a commit of its own when the next approved memory commit runs, or in that commit when memory holds no other change of its own, and reaches the remote on the next /gitlore:push.\n'
 fi
 
 exit 0

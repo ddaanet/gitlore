@@ -154,6 +154,31 @@ gitlore_has_submodule() {
   gitlore_memory_path >/dev/null
 }
 
+# Refuse a linked worktree: exit 0 in the main worktree; in a linked one, name
+# the main worktree on stderr and return 1. A git-dir that cannot be resolved
+# returns that failure's status. Args: $1 = the command to re-run there.
+gitlore_require_main_worktree() {
+  local git_dir common_dir
+  git_dir=$(cd "$(git rev-parse --git-dir)" && pwd) || return
+  common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd) || return
+  [ "$git_dir" != "$common_dir" ] || return 0
+  echo "gitlore: run $1 from the main worktree, not a linked worktree ($PWD)." >&2
+  echo "gitlore: the main worktree is at $(dirname "$common_dir")." >&2
+  return 1
+}
+
+# The line a subagent gets naming the memory store, shared by the Claude Code
+# SubagentStart hook and the Vibe task hook. Args: $1 = the store's absolute path.
+gitlore_subagent_store_line() {
+  printf '%s\n' "gitlore: the memory store is at $1; its index, $1/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."
+}
+
+# True when $1 is non-empty and its last byte is not a newline, so an append
+# would weld onto its last line. Args: $1 = file path.
+gitlore_file_ends_unterminated() {
+  [ -s "$1" ] && [ "$(tail -c 1 -- "$1" | wc -l | tr -d ' ')" = 0 ]
+}
+
 # Ref pinning the pending (divergent) commit while a merge is prepared. Under
 # the detached-at-`live` branch model no named branch holds that commit, and
 # `merge --abort` drops MERGE_HEAD — without this ref the only remaining handle
@@ -235,6 +260,12 @@ gitlore_probe_writable() {
 }
 
 # Exit 0 if a git stderr blob signals lock contention worth retrying, 1 if not.
+# The sleeps between lock retries, space-separated; the callers that retry
+# share it, so GITLORE_GIT_RETRY_SCHEDULE overrides them all.
+gitlore_git_retry_schedule() {
+  printf '%s\n' "${GITLORE_GIT_RETRY_SCHEDULE:-0.1 0.2 0.4 0.8 1.6 3.2 3.7}"
+}
+
 # Lowercases the haystack so casing in git's messages doesn't matter. See D13.
 # Args: $1 = the captured stderr text.
 gitlore_git_is_lock_error() {
@@ -261,7 +292,7 @@ gitlore_git_is_lock_error() {
 # the English lock messages match under any caller locale. See D13.
 gitlore_git() {
   local -a schedule
-  read -r -a schedule <<< "${GITLORE_GIT_RETRY_SCHEDULE:-0.1 0.2 0.4 0.8 1.6 3.2 3.7}"
+  read -r -a schedule <<< "$(gitlore_git_retry_schedule)"
   local errfile rc i=0
   errfile=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX")
   while :; do

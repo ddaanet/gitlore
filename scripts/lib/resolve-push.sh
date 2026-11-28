@@ -59,9 +59,7 @@ gitlore_push_stores() {
     # hold commits memory records: made from HEAD, so they go out.
     gitlore_ensure_live "$tierpath" || return 1
     if [ -z "$(git -C "$tierpath" config --get remote.origin.url || true)" ]; then
-      gitlore_say_for_agent_or_user \
-        "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared. Mount it against a remote or unmount it." \
-        "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared." >&2
+      printf '%s\n' "gitlore: tier '$tier' has no remote configured, so nothing written there is being shared." >&2
       return 1
     fi
     # Never push on top of a half-finished merge, at any level.
@@ -162,6 +160,9 @@ gitlore_push_stores() {
     [ -n "$tier" ] || continue
     tierpath="$mempath/$tier"
     [ -e "$tierpath/.git" ] || continue
+    # A tier another process checked out after the first pass skipped it holds
+    # nothing of ours, and has no local `live` unless its remote's HEAD names
+    # `live`: with none, leave it; the next push's first pass makes one.
     git -C "$tierpath" rev-parse -q --verify live >/dev/null || continue
     if ! git -C "$tierpath" merge-base --is-ancestor live origin/live; then
       if ! tier_err=$(gitlore_git -C "$tierpath" push -q origin live 2>&1); then

@@ -7,7 +7,8 @@ description: Decide whether a learning becomes a gitlore memory fact, and write 
 
 A memory states what is true, addressed to a reader who was not there: a
 future session with none of this one's context, arriving at an unknown moment
-for an unrelated reason. Remove the incident that produced it before saving.
+for an unrelated reason. A fact is more than the incident that produced it: the
+incident may stay as supporting evidence, never as the whole content.
 
 ## 1. Whether it should exist
 
@@ -23,14 +24,17 @@ that exposes a gap in the tooling files the missing sentence where it belongs
 before dropping the fact. A relocated fact leaves the store in the same change
 that lands it in its owner — file and index line together.
 
-1. **Is there an incident?** No incident, no entry — a relocation into a skill
-   or CLAUDE.md included. When a rule must exist, state it positively in the
+1. **Is there an incident?** Something that happened, whether or not the body
+   keeps it. No incident, no entry — a relocation into a skill or CLAUDE.md
+   included. When a rule must exist, state it positively in the
    step where it acts ("the commit lands before this file is written"), not as
    a prohibition on the agent.
 2. **Does another artifact own it?** Read `<mempath>/<tier>/owned-projects.md`
    for each line of `<mempath>/.gitlore-tiers`, where `<mempath>` is
-   the absolute path the session-start line `gitlore: the memory store is at …`
-   names, skipping a tier without the file and a repo without `.gitlore-tiers`. An
+   the path the line `gitlore: the memory store is at …` in your
+   context names — absolute in a session-start report, relative to the
+   repository root in a dispatch brief or a project `AGENTS.md` —
+   skipping a tier without the file and a repo without `.gitlore-tiers`. An
    owner outside this repo that no inventory lists is asked about at the memory
    gate before anything is deleted. Move the fact to its owner even when the memory
    is accurate, and grep the owner for the load-bearing terms before accepting that
@@ -68,22 +72,33 @@ that lands it in its owner — file and index line together.
    HOW line (§7) whose condition names the task. A symptom with no string needs a
    checkpoint inside a skill that owns the surrounding moment.
 6. **Which tier?** Mechanism scoped to this repo, or to the class of repo (§5).
-7. **Does the body survive the strip?** Incident out, first person out,
-   deictics out, present tense in, an ageing observation version-stamped (§2).
+7. **Does the body survive the strip?** More than its incident, first person
+   out, deictics out, present tense in, an ageing observation version-stamped (§2).
 8. **Does the index line route to it?** The distinctive literal a session would
    arrive holding, or for a HOW line the task condition, has to be in the line
    (§7).
 
-Ask "what is the new learning?" and keep only the answer. What stays in memory
-is what no owner can carry: a correction from the user, a failure mode observed
-in this repo, a constraint from outside the artifact's world. If nothing
-survives, write nothing — an empty flush is the normal case.
+The questions settle the verdict; three lines in the reply write out their
+answers. Put them there for each fact, before writing it or, at a gate, before
+its summary:
+
+- `Owner:` each inventory entry and artifact grepped for the fact's
+  load-bearing terms, by name, and whether it carries the fact.
+- `Learning:` the fact itself, not its incident.
+- `Forward value:` "when <moment>, the next session does X where it would
+  otherwise do Y".
+
+What stays in memory is what no owner can carry: a correction from the user, a
+failure mode observed in this repo, a constraint from outside the artifact's
+world. If nothing survives, write nothing — an empty flush is the normal case.
 
 ## 2. What the body says
 
 Write from the reader's vantage, in the present tense. Lead with the rule; give
 the reasoning that makes it decidable in a new situation; cut every sentence
-that is narration. Never write:
+that is narration. An incident kept as evidence is an observation in the
+present tense (`git push exits 1 when …`, `CC 2.1.220`), not a story. Never
+write:
 
 - *What used to be or what just changed*, or a snapshot of which repos have
   migrated or which version is current.

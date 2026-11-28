@@ -5,20 +5,29 @@ description: Fetch specific memory bodies into context on demand. Use when a too
 
 # Active recall
 
-## 1. Decide from the index you already hold — no tool calls
+## 1. Decide from the index
 
-`<mempath>/MEMORY.md` loaded at session start and is in your context now.
-**Do not Read it, do not grep it, do not run anything.** The one exception: if
-a compaction has happened since it loaded, or it was edited this session, Read
-it once first.
+The index `<mempath>/MEMORY.md` reaches your context once per session: loaded
+at session start where the harness does that, or by the first recall that
+needs it. Decide from the copy in your context, so one session's recalls read
+it once. If it is not in your context yet, Read it now. If it is, do not Read
+it, do not grep it, do not run anything. Read it again — once, not per recall —
+when a compaction has happened since you read it, or it was edited this
+session.
+
+In a subagent the line `gitlore: the memory store is at …` in your context says
+the index was not loaded there: the first recall Reads it. A subagent whose
+context carries no such line skips the recall rather
+than deriving the path, carries on with its task, and says in its report that
+the line was missing.
 
 Each line is a routing entry — a title, a path, and the trigger keywords. You
 decide from the line; the fact itself lives only in the file.
 
 ## 2. Match the installed skills too
 
-The installed skills' descriptions loaded at session start too, and are a
-second routing table: decide from them the same way, with no tool call. Match
+The installed skills' descriptions are in your context too, and are a second
+routing table: decide from them the same way, with no tool call. Match
 the task against them as well as the index, and load a skill whose description
 names the moment at hand and whose body is not already in this context. A
 skill body costs more than a memory file, so load only a skill naming this
@@ -48,10 +57,10 @@ bodies below.
 Issue every Read, and the Skill call for any skill from §2, in a **single
 message**, so the whole selection costs one round trip. A path in the index is
 store-relative, so prefix it with `<mempath>/`: `- [T](ddaanet/foo.md)` is at
-`<mempath>/ddaanet/foo.md`. `<mempath>` is the absolute path the session-start
-line `gitlore: the memory store is at …` in your context names, so it costs no
-tool call and the Reads take it as is. A subagent whose prompt carries no such
-line does no recall: it ends its turn with the request for the line, which the
-dispatcher then pastes, rather than deriving the path.
+`<mempath>/ddaanet/foo.md`. `<mempath>` is the path the line `gitlore: the
+memory store is at …` in your context names — absolute in a session-start
+report, relative to the repository root in a dispatch brief or a project
+`AGENTS.md`, where the session's working directory is the repository root. It
+costs no tool call and the Reads take it as is.
 
 Then act on what you read.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # check_url: refuse a url add-tier.sh would hand to git. Part of
-# scripts/add-tier.sh, which sources this and defines die; source that, not this file.
+# scripts/add-tier.sh, which sources this, defines die and refuses a url
+# holding a secret before calling it; source that, not this file.
 
 # Refuse any url that is not a plain transport or a local path.
 #

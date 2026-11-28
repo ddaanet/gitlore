@@ -123,9 +123,11 @@ gitlore_commit_root() {
 # Returns 0 on success. Returns 1 after emitting a directive when a stale merge
 # state is present, the compose or pin guard refuses, or a commit or a
 # fast-forward fails for a reason other than divergence.
-# Args: $1 = memory worktree path, $2 = the summary text.
+# Args: $1 = memory worktree path, $2 = the summary text, $3 = 1 when the
+# commit holds changes besides a take's staged records (a tier with changes, or
+# root changes of its own), which is when those records land apart (D88).
 gitlore_sync_memory_to_live() {
-  local mempath="$1" summary="$2"
+  local mempath="$1" summary="$2" records_apart="${3:-0}"
 
   # Stale merge-state precheck: never commit on top of a half-finished merge.
   gitlore_guard_stale_merge_state "$mempath" || return 1
@@ -239,6 +241,15 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
       ;;
   esac
 
+  # A take's staged records land on their own first, before any tier commit
+  # stages a gitlink of this run's, so the approved commit holds only root's
+  # own changes and the moves this run makes. Records that are the commit's
+  # only change stay in it: its section is drafted for exactly those, or it is
+  # the canned commit naming the tiers.
+  if [ "$records_apart" = 1 ]; then
+    gitlore_commit_staged_takes "$mempath" "$yielded" || return 1
+  fi
+
   # Tiers first: a tier commit moves its gitlink, and the root commit records
   # that move. Reversing the order would pin the tier SHA from before the commit.
   gitlore_sync_tiers_to_live "$mempath" "$summary" "$yielded" || return 1
@@ -251,13 +262,14 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
   return 0
 }
 
-# Stage the memory gitlink into the superproject index (D58) when this run moved
-# memory HEAD. A no-op run stages nothing. The staging is skipped during a replay
+# Stage the memory gitlink into the superproject index (D58): at memory HEAD by
+# default, or at the commit $2 names (a failed run's `live`). A no-op run stages
+# nothing. The staging is skipped during a replay
 # (rebase, cherry-pick, revert): a replayed commit must keep the pointer it
 # recorded, and the memory worktree does not move when the parent's HEAD does.
-# Args: $1 = memory worktree path.
+# Args: $1 = memory worktree path, $2 = the commit to stage (default: its HEAD).
 gitlore_stage_memory_pointer() {
-  local mempath="$1" super top rel p name op err
+  local mempath="$1" sha="${2-}" super top rel p name op err rc=0
   super=$(git -C "$mempath" rev-parse --show-superproject-working-tree)
   [ -n "$super" ] || return 0
   top=$(git -C "$mempath" rev-parse --show-toplevel)
@@ -274,7 +286,12 @@ gitlore_stage_memory_pointer() {
       return 0
     fi
   done
-  if ! err=$(git -C "$super" add -- "$rel" 2>&1); then
+  if [ -n "$sha" ]; then
+    err=$(git -C "$super" update-index --cacheinfo 160000 "$sha" "$rel" 2>&1) || rc=$?
+  else
+    err=$(git -C "$super" add -- "$rel" 2>&1) || rc=$?
+  fi
+  if [ "$rc" -ne 0 ]; then
     echo "gitlore: memory was committed, but its pointer could not be staged in the parent (git: $err). The pointer floats until you stage it." >&2
   fi
 }

@@ -42,8 +42,8 @@ it, and the resolver does not say the state is healthy. Three shapes:
   memory records <sha> for tier '<t>', and …` and says neither the tier nor its
   remote holds the commit, or the tier has no remote. No revert command is
   printed and none applies: relay it. The checkout that recorded the commit runs
-  `/gitlore:push`, after which `/gitlore:merge` retries; a tier with no remote is
-  mounted against one or unmounted.
+  `/gitlore:push`, after which `/gitlore:merge` retries; for a tier with no remote
+  no push can supply the commit.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's

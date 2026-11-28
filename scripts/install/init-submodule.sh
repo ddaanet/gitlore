@@ -6,6 +6,9 @@ unset CDPATH   # else `cd "$mempath"` below may search elsewhere and land in
 
 # shellcheck disable=SC1091
 source "$(dirname "$0")/../lib/util.sh"
+# gitlore_exclude_masks, the store's sandbox-mask exclude (D89).
+# shellcheck disable=SC1091
+source "$(dirname "$0")/../lib/mask-exclude.sh"
 
 mempath="$1"
 parent_root=$(git rev-parse --show-toplevel)
@@ -125,6 +128,11 @@ if [ ! -e "$mempath/.git" ]; then
   echo "gitlore: start a Claude Code session (SessionStart checks it out) or run 'git submodule update --init -- $mempath', then re-run install." >&2
   exit 1
 fi
+
+# The store, and every tier it mounts, ignores the sandbox's masks on every run,
+# a re-run over a registered store included: its exclude may predate the block,
+# and a session start writes it only from the next session (D89).
+gitlore_exclude_masks "$mempath"
 
 # 6. Stage parent-side artifacts. Runs on every install — including idempotent
 #    re-runs after a reset — so the install's "leave it staged" contract holds

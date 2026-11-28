@@ -157,9 +157,7 @@ $ff_err" >&2
       printf 'gitlore: memory has no remote of its own; nothing to take.\n'
       return 0
     fi
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label has no remote configured, so there is nothing to take. Mount it against a remote or unmount it." \
-      "gitlore: $label has no remote configured, so there is nothing to take." >&2
+    printf '%s\n' "gitlore: $label has no remote configured, so there is nothing to take." >&2
     return 2
   fi
   if [ "$fetched" -eq 0 ]; then
@@ -200,7 +198,7 @@ $fetch_err" >&2
 
   if ! git -C "$store" merge-base --is-ancestor "$head" "$remote"; then
     # Diverged. Prepare the merge and yield; the continuation stops after the
-    # local `HEAD:live` fast-forward.
+    # local fast-forward of `live` to the merge commit.
     gitlore_yield_merge "$store" origin/live head-vs-remote HEAD || :
     return 1
   fi
