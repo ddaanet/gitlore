@@ -258,20 +258,21 @@ of zero-byte entries at the store root.
 **Active recall** — why recall is a skill the agent runs itself, and what a
 subagent is told so it can. [active-recall.md](references/active-recall.md)
 
-- **D18** — active recall is a skill the agent runs itself: no hook serves the
-  bodies, no state
+- **D18** — active recall is a skill the agent runs itself, before starting a
+  new task, writing a plan, implementing, writing tests, reviewing or
+  dispatching, and on the user's request: no hook serves the bodies, no state
 - **D87** — a `SubagentStart` hook gives every subagent except a fork one line
   naming the store and saying its index is not loaded there, to be read once
   before a recall; a Mistral Vibe subagent gets no such hook line (D93)
-- **D92** — the store index reaches a session's context once: by the harness's
-  session-start load where the harness does that, and by the first recall's Read
-  where it does not; later recalls in the same session decide from the copy
-  already in context
+- **D92** — the store index reaches a session's context once, by the first
+  recall's Read: no harness preloads it; later recalls in the same session
+  decide from that copy, read again once after a compaction or an index edit
 
 *Rejected:* hook-side injection of the bodies from a request file the agent
 writes · a `PreToolUse` deny on the first durable write of an episode · the
 store line carried by each dispatch prompt · the whole index injected into every
-subagent · a Read of the index before every recall.
+subagent · a Read of the index before every recall · recall triggered by a token
+in a tool result.
 
 **Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
 the opening summary of each node, which names its rejected alternatives:

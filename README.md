@@ -46,12 +46,12 @@ with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
 
-Vibe has no session start and no launcher, so there, unlike under Claude Code,
-the memory index is not preloaded — the first `/gitlore:recall` in a session
-reads it — and post-batch index composition and the worktree-drift guard have
-no subject. No wiring briefs a Vibe subagent with the store path: a dispatch
-travels as `agents.spawn`, which hooks observe but cannot rewrite, and the
-child is its own session that reads the repository's `AGENTS.md` itself — the
+Vibe has no session start and no launcher, so there post-batch index
+composition and the worktree-drift guard have no subject; as under Claude Code,
+the first `/gitlore:recall` in a session reads the memory index. No wiring
+briefs a Vibe subagent with the store path: a dispatch travels as
+`agents.spawn`, which hooks observe but cannot rewrite, and the child is its own
+session that reads the repository's `AGENTS.md` itself — the
 managed store-line block is the channel that reaches it, and a dispatch brief
 needing recall carries the line. Everything else behaves as documented above.
 
@@ -127,16 +127,17 @@ buy real headroom — relocate, retire, merge for routing — and dispatches two
 adversarial auditors against the diff so a trim cannot quietly lose the tokens
 recall depends on.
 
-## Recalling a fact mid-task
+## Recalling a fact
 
     /gitlore:recall
 
-The root index loads into every session; the facts it points at do not. Recall
-fetches specific bodies into context on demand, from a trigger the prompt never
-carried — an error string in a tool result, a flag in a file just read. Claude
-selects from the index it already holds and reads the bodies itself, in one
-batch. It is a skill, so it fires on such a trigger without being asked; typing
-the command is for when you want a topic looked up directly.
+No session preloads the root index or the facts it points at. Recall fetches
+specific bodies into context on demand: Claude reads the index on its first
+recall in a session, selects from it and reads the bodies itself, in one batch.
+It is a skill, so it fires without being asked at moments Claude crosses in its
+own work — before starting a task, writing a plan, implementing, writing tests,
+reviewing or dispatching; typing the command is for when you want a topic
+looked up directly.
 
 ## When memory diverges
 

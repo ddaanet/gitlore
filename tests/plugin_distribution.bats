@@ -184,17 +184,17 @@ load helpers/setup
   [ "$(head -1 "$PLUGIN_ROOT/scripts/cross-rewrite.sh")" = "#!/usr/bin/env bash" ]
 }
 
-# recall's dominant entry is mid-task and mechanical: a tool result surfaces a
-# string the agent half-recognises. Only a skill description is matched against
-# context, and only if it names that moment -- a description written around the
-# user asking to "check memory" would never fire on the trigger the skill
-# exists for. `tool result` is the phrase that pins it.
-@test "distribution: recall is a skill whose description names the mid-task trigger" {
+# recall fires at moments the agent crosses in its own work (D18). Only a skill
+# description is matched against context, and only if it names those moments --
+# a description written around the user asking to "check memory" would never
+# fire at the moment the skill exists for. `before implementing` pins it.
+@test "distribution: recall is a skill whose description names the work moments" {
   skill="$PLUGIN_ROOT/skills/recall/SKILL.md"
   [ -f "$skill" ]
   run head -5 "$skill"
   [[ "$output" == *"name: recall"* ]]
-  [[ "$output" == *"tool result"* ]]
+  [[ "$output" == *"before starting a new task"* ]]
+  [[ "$output" == *"implementing"* ]]
 }
 
 # Regression: D15 — the in-process-worktree memory-drift guard must be registered

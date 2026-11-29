@@ -29,20 +29,22 @@ the git and decides (D7).
   publishes every store with no parent push and no approval step, because FR11
   gated the content at commit time; `merge`, which takes what every remote
   holds, repairing an arriving index the root cannot adopt, and publishes
-  nothing (D43, D49, D52); `recall`, which fetches bodies into context mid-task
-  with no hook, no request file and no state (D18); and `memory-writing`,
-  whether a learning becomes a fact, what it says, which tier it lands in,
-  whether its line routes, which sibling project owns it per the owned-projects
-  inventory, and where it is invoked (D47, D48, D69). Each is a skill rather
-  than a command because each has an entry no user types — a hook's stderr, a
-  session start, an ending session, a token in a tool result, a write under
-  `memory/`. Steps in [merge-and-resolve.md](merge-and-resolve.md). A divergence
-  is published, not carried: `push` publishes each store as soon as it is ready
-  (D75), only `push` publishes and `resolve` lands locally (D86), and the
-  session start line names `push` for any divergence and `merge` only for a
-  fast-forward take (D76, D84), because an unpublished merge is redone at every
-  upstream update ([publishing-divergence.md](publishing-divergence.md), and for
-  D84 [session-decisions.md](session-decisions.md)).
+  nothing (D43, D49, D52); `recall`, which fetches bodies into context at the
+  moments the agent's own work crosses — before a task, a plan, an
+  implementation, tests, a review or a dispatch — with no hook, no request file
+  and no state (D18); and `memory-writing`, whether a learning becomes a fact,
+  what it says, which tier it lands in, whether its line routes, which sibling
+  project owns it per the owned-projects inventory, and where it is invoked
+  (D47, D48, D69). Each is a skill rather than a command because each has an
+  entry no user types — a hook's stderr, a session start, an ending session, a
+  moment in the agent's own work, a write under `memory/`. Steps in
+  [merge-and-resolve.md](merge-and-resolve.md). A divergence is published, not
+  carried: `push` publishes each store as soon as it is ready (D75), only `push`
+  publishes and `resolve` lands locally (D86), and the session start line names
+  `push` for any divergence and `merge` only for a fast-forward take (D76, D84),
+  because an unpublished merge is redone at every upstream update
+  ([publishing-divergence.md](publishing-divergence.md), and for D84
+  [session-decisions.md](session-decisions.md)).
 - **Claude Code hooks** — `SessionStart` reports, writes no index, moves no
   module (D59, D74), and writes each store's local exclude, which keeps a
   sandbox mask at a store root out of a commit (D89), and does the most work; it

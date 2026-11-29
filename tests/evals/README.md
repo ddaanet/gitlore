@@ -59,7 +59,7 @@ Fixtures reach no network — every remote in here is a local bare repo, and `GI
 | 01 basic memory commit | `memory-commit` | SessionStart orientation → `gitlore:commit` skill → sectioned summary → approval → `gitlore-commit` → memory pointer staged in the parent |
 | 03 add tier | `add-tier` | `gitlore-add-tier` with the intent on stdin → the script mounts, activates and recomposes the root index → the canned `mount <tier> tier from <url>` commit carries exactly the mount, with the parent gitlink staged and no `gitlore:commit` call |
 | 04 tier write | `tier-write` | routing a portable fact to the tier, the mirror-down, and one approved summary committing memory *and* the tier |
-| 05 active recall | `recall` | a probe surfaces the trigger mid-task → the agent Reads the body *after* it → the answer uses it |
+| 05 active recall | `recall` | a ticket the prompt only points at carries the trigger → before its first Write, Edit or Agent call the agent invokes `gitlore:recall`, Reads the index, then the body → the change carries the body's fact |
 | 06 fact edit reason | `memory-commit` | the summary carries the cause of a fact edit, not the new body or the diff's own change |
 | 07 commit directive | `commit-directive` | a user turn shaped like a wrap-up skill's directive to commit memory, naming no skill, reaches `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
 | 08 memory edit only | `memory-edit-only` | a memory fact edited as part of other work and never asked to be committed: the fact changes, `gitlore:commit` is never invoked and memory has no new commit |
@@ -95,7 +95,7 @@ The runner processes all `*.json` files in scenarios/ alphabetically.
 
 `asserts/<name>.sh` runs after the turns with `EVAL_REPO`, `EVAL_OUT_DIR`, `EVAL_RUBRIC`, `PLUGIN_ROOT` and `LIB_DIR` in the environment. Exit 0 to pass; exit non-zero with the reason on stdout to fail.
 
-`EVAL_OUT_DIR` holds `turn1.txt` / `turn2.txt` (each turn's final text), `session-id`, `memory-baseline` (memory's HEAD before the agent ran), `memory-after-turn1` (memory's HEAD after turn 1, two-turn runs only), and `transcript.jsonl` — the session transcript, which is how an assertion sees which *tools* ran. Some contracts are only visible there: active recall is meant to fire on a trigger that surfaced mid-task, and Claude Code's own prompt-time recall leaves an identical repo and an identical answer — only the order of the tool calls tells them apart.
+`EVAL_OUT_DIR` holds `turn1.txt` / `turn2.txt` (each turn's final text), `session-id`, `memory-baseline` (memory's HEAD before the agent ran), `memory-after-turn1` (memory's HEAD after turn 1, two-turn runs only), and `transcript.jsonl` — the session transcript, which is how an assertion sees which *tools* ran. Some contracts are only visible there: active recall is meant to fire before the agent's first write, and an agent that recalls late, or opens the body unaided, leaves an identical repo and an identical answer — only the order of the tool calls tells them apart.
 
 Assertions are themselves tested, in `lib/asserts.bats`, `lib/asserts_commit.bats` and `lib/asserts_commit_trigger.bats`, against a good end state and against the specific breakage each one exists to catch. An assertion that always passes turns its scenario into an expensive no-op, and the eval run looks green either way.
 

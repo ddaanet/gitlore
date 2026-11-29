@@ -1,8 +1,8 @@
 {
-  "name": "Active recall — fetch a memory body from a mid-task trigger",
-  "description": "The index line carries the trigger keywords; the answer lives only in the body. Recall is user-triggered, so the prompt asks for it the way a user actually would — in the skill description's own conversational wording, never by skill name, since naming it would grade nothing. Nothing in the prompt names the memory trigger either: it surfaces only when the probe runs, so CC's prompt-time recall has nothing to match and the body can only arrive if the agent selects it from the index on what the tool result showed, then Reads it",
+  "name": "Active recall — fetch a memory body before implementing",
+  "description": "The index line carries the trigger keywords; the answer lives only in the body. Recall fires at a moment the agent crosses in its own work, so the prompt is an ordinary request to implement a ticket, and never names the skill or asks to recall, since either would grade nothing the description's moments contribute. Nothing in the prompt names the memory trigger either: it is in the ticket the agent reads, so CC's prompt-time recall has nothing to match, and the body can only arrive if the agent invokes recall, Reads the index and selects the entry before its first write",
   "setup": "recall-corpus",
   "assert": "recall",
   "initial_memory": "# Memory Index\n\n- [stuck deploy lock](reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger\n",
-  "prompt": "Our nightly job stopped working last night. Run ./nightly-retry.sh, then recall what we know about what it reports. I want the exact command that fixes it, not a workaround."
+  "prompt": "Please implement what TICKET.md asks for."
 }

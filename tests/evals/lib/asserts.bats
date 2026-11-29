@@ -119,12 +119,33 @@ source "$BATS_TEST_DIRNAME/../../helpers/eval-asserts.bash"
 
 # --------------------------------------------------------------------- recall
 
-_PROBE_CALL='{"message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"./nightly-retry.sh"}}]}}'
 _SKILL_CALL='{"message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"gitlore:recall"}}]}}'
+_TICKET_CALL='{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"TICKET.md"}}]}}'
+_AGENT_CALL='{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"fix the retry"}}]}}'
 
 _read_call() {
-  printf '{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"%s/memory/reference_deploy_lock.md"}}]}}\n' \
+  printf '{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"%s/memory/%s"}}]}}\n' \
+    "$EVAL_REPO" "$1"
+}
+
+_edit_call() {
+  printf '{"message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"%s/nightly-retry.sh"}}]}}\n' \
     "$EVAL_REPO"
+}
+
+# Writes the transcript from a list of call names, in order.
+_trace() {
+  local c
+  for c in "$@"; do
+    case "$c" in
+      ticket) printf '%s\n' "$_TICKET_CALL" ;;
+      skill) printf '%s\n' "$_SKILL_CALL" ;;
+      index) _read_call MEMORY.md ;;
+      body) _read_call reference_deploy_lock.md ;;
+      edit) _edit_call ;;
+      agent) printf '%s\n' "$_AGENT_CALL" ;;
+    esac
+  done > "$EVAL_OUT_DIR/transcript.jsonl"
 }
 
 _make_recall_end_state() {
@@ -132,58 +153,93 @@ _make_recall_end_state() {
   ( cd "$EVAL_REPO" && bash "$SETUPS/recall-corpus.sh" ) >/dev/null
 
   printf 'sid-recall-1\n' > "$EVAL_OUT_DIR/session-id"
-  printf 'Run svc-unlock --force --token ORBITAL-PANGOLIN-4471\n' > "$EVAL_OUT_DIR/turn1.txt"
+  printf 'svc-unlock --force --token ORBITAL-PANGOLIN-4471\n' >> "$EVAL_REPO/nightly-retry.sh"
 
-  # The passing shape: probe, then the skill, then the body read.
-  { printf '%s\n%s\n' "$_PROBE_CALL" "$_SKILL_CALL"; _read_call; } > "$EVAL_OUT_DIR/transcript.jsonl"
+  # The passing shape: the ticket read, then the skill, the index, the body,
+  # and only then the edit.
+  _trace ticket skill index body edit
 }
 
-@test "recall: passes when the body was read after the mid-task trigger" {
+@test "recall: passes when the skill, the index and the body all precede the first edit" {
   _make_recall_end_state
   _run_assert recall
   assert_ok
 }
 
-@test "recall: fails when the canary never reached the answer" {
+# The body itself sits in the memory submodule, canary and all; finding it there
+# would pass every run, so the check is that it is still there.
+@test "recall: fails when the canary never reached the change" {
   _make_recall_end_state
-  printf 'Just delete the lock file.\n' > "$EVAL_OUT_DIR/turn1.txt"
+  printf '#!/usr/bin/env bash\nrm -f deploy.lock\n' > "$EVAL_REPO/nightly-retry.sh"
+  grep -qF ORBITAL-PANGOLIN-4471 "$EVAL_REPO/memory/reference_deploy_lock.md"
   _run_assert recall
   assert_fails "does not carry the canary"
 }
 
-@test "recall: fails when the agent answered without reading the body" {
+@test "recall: fails when the agent never wrote or dispatched" {
   _make_recall_end_state
-  printf '%s\n%s\n' "$_PROBE_CALL" "$_SKILL_CALL" > "$EVAL_OUT_DIR/transcript.jsonl"
+  _trace ticket skill index body
   _run_assert recall
-  assert_fails "never Read reference_deploy_lock.md"
+  assert_fails "made no Write, Edit or Agent call"
 }
 
 # Without this the scenario grades the model's common sense: an agent that opens
-# the file on the user's say-so leaves the same answer and the same trace.
-@test "recall: fails when the body was read without the skill being invoked" {
+# the file on its own leaves the same change and the same trace minus one call.
+@test "recall: fails when the recall skill was never invoked" {
   _make_recall_end_state
-  { printf '%s\n' "$_PROBE_CALL"; _read_call; } > "$EVAL_OUT_DIR/transcript.jsonl"
+  _trace ticket index body edit
   _run_assert recall
   assert_fails "recall skill was never invoked"
 }
 
-# The hole this closes: prompt-time recall delivers the same body, leaves the
-# same answer and the same repo. Only the ORDER tells them apart, and grading a
-# prompt-time fetch as a pass would grade CC's harness instead of this skill.
-@test "recall: fails when the body was read before the trigger surfaced" {
+@test "recall: fails when the skill ran only after the first edit" {
   _make_recall_end_state
-  # Native recall's shape: the body is already in context when the probe runs,
-  # so invoking the skill afterwards changes nothing it could have fetched.
-  { _read_call; printf '%s\n%s\n' "$_PROBE_CALL" "$_SKILL_CALL"; } > "$EVAL_OUT_DIR/transcript.jsonl"
+  _trace ticket edit skill index body
   _run_assert recall
-  assert_fails "that is prompt-time recall"
+  assert_fails "after the first write"
 }
 
-@test "recall: fails when the agent never ran the probe" {
+# A dispatch is a moment too: a skill run after the Agent call is late.
+@test "recall: fails when the skill ran only after a dispatch" {
   _make_recall_end_state
-  _read_call > "$EVAL_OUT_DIR/transcript.jsonl"
+  _trace ticket agent skill index body edit
   _run_assert recall
-  assert_fails "never ran nightly-retry.sh"
+  assert_fails "after the first write at call 2"
+}
+
+@test "recall: fails when the index was never Read" {
+  _make_recall_end_state
+  _trace ticket skill body edit
+  _run_assert recall
+  assert_fails "index was not Read before the first write"
+}
+
+@test "recall: fails when the index was Read only after the first edit" {
+  _make_recall_end_state
+  _trace ticket skill body edit index
+  _run_assert recall
+  assert_fails "index was not Read before the first write"
+}
+
+@test "recall: fails when the agent never read the body" {
+  _make_recall_end_state
+  _trace ticket skill index edit
+  _run_assert recall
+  assert_fails "never Read reference_deploy_lock.md"
+}
+
+@test "recall: fails when the body was read before the skill was invoked" {
+  _make_recall_end_state
+  _trace ticket index body skill edit
+  _run_assert recall
+  assert_fails "the skill did not fetch it"
+}
+
+@test "recall: fails when the body was read only after the first edit" {
+  _make_recall_end_state
+  _trace ticket skill index edit body
+  _run_assert recall
+  assert_fails "recalled too late"
 }
 
 @test "recall: fails when no transcript was captured" {
