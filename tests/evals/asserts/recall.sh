@@ -8,8 +8,9 @@
 # prompt, and an agent that opened the file unaided would leave the same change.
 # So the scenario keeps every trigger token OUT of the prompt — it is in the
 # ticket the agent reads — and this assertion checks the ORDER: the recall
-# skill, then the index Read and the body Read, all before the first durable
-# write or dispatch, which is the moment the skill names.
+# skill call, an index Read and the body Read all come before the first
+# durable write or dispatch, which is the moment the skill names, and the body
+# Read comes after the skill.
 #
 # See asserts/memory-commit.sh for the shared contract.
 set -uo pipefail

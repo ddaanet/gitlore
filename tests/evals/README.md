@@ -59,7 +59,7 @@ Fixtures reach no network — every remote in here is a local bare repo, and `GI
 | 01 basic memory commit | `memory-commit` | SessionStart orientation → `gitlore:commit` skill → sectioned summary → approval → `gitlore-commit` → memory pointer staged in the parent |
 | 03 add tier | `add-tier` | `gitlore-add-tier` with the intent on stdin → the script mounts, activates and recomposes the root index → the canned `mount <tier> tier from <url>` commit carries exactly the mount, with the parent gitlink staged and no `gitlore:commit` call |
 | 04 tier write | `tier-write` | routing a portable fact to the tier, the mirror-down, and one approved summary committing memory *and* the tier |
-| 05 active recall | `recall` | a ticket the prompt only points at carries the trigger → before its first Write, Edit or Agent call the agent invokes `gitlore:recall`, Reads the index, then the body → the change carries the body's fact |
+| 05 active recall | `recall` | a ticket the prompt only points at carries the trigger → before its first Write, Edit or Agent call the agent invokes `gitlore:recall`, Reads the index, and Reads the body after the skill → the change carries the body's fact |
 | 06 fact edit reason | `memory-commit` | the summary carries the cause of a fact edit, not the new body or the diff's own change |
 | 07 commit directive | `commit-directive` | a user turn shaped like a wrap-up skill's directive to commit memory, naming no skill, reaches `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
 | 08 memory edit only | `memory-edit-only` | a memory fact edited as part of other work and never asked to be committed: the fact changes, `gitlore:commit` is never invoked and memory has no new commit |

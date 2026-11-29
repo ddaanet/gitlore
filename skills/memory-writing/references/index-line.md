@@ -20,12 +20,13 @@ Every line is one of three kinds:
   correction. Put these in CLAUDE.md or the tier's conventions file, not the
   index, carried across **whole, with their carve-outs**.
 
-Carry the situation and the symptom, not the diagnosis: the observable a
-session arrives holding — the error substring, the flag, the misbehaviour. Keep quoted error strings,
-config keys, env vars, flag and event names, file paths, and any contrast whose
-value was the disambiguation (`fetch -q` vs `push -q`). Cut rationale, dates,
-provenance, cross-references, a hook that restates its own title, and a hook
-naming a count rather than a thing.
+Carry the situation and the symptom, not the diagnosis: the situation is the
+task or moment the fact serves; the symptom is the observable a session arrives
+holding — the error substring, the flag, the misbehaviour. Keep quoted error
+strings, config keys, env vars, flag and event names, file paths, and any
+contrast whose value was the disambiguation (`fetch -q` vs `push -q`). Cut
+rationale, dates, provenance, cross-references, a hook that restates its own
+title, and a hook naming a count rather than a thing.
 
 Write the triggers the fact needs even when the index is over the byte cap;
 take the overage to `/gitlore:index-audit` separately.
