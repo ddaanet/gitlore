@@ -4,14 +4,16 @@ Open this when writing or editing a fact's index line.
 
 ## 7. The index line
 
-An index line lets an agent decide read-or-skip, usually on a string met
-**mid-task**: a git error, a flag, a filename, a symptom in a tool result. Edit
-the line, never the file's `description:` frontmatter, which is synced from it.
+An index line lets an agent decide read-or-skip at a recall checkpoint (before a
+task, a plan, implementing, tests, a review, a dispatch), against the task at
+hand and what the session has shown. Edit the line, never the file's
+`description:` frontmatter, which is synced from it.
 
 Every line is one of three kinds:
 
-- **WHEN** — fires on a symptom met mid-task. The identifiers *are* the
-  trigger; the prescription is payload.
+- **WHEN** — the situation the fact serves, matching before the symptom
+  shows, plus the literal symptom string if any, matching once it has. Both
+  are the trigger; the prescription is payload.
 - **HOW** — fires on a task or decision being started. The condition is the
   trigger, and it often hides inside what reads like prescription.
 - **Acted-inline** — no lookup step: what model to name, how to answer a

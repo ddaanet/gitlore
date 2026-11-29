@@ -72,7 +72,7 @@ if [ ! -e "$index" ]; then
   # costs a line, a withheld one costs the only telling there is.
   touch "$nudge" || true
   GITLORE_COMPOSE_SYSMSG="gitlore: the memory store has no root MEMORY.md — nothing composes into it, no index check guards it, and no memory is recallable this session. Create $index with '# Memory Index' as its first line."
-  GITLORE_COMPOSE_CTX="gitlore: $index does not exist. It is the index Claude Code loads every session, so no fact — this repo's or any mounted tier's — is reachable by recall here. Composition is off with it: an active tier's pointer lines stay in the tier's own index and never surface in this repo, and the checks that refuse a duplicate pointer, a stray line inside the pointer block or a welded bullet do not run, so an index written now is committed and published unchecked. Write $index, first line '# Memory Index', then one \`- [Title](<file>.md) — hook\` bullet per fact already in the store; it joins the next memory commit under the approval gate."
+  GITLORE_COMPOSE_CTX="gitlore: $index does not exist, so no fact — this repo's or any mounted tier's — is reachable by recall here. Composition is off with it: an active tier's pointer lines stay in the tier's own index and never surface in this repo, and the checks that refuse a duplicate pointer, a stray line inside the pointer block or a welded bullet do not run, so an index written now is committed and published unchecked. Write $index, first line '# Memory Index', then one \`- [Title](<file>.md) — hook\` bullet per fact already in the store; it joins the next memory commit under the approval gate."
 else
   stamp=$(gitlore_compose_stamp_file "$mempath" "$agent_id")
   [ -f "$stamp" ] || exit 0   # no baseline → no watched call this batch, for THIS agent

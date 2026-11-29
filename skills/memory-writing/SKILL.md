@@ -67,10 +67,10 @@ that lands it in its owner — file and index line together.
    carry it.
 5. **What moment does it fire at?** State the moment in one clause. The same
    clause as a file already in the store means a section in that file (§3).
-   Prefer a *literal* — a string a tool result surfaces. An activity ("writing a
-   design doc") goes to the skill owning it (Q2); with no such skill it stays as a
-   HOW line (§7) whose condition names the task. A symptom with no string needs a
-   checkpoint inside a skill that owns the surrounding moment.
+   Name the situation it serves, with its *literal* if any (§7). An activity
+   ("writing a design doc") goes to the skill owning it (Q2); with no such skill
+   it stays as a HOW line (§7) whose condition names the task. A symptom with no
+   string needs a checkpoint inside a skill that owns the surrounding moment.
 6. **Which tier?** Mechanism scoped to this repo, or to the class of repo (§5).
 7. **Does the body survive the strip?** More than its incident, first person
    out, deictics out, present tense in, an ageing observation version-stamped (§2).
