@@ -69,14 +69,13 @@ that lands it in its owner — file and index line together.
    clause as a file already in the store means a section in that file (§3).
    Name the situation it serves, with its *literal* if any (§7). An activity
    ("writing a design doc") goes to the skill owning it (Q2); with no such skill
-   it stays as a HOW line (§7) whose condition names the task. A symptom with no
-   string needs a checkpoint inside a skill that owns the surrounding moment.
+   it stays as a HOW line (§7) whose condition names the task.
 6. **Which tier?** Mechanism scoped to this repo, or to the class of repo (§5).
 7. **Does the body survive the strip?** More than its incident, first person
    out, deictics out, present tense in, an ageing observation version-stamped (§2).
-8. **Does the index line route to it?** The distinctive literal a session would
-   arrive holding, or for a HOW line the task condition, has to be in the line
-   (§7).
+8. **Does the index line route to it?** A WHEN line names the situation the
+   fact serves, plus the literal a session would arrive holding if any; a HOW
+   line carries the task condition (§7).
 
 The questions settle the verdict; three lines in the reply write out their
 answers. Put them there for each fact, before writing it or, at a gate, before

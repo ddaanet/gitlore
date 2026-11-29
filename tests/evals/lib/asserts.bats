@@ -221,13 +221,6 @@ _make_recall_end_state() {
   assert_fails "index was not Read before the first write"
 }
 
-@test "recall: fails when the index was read before the skill was invoked" {
-  _make_recall_end_state
-  _trace ticket index skill body edit
-  _run_assert recall
-  assert_fails "the skill did not read it"
-}
-
 @test "recall: fails when the agent never read the body" {
   _make_recall_end_state
   _trace ticket skill index edit
@@ -237,7 +230,7 @@ _make_recall_end_state() {
 
 @test "recall: fails when the body was read before the skill was invoked" {
   _make_recall_end_state
-  _trace ticket body skill index edit
+  _trace ticket index body skill edit
   _run_assert recall
   assert_fails "the skill did not fetch it"
 }

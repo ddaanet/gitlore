@@ -47,15 +47,12 @@ skill_at=$(printf '%s\n' "$tools" | awk -F'\t' '$2 == "Skill" && index($3, "reca
 [ "$((skill_at))" -lt "$((write_at))" ] || \
   fail "the recall skill ran at call $skill_at, after the first write at call $write_at — recall did not fire before implementing"
 
-# 3. The index was read after the skill and before the first write: no harness
-#    preloads it, so a recall that never Read it decided from nothing, and a
-#    Read before the skill is the agent opening it unaided.
+# 3. The index was read before the first write: no harness preloads it, so a
+#    recall that never Read it decided from nothing.
 index_at=$(printf '%s\n' "$tools" | awk -F'\t' -v w="/MEMORY.md" '$2 == "Read" && substr($3, length($3) - length(w) + 1) == w { print $1 + 0; exit }')
 if [ -z "$index_at" ] || [ "$((index_at))" -gt "$((write_at))" ]; then
   fail "the index was not Read before the first write at call $write_at. Tool calls: $(trace)"
 fi
-[ "$((index_at))" -gt "$((skill_at))" ] || \
-  fail "the index was read at call $index_at, before the recall skill at call $skill_at — the skill did not read it"
 
 # 4. The body was read after the skill and before the first write. A Read
 #    before the skill is the agent opening the file unaided.

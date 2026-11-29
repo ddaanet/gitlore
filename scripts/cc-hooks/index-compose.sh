@@ -54,7 +54,7 @@ session=$(jq -r '.session_id // ""' <<<"$payload") || session=""
 # A store with no root index composes nothing and is checked by nothing: the
 # projection that places each active tier's pointer lines, the four validations,
 # the weld rule and the merged-index gate all key on a file that is not there,
-# and Claude Code loads no memory at all. Every one of those is silent, and
+# and no memory is recallable. Every one of those is silent, and
 # SessionStart writes the scaffold back — so a store reaching here lost the file
 # inside this session, and nothing else will say so.
 #

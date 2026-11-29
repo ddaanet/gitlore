@@ -20,8 +20,8 @@ Every line is one of three kinds:
   correction. Put these in CLAUDE.md or the tier's conventions file, not the
   index, carried across **whole, with their carve-outs**.
 
-Carry the symptom, not the diagnosis: the observable a session arrives holding
-— the error substring, the flag, the misbehaviour. Keep quoted error strings,
+Carry the situation and the symptom, not the diagnosis: the observable a
+session arrives holding — the error substring, the flag, the misbehaviour. Keep quoted error strings,
 config keys, env vars, flag and event names, file paths, and any contrast whose
 value was the disambiguation (`fetch -q` vs `push -q`). Cut rationale, dates,
 provenance, cross-references, a hook that restates its own title, and a hook
