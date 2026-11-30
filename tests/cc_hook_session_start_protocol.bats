@@ -34,7 +34,7 @@ load helpers/cc-hook-session-start
   [ "$status" -eq 0 ]
   # Positive anchor: the protocol context is present at all.
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("gitlore:commit")'
-  echo "$output" | jq -e --arg s "show its summary, and commit only after the user approves" '.hookSpecificOutput.additionalContext | contains($s)'
+  echo "$output" | jq -e --arg s "show its summary, end your turn, and commit only after the user's reply approves" '.hookSpecificOutput.additionalContext | contains($s)'
 }
 
 # A skill step that acts on the store takes its path from this line, with no

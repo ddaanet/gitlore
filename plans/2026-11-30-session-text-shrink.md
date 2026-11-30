@@ -1,8 +1,8 @@
 # Shrinking gitlore's per-session text
 
-2026-11-30. Proposal, not yet applied. Asked for by my human partner on
-2026-11-30: gitlore adds text to every session while the recall evals show no
-measurable lookup saving (plans/2026-11-29-recall-eval-controls.md).
+Applied 2026-11-30 in 3befd7d0. Asked for by my human partner on 2026-11-30:
+gitlore adds text to every session while the recall evals show no measurable
+lookup saving (plans/2026-11-29-recall-eval-controls.md).
 
 ## Baseline
 
@@ -142,7 +142,7 @@ To settle in implementation, each by a bats fixture:
   the old wrapper's line and must not remove the new hook.
 - New decision D97 in `decisions.md` and its node.
 
-## Decision records to update on apply
+## Decision records updated
 
 `docs/references/memory-commit-ownership.md` (the orientation paragraph),
 `docs/references/session.md` step 11, and

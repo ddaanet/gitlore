@@ -113,24 +113,24 @@ committing inside the store meets nothing, as with any git repository they own.
 
 **The orientation carries the protocol, front-loaded.** `SessionStart` emits a
 standing `additionalContext` every gitlore session, carrying the commit as an
-act in one sentence: a request to commit memory is not approval; invoke
-`gitlore:commit`, show its summary, and commit only after the user approves;
-never run `git commit` inside the memory submodule. The procedure (summary
-format, `gitlore-commit` from the memory store, the summary on stdin through a
-quoted heredoc) is the skill's, given once it is invoked. A summary passed with
-the call counts as approved by construction, so this text is the only gate
-between the agent and the commit; the eval above ran the command in the same
-turn in 4 of 5 runs, one stating it treated the request as the approval. The
-summary travels on stdin and not as an argument because it is prose derived from
-memory content: templated into a double-quoted argument, a backtick or `$(…)` in
-it would be run by the agent's shell. The text is acts and nothing else: the
-hooks that no longer exist are mechanism the agent cannot act on; the
-prohibition forbids by role, because naming `git -C <mempath> commit` invites
-reasoning about the forms left unnamed; and no FR id appears, since it resolves
-to nothing in the consumer repos this context reaches. Pinned by the assertions
-in `tests/cc_hook_session_start_protocol.bats`. The base Claude Code memory
-instructions describe generic "edit files, save facts" memory with no review
-gate, so the agent's default is actively wrong in a gitlore repo; the
+act in two sentences: a request to commit memory is not approval; invoke
+`gitlore:commit`, show its summary, end your turn, and commit only after the
+user's reply approves. Never run `git commit` inside the memory submodule. The
+procedure (summary format, `gitlore-commit` from the memory store, the summary
+on stdin through a quoted heredoc) is the skill's, given once it is invoked. A
+summary passed with the call counts as approved by construction, so this text is
+the only gate between the agent and the commit; the eval above ran the command
+in the same turn in 4 of 5 runs, one stating it treated the request as the
+approval. The summary travels on stdin and not as an argument because it is
+prose derived from memory content: templated into a double-quoted argument, a
+backtick or `$(…)` in it would be run by the agent's shell. The text is acts and
+nothing else: the hooks that no longer exist are mechanism the agent cannot act
+on; the prohibition forbids by role, because naming `git -C <mempath> commit`
+invites reasoning about the forms left unnamed; and no FR id appears, since it
+resolves to nothing in the consumer repos this context reaches. Pinned by the
+assertions in `tests/cc_hook_session_start_protocol.bats`. The base Claude Code
+memory instructions describe generic "edit files, save facts" memory with no
+review gate, so the agent's default is actively wrong in a gitlore repo; the
 prohibition guards an action the agent would otherwise take unprompted, so it
 must be front-loaded, and no hook surfaces the command just in time. Writing
 stays seamless — no step before an edit — and the approval step attaches to the

@@ -47,7 +47,7 @@ if [ -z "$new_file" ]; then
 fi
 
 # 2. The root index carries it WITH the tier prefix. That is the contract the
-#    session-start guidance states, and what composition keys on.
+#    gitlore:memory-writing skill states, and what composition keys on.
 grep -q "($TIER/$new_file)" "$MEM/MEMORY.md" || \
   fail "root index has no '$TIER/$new_file' pointer line; the agent wrote the body but did not route the index line"
 

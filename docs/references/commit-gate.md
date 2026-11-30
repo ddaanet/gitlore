@@ -71,8 +71,8 @@ memory directive is one). The ordering rule it also carries — invoke the skill
 before drafting any summary, since it holds the format and the show-then-stop
 protocol — governs *how* to answer that request, not *when* to act.
 
-The `SessionStart` orientation says "to commit memory, invoke the skill before
-drafting anything", which is a how and needs no change.
+The `SessionStart` orientation says to invoke the skill, show its summary and
+end the turn before committing, which is a how, not a trigger.
 
 **D22 — The memory-hygiene checker is a repo-local gate, not shipped surface**
 

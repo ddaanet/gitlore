@@ -74,15 +74,15 @@ exec 3>&1 1>&2
 # guards an action the agent would otherwise take unprompted, so it cannot be
 # deferred, and the approval rule is front-loaded because no hook surfaces it any
 # more — a parent commit does not commit memory (D58), so the agent that holds the
-# user's approval commits through the skill. Writing stays seamless: the text names
-# no approval step before an edit, so it does not induce ceremony.
+# user's approval commits through the skill. Writing an edit is left unmentioned on
+# purpose: the text names no approval step before one, so it induces no ceremony.
 # The text is acts, carrying no mechanism: what the gate is, which hook blocks, and
 # what it records are things the agent cannot act on, and the gate emits its own
 # instructions at the moment it fires. The prohibition forbids by role rather than
 # naming the command forms — spelling out `git -C <mempath> commit` invites reasoning
 # about the forms not named — and nothing here cites an FR id, which resolves to
 # nothing in the consumer repos this context lands in.
-protocol_ctx="gitlore: a request to commit memory is not approval: invoke gitlore:commit, show its summary, and commit only after the user approves. Never run git commit inside the memory submodule."
+protocol_ctx="gitlore: a request to commit memory is not approval: invoke gitlore:commit, show its summary, end your turn, and commit only after the user's reply approves. Never run git commit inside the memory submodule."
 
 # The store's absolute path, so no step derives it. The hook runs from the repo
 # root, so $PWD/$mempath is absolute; a subagent gets its own line from
