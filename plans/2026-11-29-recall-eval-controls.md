@@ -71,14 +71,16 @@ per arm against four designs, `936610fe..96b27667`:
 
 | Log | Design | Treatment | Baseline |
 | --- | --- | --- | --- |
-| ev05 | fact in the root store, token canary, pass/fail arms | 2/5 | 1/5 |
-| ev05b | body read detected by its canary | 1/5 | 2/5 |
+| ev05 | fact in a tier, token canary, pass/fail arms | 2/5 | 1/5 |
+| ev05b | a search surfacing the body counts as a read; baseline sees no gitlore commits, install files or env | 1/5 | 2/5 |
 | ev05c | fact in a tier among 50, command-shaped canary | 5/5 | 5/5 |
 | ev05d | tool-result characters up to the fact, max ratio 0.75 | 5/5, mean 9,795 | mean 9,076, ratio 1.08 |
 
-Failures in ev05 and ev05b were agents leaving the token-shaped canary out of
-the change, in both arms alike. In ev05c both arms reached the fact every run;
-in ev05d gitlore's route cost no less than unaided exploration.
+In ev05b every run in both arms read the tier body before writing; the failures
+were agents leaving the token-shaped canary out of the change. ev05's baseline
+failures were the same in three runs and an unread body in two. In ev05c both
+arms reached the fact every run; in ev05d gitlore's route cost no less than
+unaided exploration.
 
 ## Decision
 
@@ -89,5 +91,6 @@ from tests/evals and keep EVAL_KEEP_OUT, the clean-parent commit, the
 outcome-graded recall assert and the 50-fact corpus.
 
 Logs: `/tmp/claude-1000/ev05.log`, `ev05b.log`, `ev05c.log`, `ev05d.log`;
-transcripts `/tmp/claude-1000/ev05keep2` (ev05c) and `ev05keep3` (ev05d).
-Scratch, gone on reboot.
+transcripts `/tmp/claude-1000/ev05keep` (ev05b), `ev05keep2` (ev05c) and
+`ev05keep3` (ev05d), matched by directory and log times. Scratch, gone on
+reboot.
