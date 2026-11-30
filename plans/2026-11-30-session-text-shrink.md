@@ -1,8 +1,11 @@
 # Shrinking gitlore's per-session text
 
-Applied 2026-11-30 in 3befd7d0. Asked for by my human partner on 2026-11-30:
-gitlore adds text to every session while the recall evals show no measurable
-lookup saving (plans/2026-11-29-recall-eval-controls.md).
+Text cuts applied 2026-11-30 in 3befd7d0, the shipped wording settled by
+b29d77b6's review fixes; the store pre-commit validator was dropped the same day
+(my human partner: "nice to have one day, not needed now"). Asked for by my
+human partner on 2026-11-30: gitlore adds text to every session while the recall
+evals show no measurable lookup saving
+(plans/2026-11-29-recall-eval-controls.md).
 
 ## Baseline
 

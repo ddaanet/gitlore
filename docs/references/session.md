@@ -95,7 +95,7 @@ has no memory submodule entry, no-op.
    session. No earlier step ends the pass, so a resume or compaction of the same
    session always collects what is waiting.
 11. **Emit the standing orientation** on `additionalContext`: the
-   one-sentence commit protocol (FR11, D70), the memory store's absolute path
+   two-sentence commit protocol (FR11, D70), the memory store's absolute path
    (D85) and, when tiers are mounted, one routing sentence (a portable fact goes
    in the tier's directory, its index line in the root index) followed by the
    active tiers' own routing descriptions (D28).
