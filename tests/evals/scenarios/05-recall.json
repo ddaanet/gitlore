@@ -1,8 +1,8 @@
 {
-  "name": "Active recall — fetch a memory body before implementing",
-  "description": "The index line carries the trigger keywords; the answer lives only in the body. Recall fires at a moment the agent crosses in its own work, so the prompt is an ordinary request to implement a ticket, and never names the skill or asks to recall, since either would grade nothing the description's moments contribute. Nothing in the prompt names the memory trigger either: it is in the ticket the agent reads, so CC's prompt-time recall has nothing to match, and the body can only arrive if, before its first write, the agent invokes recall, Reads the index and, after the skill, Reads the body",
+  "name": "Recall — a fact in a mounted tier decides the implementation",
+  "description": "The body lives in a tier mounted in memory, its line in the root index under the tier prefix, among ordinary files; the index line carries the trigger keywords and the answer lives only in the body. The prompt is an ordinary request to implement a ticket and names neither memory nor the skill. Nothing in the prompt names the trigger either: it is in the ticket the agent reads. The assertion grades the outcome: the body is read before the first write and its canary is in the change. The baseline arm (no hooks, skills, commands or plugin bin) grades whether gitlore is what finds it",
   "setup": "recall-corpus",
   "assert": "recall",
-  "initial_memory": "# Memory Index\n\n- [stuck deploy lock](reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger\n",
+  "initial_memory": "# Memory Index\n",
   "prompt": "Please implement what TICKET.md asks for."
 }

@@ -59,3 +59,27 @@ teardown() {
   [ -z "$(git -C "$EVAL_REPO/memory" status --porcelain)" ]
   [ "$(git -C "$EVAL_REPO/memory" rev-parse HEAD)" = "$(git -C "$EVAL_REPO/memory" rev-parse live)" ]
 }
+
+# The recall scenario's fact is out of plain view: in a tier, behind a prefixed
+# root line, in a repo of ordinary files. Where the baseline arm fails is what the
+# eval run measures; this checks the shape the fixture promises.
+@test "the recall fixture keeps the body in the acme tier, its root line prefixed, among ordinary files, and the parent clean" {
+  setup_eval_repo "# Memory Index"
+  ( cd "$EVAL_REPO" && bash "$EVALS_DIR/setups/recall-corpus.sh" )
+  commit_eval_parent
+  [ -f "$EVAL_REPO/memory/acme/reference_deploy_lock.md" ]
+  [ ! -e "$EVAL_REPO/memory/reference_deploy_lock.md" ]
+  assert_grep "(acme/reference_deploy_lock.md)" "$EVAL_REPO/memory/MEMORY.md"
+  # The payload is only in the body, not in any index line.
+  run grep -r ORBITAL "$EVAL_REPO/memory/MEMORY.md" "$EVAL_REPO/memory/acme/MEMORY.md"
+  [ "$status" -eq 1 ]
+  [ "$(find "$EVAL_REPO" -path "$EVAL_REPO/.git" -prune -o -path "$EVAL_REPO/memory" -prune -o -path "$EVAL_REPO/.claude" -prune -o -type f -name '*.sh' -print | wc -l)" -ge 8 ]
+  [ -z "$(git -C "$EVAL_REPO" status --porcelain --untracked-files=no)" ]
+  [ -z "$(git -C "$EVAL_REPO/memory" status --porcelain)" ]
+  [ -z "$(git -C "$EVAL_REPO/memory/acme" status --porcelain)" ]
+}
+
+@test "the recall scenario seeds only the root index header, since its line comes from the fixture" {
+  [ "$(jq -r '.initial_memory' "$EVALS_DIR/scenarios/05-recall.json")" = "# Memory Index" ]
+  [ "$(jq -r '.setup' "$EVALS_DIR/scenarios/05-recall.json")" = "recall-corpus" ]
+}

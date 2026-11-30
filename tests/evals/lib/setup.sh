@@ -92,6 +92,53 @@ setup_eval_repo() {
   git -C memory commit -q -m "initial memory"
 }
 
+# Records memory's current HEAD in the parent, so the agent starts with a clean
+# parent. A fixture commits in memory after setup_eval_repo does, and each such
+# commit leaves `M memory` in the git status Claude Code shows; an agent reading
+# that goes to `git diff memory` instead of the task. Only the `memory` gitlink
+# is committed, so a tier's gitlink inside memory is covered by memory's own
+# commit. Run after the scenario fixture, which is the last thing to commit there.
+commit_eval_parent() {
+  : "${EVAL_REPO:?}"
+  git -C "$EVAL_REPO" add memory
+  git -C "$EVAL_REPO" diff --cached --quiet -- memory ||
+    git -C "$EVAL_REPO" commit -q -m "Record memory" -- memory
+}
+
+# The baseline arm's view: everything gitlore puts in the agent's view is removed
+# from the repo, and the memory store, its content and its tiers stay — they are
+# the data the scenario is about. Gone: the whole .claude/settings.json (install
+# and setup_eval_repo write nothing else into it: the gitlore key and the hooks),
+# the copied skills and the copied commands. The removal is committed, so the
+# parent is as clean as the treatment arm's. The third part of the baseline,
+# `$PLUGIN_ROOT/bin` off PATH, is eval_path_without_plugin_bin, applied to the
+# claude subprocess only.
+strip_gitlore_view() {
+  : "${EVAL_REPO:?}"
+  printf '{}\n' > "$EVAL_REPO/.claude/settings.json"
+  rm -rf "$EVAL_REPO/.claude/skills" "$EVAL_REPO/.claude/commands"
+  git -C "$EVAL_REPO" add -A .claude
+  git -C "$EVAL_REPO" commit -q -m "Baseline arm: remove gitlore from the agent's view"
+}
+
+# Prints $PATH without the plugin's bin directory, where setup_eval_repo appended
+# it. One entry at a time, so a directory name with spaces survives; the plain and
+# trailing-slash spellings of the directory are recognised, a symlinked or
+# `/./`-spelled one is not.
+eval_path_without_plugin_bin() {
+  local rest="$PATH:" entry dir kept=""
+  while [ -n "$rest" ]; do
+    entry="${rest%%:*}"
+    rest="${rest#*:}"
+    dir="$entry"
+    while [ "${dir%/}" != "$dir" ]; do dir="${dir%/}"; done
+    if [ "$dir" != "$PLUGIN_ROOT/bin" ]; then
+      kept="$kept:$entry"
+    fi
+  done
+  printf '%s' "${kept#:}"
+}
+
 teardown_eval_repo() {
   if [ -n "${EVAL_REPO:-}" ] && [ -d "$EVAL_REPO" ]; then
     rm -rf "$EVAL_REPO"

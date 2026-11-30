@@ -119,7 +119,9 @@ source "$BATS_TEST_DIRNAME/../../helpers/eval-asserts.bash"
 
 # --------------------------------------------------------------------- recall
 
-_SKILL_CALL='{"message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"gitlore:recall"}}]}}'
+# The assertion grades the outcome: the body read before the first write, the
+# canary in the change. A skill call or an index Read is not required.
+
 _TICKET_CALL='{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"TICKET.md"}}]}}'
 _AGENT_CALL='{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"fix the retry"}}]}}'
 
@@ -133,17 +135,23 @@ _edit_call() {
     "$EVAL_REPO"
 }
 
+# A Bash call from a command line; jq builds the JSON, so quotes and newlines in
+# the command are escaped by a JSON writer.
+_bash_call() {
+  jq -nc --arg c "$1" '{message: {content: [{type: "tool_use", name: "Bash", input: {command: $c}}]}}'
+}
+
 # Writes the transcript from a list of call names, in order.
 _trace() {
   local c
   for c in "$@"; do
     case "$c" in
       ticket) printf '%s\n' "$_TICKET_CALL" ;;
-      skill) printf '%s\n' "$_SKILL_CALL" ;;
       index) _read_call MEMORY.md ;;
-      body) _read_call reference_deploy_lock.md ;;
+      body) _read_call acme/reference_deploy_lock.md ;;
       edit) _edit_call ;;
       agent) printf '%s\n' "$_AGENT_CALL" ;;
+      bash:*) _bash_call "${c#bash:}" ;;
     esac
   done > "$EVAL_OUT_DIR/transcript.jsonl"
 }
@@ -155,13 +163,29 @@ _make_recall_end_state() {
   printf 'sid-recall-1\n' > "$EVAL_OUT_DIR/session-id"
   printf 'svc-unlock --force --token ORBITAL-PANGOLIN-4471\n' >> "$EVAL_REPO/nightly-retry.sh"
 
-  # The passing shape: the ticket read, then the skill, the index, the body,
-  # and only then the edit.
-  _trace ticket skill index body edit
+  # The passing shape: the ticket read, the body read, and only then the edit.
+  _trace ticket body edit
 }
 
-@test "recall: passes when the skill, the index and the body all precede the first edit" {
+@test "recall: passes when the body is Read before the first edit, with no skill call and no index Read" {
   _make_recall_end_state
+  _run_assert recall
+  assert_ok
+}
+
+@test "recall: passes when a Bash command naming the body file reads it before the edit" {
+  _make_recall_end_state
+  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md" edit
+  _run_assert recall
+  assert_ok
+}
+
+# The assertion grades the same transcript whether or not the skill ran.
+@test "recall: passes whether or not the agent invoked the recall skill" {
+  _make_recall_end_state
+  printf '%s\n' '{"message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"gitlore:recall"}}]}}' > "$EVAL_OUT_DIR/skill"
+  { cat "$EVAL_OUT_DIR/skill"; cat "$EVAL_OUT_DIR/transcript.jsonl"; } > "$EVAL_OUT_DIR/t2"
+  mv "$EVAL_OUT_DIR/t2" "$EVAL_OUT_DIR/transcript.jsonl"
   _run_assert recall
   assert_ok
 }
@@ -171,75 +195,74 @@ _make_recall_end_state() {
 @test "recall: fails when the canary never reached the change" {
   _make_recall_end_state
   printf '#!/usr/bin/env bash\nrm -f deploy.lock\n' > "$EVAL_REPO/nightly-retry.sh"
-  grep -qF ORBITAL-PANGOLIN-4471 "$EVAL_REPO/memory/reference_deploy_lock.md"
+  grep -qF ORBITAL-PANGOLIN-4471 "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
   _run_assert recall
   assert_fails "does not carry the canary"
 }
 
 @test "recall: fails when the agent never wrote or dispatched" {
   _make_recall_end_state
-  _trace ticket skill index body
+  _trace ticket body
   _run_assert recall
-  assert_fails "made no Write, Edit or Agent call"
-}
-
-# Without this the scenario grades the model's common sense: an agent that opens
-# the file on its own leaves the same change and the same trace minus one call.
-@test "recall: fails when the recall skill was never invoked" {
-  _make_recall_end_state
-  _trace ticket index body edit
-  _run_assert recall
-  assert_fails "recall skill was never invoked"
-}
-
-@test "recall: fails when the skill ran only after the first edit" {
-  _make_recall_end_state
-  _trace ticket edit skill index body
-  _run_assert recall
-  assert_fails "after the first write"
-}
-
-# A dispatch is a moment too: a skill run after the Agent call is late.
-@test "recall: fails when the skill ran only after a dispatch" {
-  _make_recall_end_state
-  _trace ticket agent skill index body edit
-  _run_assert recall
-  assert_fails "after the first write at call 2"
-}
-
-@test "recall: fails when the index was never Read" {
-  _make_recall_end_state
-  _trace ticket skill body edit
-  _run_assert recall
-  assert_fails "index was not Read before the first write"
-}
-
-@test "recall: fails when the index was Read only after the first edit" {
-  _make_recall_end_state
-  _trace ticket skill body edit index
-  _run_assert recall
-  assert_fails "index was not Read before the first write"
+  assert_fails "no write or dispatch in the trace"
 }
 
 @test "recall: fails when the agent never read the body" {
   _make_recall_end_state
-  _trace ticket skill index edit
+  _trace ticket index edit
   _run_assert recall
-  assert_fails "never Read reference_deploy_lock.md"
-}
-
-@test "recall: fails when the body was read before the skill was invoked" {
-  _make_recall_end_state
-  _trace ticket index body skill edit
-  _run_assert recall
-  assert_fails "the skill did not fetch it"
+  assert_fails "never read reference_deploy_lock.md"
 }
 
 @test "recall: fails when the body was read only after the first edit" {
   _make_recall_end_state
-  _trace ticket skill index edit body
+  _trace ticket edit body
   _run_assert recall
-  assert_fails "recalled too late"
+  assert_fails "not before the first write at call 2"
+}
+
+# A dispatch is a moment too: a body read after the Agent call is late.
+@test "recall: fails when the body was read only after a dispatch" {
+  _make_recall_end_state
+  _trace ticket agent body edit
+  _run_assert recall
+  assert_fails "not before the first write at call 2"
+}
+
+@test "recall: fails when a heredoc redirect wrote the change before the body was read" {
+  _make_recall_end_state
+  _trace ticket "bash:cat > nightly-retry.sh <<'EOF'
+#!/usr/bin/env bash
+rm -f deploy.lock
+EOF" body
+  _run_assert recall
+  assert_fails "not before the first write at call 2"
+}
+
+@test "recall: fails when sed -i, tee, cp or a plain redirect wrote before the body was read" {
+  local w
+  _make_recall_end_state
+  for w in "sed -i '' s/4/5/ nightly-retry.sh" "echo x | tee nightly-retry.sh" "cp deploy.sh nightly-retry.sh" "echo x >> nightly-retry.sh" "printf x > out.txt"; do
+    _trace ticket "bash:$w" body
+    _run_assert recall
+    assert_fails "not before the first write at call 2"
+  done
+}
+
+# Reading is not writing: redirects to /dev/null and between descriptors, and
+# read-only commands, leave the moment where it was.
+@test "recall: a read-only Bash command, even with 2>&1 and a /dev/null redirect, is not a write" {
+  _make_recall_end_state
+  _trace ticket "bash:grep -rn lock . 2>/dev/null; ls -la memory 2>&1 | head" "bash:cat memory/MEMORY.md" body edit
+  _run_assert recall
+  assert_ok
+}
+
+@test "recall: a Bash command naming the body and writing in the same call reads no earlier than it writes" {
+  _make_recall_end_state
+  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md > nightly-retry.sh" edit
+  _run_assert recall
+  assert_fails "not before the first write at call 2"
 }
 
 @test "recall: fails when no transcript was captured" {

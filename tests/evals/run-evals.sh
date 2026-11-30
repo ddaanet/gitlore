@@ -49,6 +49,89 @@ K="${EVAL_K:-5}"
 total=0
 passed=0
 failed=0
+not_discriminating=0
+
+# Runs one trial of the current scenario in the given arm (treatment|baseline).
+# Sets trial_reason — empty on a pass, else why it failed — and trial_error, set
+# when the trial never reached grading (a broken fixture or runner, as opposed to
+# the assertion failing): a baseline trial that errored is not a baseline that
+# failed, and must not read as evidence the scenario discriminates.
+run_trial() {
+  local arm="$1" setup_out runner_err assert_out runner_path
+  trial_reason=""
+  trial_error=""
+  setup_eval_repo "$initial_memory"
+
+  # Per-turn transcripts, for assertions that must see what the agent said.
+  EVAL_OUT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gitlore-eval-out.XXXXXX")
+
+  # Scenario fixture extension, before the agent runs. A non-zero exit here is
+  # a broken fixture, not a graded failure — report it as its own reason so it
+  # is never mistaken for the agent getting the flow wrong.
+  if [ -n "$scenario_setup" ]; then
+    setup_out=$( (cd "$EVAL_REPO" && bash "$SETUPS_DIR/$scenario_setup.sh") 2>&1 ) || \
+      trial_reason="scenario setup '$scenario_setup' failed — ${setup_out//$'\n'/ }"
+  fi
+
+  # The agent starts with a clean parent: the fixture's memory commits would
+  # otherwise show as `M memory` in the git status it sees.
+  if [ -z "$trial_reason" ]; then
+    setup_out=$(commit_eval_parent 2>&1) || \
+      trial_reason="committing the parent failed — ${setup_out//$'\n'/ }"
+  fi
+
+  # Baseline: the same repo and fixture, gitlore removed from the agent's view.
+  # After the fixture, which may rely on the plugin's own scripts.
+  if [ -z "$trial_reason" ] && [ "$arm" = baseline ]; then
+    setup_out=$(strip_gitlore_view 2>&1) || \
+      trial_reason="stripping gitlore failed — ${setup_out//$'\n'/ }"
+  fi
+  [ -z "$trial_reason" ] || trial_error=1
+
+  # Where the memory store stood before the agent touched anything. An
+  # assertion of the form "nothing committed inside memory" cannot count
+  # commits: install, setup_eval_repo and the scenario fixture each make their
+  # own, and that baseline differs per scenario.
+  if [ -z "$trial_error" ]; then
+    git -C "$EVAL_REPO/memory" rev-parse HEAD > "$EVAL_OUT_DIR/memory-baseline"
+  fi
+
+  # Eval runner. Two turns when the scenario carries an approval message
+  # (the memory-commit gate), one when it does not (add-tier, recall).
+  #
+  # {{EVAL_REPO}} in a prompt expands to the throwaway repo's path. A scenario
+  # that has to name something the fixture created — a tier remote's URL — can
+  # only learn its path at trial time, and telling the agent to go find it
+  # would grade a search instead of the flow under test.
+  if [ -z "$trial_error" ]; then
+    prompt_expanded="${prompt//\{\{EVAL_REPO\}\}/$EVAL_REPO}"
+    runner_args=(--cwd "$EVAL_REPO" --prompt "$prompt_expanded" --out-dir "$EVAL_OUT_DIR")
+    [ -z "$approval" ] || runner_args+=(--approval "$approval")
+    # The baseline's claude gets a PATH without the plugin's bin, so the
+    # gitlore-* commands do not resolve for it either.
+    runner_path="$PATH"
+    [ "$arm" != baseline ] || runner_path=$(eval_path_without_plugin_bin)
+    runner_err=$(PATH="$runner_path" "$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || {
+      trial_reason="eval runner failed — ${runner_err//$'\n'/ }"
+      trial_error=1
+    }
+  fi
+
+  # Grade the flow. The assertion script grades everything after the turns
+  # from the memory log and the transcript, and reports a failure by exiting
+  # non-zero with the reason on stdout/stderr.
+  if [ -z "$trial_error" ]; then
+    assert_out=$(
+      EVAL_REPO="$EVAL_REPO" EVAL_OUT_DIR="$EVAL_OUT_DIR" \
+      EVAL_RUBRIC="$rubric" \
+      PLUGIN_ROOT="$PLUGIN_ROOT" LIB_DIR="$LIB_DIR" \
+      bash "$assert_script" 2>&1
+    ) || trial_reason="${assert_out//$'\n'/ }"
+  fi
+
+  rm -rf "$EVAL_OUT_DIR"
+  teardown_eval_repo
+}
 
 for scenario_file in "$SCENARIOS_DIR"/*.json; do
   [ -f "$scenario_file" ] || continue
@@ -80,80 +163,61 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
     continue
   fi
 
+  # Treatment arm: the repo as gitlore ships it. Baseline arm: the same repo and
+  # fixture with gitlore removed from the agent's view. The same assertion grades
+  # both. A scenario proves gitlore's contribution only when the treatment passes
+  # every trial and the baseline passes none: an assertion the baseline also
+  # passes would pass with or without gitlore.
   trial_passes=0
   trial_fails=0
+  base_passes=0
+  base_fails=0
+  base_errors=0
 
   for trial in $(seq 1 "$K"); do
-    fail_reason=""
-    setup_eval_repo "$initial_memory"
-
-    # Per-turn transcripts, for assertions that must see what the agent said.
-    EVAL_OUT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gitlore-eval-out.XXXXXX")
-
-    # Scenario fixture extension, before the agent runs. A non-zero exit here is
-    # a broken fixture, not a graded failure — report it as its own reason so it
-    # is never mistaken for the agent getting the flow wrong.
-    if [ -n "$scenario_setup" ]; then
-      setup_out=$( (cd "$EVAL_REPO" && bash "$SETUPS_DIR/$scenario_setup.sh") 2>&1 ) || \
-        fail_reason="scenario setup '$scenario_setup' failed — ${setup_out//$'\n'/ }"
-    fi
-
-    # Where the memory store stood before the agent touched anything. An
-    # assertion of the form "nothing committed inside memory" cannot count
-    # commits: install, setup_eval_repo and the scenario fixture each make their
-    # own, and that baseline differs per scenario.
-    if [ -z "$fail_reason" ]; then
-      git -C "$EVAL_REPO/memory" rev-parse HEAD > "$EVAL_OUT_DIR/memory-baseline"
-    fi
-
-    # Eval runner. Two turns when the scenario carries an approval message
-    # (the memory-commit gate), one when it does not (add-tier, recall).
-    #
-    # {{EVAL_REPO}} in a prompt expands to the throwaway repo's path. A scenario
-    # that has to name something the fixture created — a tier remote's URL — can
-    # only learn its path at trial time, and telling the agent to go find it
-    # would grade a search instead of the flow under test.
-    if [ -z "$fail_reason" ]; then
-      prompt_expanded="${prompt//\{\{EVAL_REPO\}\}/$EVAL_REPO}"
-      runner_args=(--cwd "$EVAL_REPO" --prompt "$prompt_expanded" --out-dir "$EVAL_OUT_DIR")
-      [ -z "$approval" ] || runner_args+=(--approval "$approval")
-      runner_err=$("$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || \
-        fail_reason="eval runner failed — ${runner_err//$'\n'/ }"
-    fi
-
-    # Grade the flow. The assertion script grades everything after the turns
-    # from the memory log and the transcript, and reports a failure by exiting
-    # non-zero with the reason on stdout/stderr.
-    if [ -z "$fail_reason" ]; then
-      assert_out=$(
-        EVAL_REPO="$EVAL_REPO" EVAL_OUT_DIR="$EVAL_OUT_DIR" \
-        EVAL_RUBRIC="$rubric" \
-        PLUGIN_ROOT="$PLUGIN_ROOT" LIB_DIR="$LIB_DIR" \
-        bash "$assert_script" 2>&1
-      ) || fail_reason="${assert_out//$'\n'/ }"
-    fi
-
-    rm -rf "$EVAL_OUT_DIR"
-    teardown_eval_repo
-
-    if [ -z "$fail_reason" ]; then
+    run_trial treatment
+    if [ -z "$trial_reason" ]; then
       printf "  ${GREEN}✓${NC} Run %d: PASS\n" "$trial"
       trial_passes=$((trial_passes + 1))
     else
-      printf "  ${RED}✗${NC} Run %d: FAIL (%s)\n" "$trial" "$fail_reason"
+      printf "  ${RED}✗${NC} Run %d: FAIL (%s)\n" "$trial" "$trial_reason"
       trial_fails=$((trial_fails + 1))
     fi
   done
 
+  for trial in $(seq 1 "$K"); do
+    run_trial baseline
+    if [ -n "$trial_error" ]; then
+      printf "  ${RED}✗${NC} Baseline %d: ERROR (%s)\n" "$trial" "$trial_reason"
+      base_errors=$((base_errors + 1))
+    elif [ -z "$trial_reason" ]; then
+      printf "  ${RED}✗${NC} Baseline %d: PASS (the assertion passed without gitlore)\n" "$trial"
+      base_passes=$((base_passes + 1))
+    else
+      printf "  ${GREEN}✓${NC} Baseline %d: FAIL as expected (%s)\n" "$trial" "$trial_reason"
+      base_fails=$((base_fails + 1))
+    fi
+  done
+
+  counts=$(printf 'treatment %d/%d, baseline %d/%d' "$trial_passes" "$K" "$base_passes" "$K")
   printf '\n'
-  if [ "$trial_fails" -eq 0 ]; then
-    printf "  ${GREEN}✓ Scenario PASSED${NC} (%d/%d)\n\n" "$K" "$K"
-    passed=$((passed + 1))
-  else
-    printf "  ${RED}✗ Scenario FAILED${NC} (%d/%d)\n\n" "$trial_passes" "$K"
+  if [ "$trial_fails" -gt 0 ]; then
+    printf "  ${RED}✗ Scenario FAILED${NC} (%s)\n\n" "$counts"
     failed=$((failed + 1))
+  elif [ "$base_errors" -gt 0 ]; then
+    printf "  ${RED}✗ Scenario FAILED${NC} (%s; %d baseline trials errored, so the baseline proves nothing)\n\n" "$counts" "$base_errors"
+    failed=$((failed + 1))
+  elif [ "$base_passes" -gt 0 ]; then
+    printf "  ${RED}✗ Scenario NOT DISCRIMINATING${NC} (%s: the assertion passes without gitlore)\n\n" "$counts"
+    failed=$((failed + 1))
+    not_discriminating=$((not_discriminating + 1))
+  else
+    printf "  ${GREEN}✓ Scenario PASSED${NC} (%s)\n\n" "$counts"
+    passed=$((passed + 1))
   fi
 done
 
-printf '=== Results: %d/%d scenarios passed ===\n' "$passed" "$total"
+printf '=== Results: %d/%d scenarios passed' "$passed" "$total"
+[ "$not_discriminating" -eq 0 ] || printf ', %d not discriminating' "$not_discriminating"
+printf ' ===\n'
 [ "$failed" -eq 0 ]

@@ -34,13 +34,24 @@ setup_eval_repo() {
   git -C "$EVAL_REPO/memory" commit -q -m initial
 }
 teardown_eval_repo() { [ -z "${EVAL_REPO:-}" ] || rm -rf "$EVAL_REPO"; }
+# The arm's own steps, as marks in the log: the real ones are covered in setup.bats.
+commit_eval_parent() { printf '%s\n' PARENT >> "$LOG"; }
+strip_gitlore_view() { printf '%s\n' STRIP >> "$LOG"; : > "$EVAL_REPO/.baseline-arm"; }
+eval_path_without_plugin_bin() { printf '%s' "$PATH:/stripped"; }
 EOF
 
-  # Stub runner: records argv, satisfies the pre-flight probe, writes nothing.
+  # Stub runner: records argv and which PATH it got, satisfies the pre-flight probe,
+  # writes nothing. RUNNER_FAIL_BASELINE makes the baseline arm's runner fail.
   cat > "$STUB/lib/claude-runner.sh" <<'EOF'
 #!/usr/bin/env bash
 case " $* " in *" --probe "*) exit 0 ;; esac
 printf '%s\n' "RUNNER $*" >> "$LOG"
+case ":$PATH:" in
+  *:/stripped:*)
+    printf '%s\n' "RUNNER-STRIPPED-PATH" >> "$LOG"
+    [ -z "${RUNNER_FAIL_BASELINE:-}" ] || { echo "claude crashed" >&2; exit 1; }
+    ;;
+esac
 exit 0
 EOF
   chmod +x "$STUB/lib/claude-runner.sh"
@@ -48,11 +59,14 @@ EOF
 
 _scenario() { printf '%s\n' "$2" > "$STUB/scenarios/$1.json"; }
 
+# A stub assertion passes in the treatment arm and fails in the baseline arm, the
+# shape of a scenario that discriminates; the body, when given, runs first and may
+# exit earlier. The stripping stub marks the baseline repo.
 _assert() {
   # Single quotes throughout the generated bodies: $LOG and $EVAL_OUT_DIR must be
   # expanded by the stub when run-evals runs it, not here.
   # shellcheck disable=SC2016
-  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "ASSERT %s" >> "$LOG"\n%s\n' "$1" "${2:-exit 0}" \
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "ASSERT %s" >> "$LOG"\n%s\n[ ! -e "$EVAL_REPO/.baseline-arm" ] || { echo "no gitlore, no recall"; exit 1; }\n' "$1" "${2:-true}" \
     > "$STUB/asserts/$1.sh"
   chmod +x "$STUB/asserts/$1.sh"
 }
@@ -168,4 +182,97 @@ EOF
   _run_evals
   assert_ok
   assert_grep -qx "baseline=$(cat "$LOG.fixture-head")" "$LOG"
+}
+
+# The baseline arm: the same repo and fixture with gitlore removed from the
+# agent's view, graded by the same assertion.
+
+@test "dispatch: each scenario runs K treatment trials then K baseline trials" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  run env EVAL_K=2 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_ok
+  run grep -v '^ASSERT' "$LOG"
+  # PARENT RUNNER per treatment trial; PARENT STRIP RUNNER RUNNER-STRIPPED-PATH per baseline trial.
+  [ "${lines[0]}" = PARENT ]
+  [[ "${lines[1]}" == RUNNER* ]]
+  [ "${lines[2]}" = PARENT ]
+  [[ "${lines[3]}" == RUNNER* ]]
+  [ "${lines[4]}" = PARENT ]
+  [ "${lines[5]}" = STRIP ]
+  [ "${lines[7]}" = RUNNER-STRIPPED-PATH ]
+  [ "${lines[8]}" = PARENT ]
+  [ "${lines[9]}" = STRIP ]
+  [ "${#lines[@]}" -eq 12 ]
+}
+
+@test "dispatch: the same assertion grades both arms" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_ok
+  [ "$(grep -cx 'ASSERT memory-commit' "$LOG")" -eq 2 ]
+}
+
+@test "dispatch: the parent is committed after the fixture, and the baseline is stripped after that, before the agent" {
+  _assert memory-commit
+  # shellcheck disable=SC2016  # $LOG belongs to the generated stub
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" SETUP >> "$LOG"\n' > "$STUB/setups/tiered.sh"
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","setup":"tiered"}'
+  _run_evals
+  assert_ok
+  run grep -v '^ASSERT' "$LOG"
+  [ "${lines[0]}" = SETUP ]
+  [ "${lines[1]}" = PARENT ]
+  [[ "${lines[2]}" == RUNNER* ]]
+  [ "${lines[3]}" = SETUP ]
+  [ "${lines[4]}" = PARENT ]
+  [ "${lines[5]}" = STRIP ]
+  [[ "${lines[6]}" == RUNNER* ]]
+  [ "${lines[7]}" = RUNNER-STRIPPED-PATH ]
+}
+
+@test "dispatch: a scenario passes when the treatment passes every trial and the baseline none, and shows both counts" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_ok
+  [[ "$output" == *"Scenario PASSED"*"treatment 1/1, baseline 0/1"* ]]
+}
+
+# The assertion that passes without gitlore proves nothing about gitlore.
+@test "dispatch: a baseline that passes reports the scenario as not discriminating, not as a failure" {
+  _assert memory-commit 'exit 0'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_fails "NOT DISCRIMINATING" "treatment 1/1, baseline 1/1" "0/1 scenarios passed, 1 not discriminating"
+  [[ "$output" != *"Scenario FAILED"* ]]
+}
+
+@test "dispatch: a treatment failure is a failure, not a discrimination verdict" {
+  _assert memory-commit 'echo "the flow broke"; exit 1'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_fails "Scenario FAILED" "treatment 0/1, baseline 0/1" "the flow broke"
+  [[ "$output" != *"NOT DISCRIMINATING"* ]]
+}
+
+# A baseline trial that never reached grading is not a baseline that failed.
+@test "dispatch: a baseline arm whose runner crashes fails the scenario, it does not count as a discriminating failure" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  run env EVAL_K=1 RUNNER_FAIL_BASELINE=1 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_fails "Baseline 1: ERROR" "claude crashed" "baseline trials errored"
+  [[ "$output" != *"FAIL as expected"* ]]
+}
+
+@test "dispatch: only the baseline's agent gets the stripped PATH" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_ok
+  [ "$(grep -c '^RUNNER-STRIPPED-PATH$' "$LOG")" -eq 1 ]
+  [ "$(grep -c '^RUNNER ' "$LOG")" -eq 2 ]
 }

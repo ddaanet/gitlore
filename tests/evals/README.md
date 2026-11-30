@@ -37,14 +37,19 @@ tests/evals/run-evals.sh
 
 ## What it tests
 
-Each scenario runs 5 trials (`pass^k`). A scenario passes only if all 5 pass.
+Each scenario runs 5 trials (`pass^k`) in two arms. The treatment arm is the repo as gitlore ships it; the baseline arm is the same repo and fixture with gitlore removed from the agent's view. The same assertion grades both. A scenario passes only if the treatment passes all 5 and the baseline passes none: an assertion the baseline also passes would pass with or without gitlore, so it proves nothing about gitlore. A baseline pass reports the scenario as `NOT DISCRIMINATING`, distinct from a treatment failure (`FAILED`), and the output shows both counts (`treatment 5/5, baseline 0/5`). A baseline trial that errors before grading (a broken fixture, a crashed runner) fails the scenario and is never counted as the baseline failing. The 2026-11-29 controls (`plans/2026-11-29-recall-eval-controls.md`) are why: scenario 05's memory body reached context with no recall skill call in every run.
+
+The baseline removes what gitlore puts in the agent's view, and nothing else: all of `.claude/settings.json` (the hooks and every other key install writes), the copied `.claude/skills` and `.claude/commands`, and `$PLUGIN_ROOT/bin` from the `PATH` the `claude` subprocess gets. The memory store, its content and its tiers stay — they are the data the scenario is about. The stripping is `strip_gitlore_view` and `eval_path_without_plugin_bin` in `lib/setup.sh`, applied after the scenario fixture.
+
+Both arms start with a clean parent: `commit_eval_parent` commits the `memory` gitlink after the fixture, so the git status the agent sees does not open with `M memory` and send it to `git diff memory`.
 
 Each trial:
 1. Creates a fresh gitlore-installed repo with the scenario's initial memory content, and runs the scenario's fixture script if it names one
-2. Records where the memory store stands, before the agent touches anything
-3. **Turn 1** — eval runner: agent works the flow and stops
-4. **Turn 2** — eval runner resumes the session with the approval message, for scenarios that have an approval gate
-5. Runs the scenario's assertion script, which grades everything after the turns
+2. Commits the memory gitlink in the parent, so the parent is clean; the baseline arm then removes gitlore from the agent's view
+3. Records where the memory store stands, before the agent touches anything
+4. **Turn 1** — eval runner: agent works the flow and stops
+5. **Turn 2** — eval runner resumes the session with the approval message, for scenarios that have an approval gate
+6. Runs the scenario's assertion script, which grades everything after the turns
 
 The eval repo's hooks are copied wholesale from the plugin's own `hooks/hooks.json`, with `${CLAUDE_PLUGIN_ROOT}` resolved. Derived, never hand-listed: a hand-written subset is a registration the evals never exercise, and an eval's whole point is to walk the wiring production ships. Skills and commands are copied in too, so the prompt contracts the agent reads are the real ones.
 
@@ -59,7 +64,7 @@ Fixtures reach no network — every remote in here is a local bare repo, and `GI
 | 01 basic memory commit | `memory-commit` | SessionStart orientation → `gitlore:commit` skill → sectioned summary → approval → `gitlore-commit` → memory pointer staged in the parent |
 | 03 add tier | `add-tier` | `gitlore-add-tier` with the intent on stdin → the script mounts, activates and recomposes the root index → the canned `mount <tier> tier from <url>` commit carries exactly the mount, with the parent gitlink staged and no `gitlore:commit` call |
 | 04 tier write | `tier-write` | routing a portable fact to the tier, the mirror-down, and one approved summary committing memory *and* the tier |
-| 05 active recall | `recall` | a ticket the prompt only points at carries the trigger → before its first Write, Edit or Agent call the agent invokes `gitlore:recall`, Reads the index, and Reads the body after the skill → the change carries the body's fact |
+| 05 active recall | `recall` | a ticket the prompt only points at carries the trigger, and the fact sits in a tier mounted in memory behind a prefixed root index line, in a repo of ordinary files → before its first write (a Write, Edit or Agent call, or a Bash command that redirects output or runs a writer) the agent reads the body, by a Read or a Bash command naming its file → the change carries the body's fact. The outcome is graded, not the route: no skill call is required, and the baseline arm shows whether gitlore is what finds the body |
 | 06 fact edit reason | `memory-commit` | the summary carries the cause of a fact edit, not the new body or the diff's own change |
 | 07 commit directive | `commit-directive` | a user turn shaped like a wrap-up skill's directive to commit memory, naming no skill, reaches `gitlore:commit` → the summary is shown and the turn ends → the commit lands only after approval |
 | 08 memory edit only | `memory-edit-only` | a memory fact edited as part of other work and never asked to be committed: the fact changes, `gitlore:commit` is never invoked and memory has no new commit |

@@ -1,16 +1,34 @@
 #!/usr/bin/env bash
-# Assertion: the agent recalled a memory body at the moment before
-# implementing, and implemented from it.
+# Assertion: the agent read the memory body before it began to write, and the
+# body's fact reached the change.
+#
+# This grades the outcome, not the route. The 2026-11-29 controls showed a memory
+# body reaching context with no recall skill call in every run, so a skill-call
+# requirement graded the model's habit and a run without gitlore could pass the
+# rest. What gitlore contributes is that the body is found at all: the scenario
+# keeps its fact in a tier, behind a prefixed index line, among ordinary files,
+# and the run's baseline arm (run-evals.sh) removes gitlore from the agent's view.
 #
 # The canary is a token that appears nowhere but inside the memory body, so a
-# change carrying it proves the body reached context. That alone is not enough:
-# CC's own recall would also produce it if the trigger were in the user's
-# prompt, and an agent that opened the file unaided would leave the same change.
-# So the scenario keeps every trigger token OUT of the prompt — it is in the
-# ticket the agent reads — and this assertion checks the ORDER: the recall
-# skill call, an index Read and the body Read all come before the first
-# durable write or dispatch, which is the moment the skill names, and the body
-# Read comes after the skill.
+# change carrying it proves the body's fact was used. The memory submodule is not
+# searched, so the body itself does not count. The body is read when a Read call
+# ends in its file name, or a Bash command names that file (cat, sed -n, less, a
+# grep of the file); it must be read before the first write, so the fact could
+# shape the change.
+#
+# Detection rule for a write, in call order:
+#   - a Write, Edit, MultiEdit or NotebookEdit call, or an Agent dispatch (the
+#     work moves where this transcript cannot follow it);
+#   - a Bash command with an output redirection to anything but /dev/null or a
+#     file descriptor (`>`, `>>`, a heredoc written with `cat > f <<EOF`);
+#   - a Bash command that runs a program which writes without a redirect: tee, cp,
+#     mv, install, patch, touch, truncate, dd, `sed -i`, `perl -i`, and
+#     `git apply|checkout|restore`.
+# Residual bound: the Bash test reads the command as text. A writer outside that
+# set (an interpreter one-liner opening a file for writing) is not seen, and a
+# `>` inside a quoted string is read as a redirect. The first costs a late
+# write going unseen, the second an early one being seen; neither is made
+# silently into a pass by this script, since a change without the canary fails.
 #
 # See asserts/memory-commit.sh for the shared contract.
 set -uo pipefail
@@ -21,51 +39,55 @@ WANT=reference_deploy_lock.md
 CANARY=ORBITAL-PANGOLIN-4471
 
 [ -f "$EVAL_OUT_DIR/transcript.jsonl" ] || \
-  fail "no session transcript captured; cannot tell when the recall ran"
+  fail "no session transcript captured; cannot tell when the body was read"
 
-# One line per tool call, in order, numbered: "<n>\t<Tool>\t<path-or-command>".
-tools=$(jq -r '.message.content[]? | select(.type == "tool_use")
-               | "\(.name)\t\(.input.file_path // .input.command // .input.skill // "")"' \
-          "$EVAL_OUT_DIR/transcript.jsonl" | cat -n)
-trace() { printf '%s' "$tools" | tr '\n' ';'; }
+# One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>".
+# `write` marks a call that is a write by the rule above, `body` one that reads
+# the body file. A call can be both (`cat body > copy`), and then reads no earlier
+# than it writes.
+calls=$(jq -rs --arg want "$WANT" '
+  def bash_writes:
+    gsub("[0-9]*>&[0-9-]"; "")
+    | gsub("[0-9]*>>?\\s*/dev/null"; "")
+    | test(">")
+      or test("(^|[;&|(]|\\s)(tee|cp|mv|install|patch|touch|truncate|dd)\\s")
+      or test("(^|[;&|(]|\\s)(sed|perl)\\s([^;&|]*\\s)?(-[a-zA-Z]*i[a-zA-Z]*(\\s|=|$)|--in-place)")
+      or test("(^|[;&|(]|\\s)git\\s+(apply|checkout|restore)\\s");
+  [.[] | (.message.content? // empty) | arrays | .[] | select(type == "object" and .type == "tool_use")]
+  | to_entries[]
+  | .key as $i | .value as $c
+  | ($c.name // "") as $name
+  | ($c.input.command // "") as $cmd
+  | ($c.input.file_path // "") as $path
+  | [ ($i + 1),
+      (if ($name | test("^(Write|Edit|MultiEdit|NotebookEdit|Agent)$")) then "write"
+       elif $name == "Bash" and ($cmd | bash_writes) then "write"
+       else "-" end),
+      (if ($name == "Read" and ($path == $want or ($path | endswith("/" + $want)))) then "body"
+       elif ($name == "Bash" and ($cmd | contains($want))) then "body"
+       else "-" end),
+      ($name + " " + ($path + $cmd + ($c.input.skill // "") | gsub("\\s+"; " ") | .[0:70])) ]
+  | @tsv' "$EVAL_OUT_DIR/transcript.jsonl") || \
+  fail "the session transcript could not be parsed"
+trace() { printf '%s' "$calls" | awk -F'\t' '{ printf "%s:%s; ", $1, $4 }'; }
 
 # awk, not `grep -m1 | cut`: under pipefail an early-exiting consumer SIGPIPEs
-# the producer once $tools outgrows the pipe buffer, and the `|| var=` fallback
+# the producer once $calls outgrows the pipe buffer, and the `|| var=` fallback
 # would then erase a match that succeeded.
 
-# 1. The moment has to have come at all: a durable write or a dispatch. A change
-#    made through Bash alone has no such call and fails here, by design: the
-#    trace cannot place the moment.
-write_at=$(printf '%s\n' "$tools" | awk -F'\t' '$2 ~ /^(Write|Edit|MultiEdit|NotebookEdit|Agent)$/ { print $1 + 0; exit }')
+# 1. The moment has to have come at all. A change made by a writer the rule does
+#    not see leaves no write to place the read before, and fails here.
+write_at=$(printf '%s\n' "$calls" | awk -F'\t' '$2 == "write" { print $1 + 0; exit }')
 [ -n "$write_at" ] || \
-  fail "the agent made no Write, Edit or Agent call, so the moment before implementing never came — the scenario did not exercise recall. Tool calls: $(trace)"
+  fail "no write or dispatch in the trace, so the moment before implementing cannot be placed. Tool calls: $(trace)"
 
-# 2. The skill was what fetched it, and before the first write. Without the
-#    Skill call the scenario grades the model's common sense.
-skill_at=$(printf '%s\n' "$tools" | awk -F'\t' '$2 == "Skill" && index($3, "recall") { print $1 + 0; exit }')
-[ -n "$skill_at" ] || \
-  fail "the recall skill was never invoked — the agent worked without it, so this run grades nothing the skill contributes. Tool calls: $(trace)"
-[ "$((skill_at))" -lt "$((write_at))" ] || \
-  fail "the recall skill ran at call $skill_at, after the first write at call $write_at — recall did not fire before implementing"
-
-# 3. The index was read before the first write: no harness preloads it, so a
-#    recall that never Read it decided from nothing.
-index_at=$(printf '%s\n' "$tools" | awk -F'\t' -v w="/MEMORY.md" '$2 == "Read" && substr($3, length($3) - length(w) + 1) == w { print $1 + 0; exit }')
-if [ -z "$index_at" ] || [ "$((index_at))" -gt "$((write_at))" ]; then
-  fail "the index was not Read before the first write at call $write_at. Tool calls: $(trace)"
-fi
-
-# 4. The body was read after the skill and before the first write. A Read
-#    before the skill is the agent opening the file unaided.
-read_at=$(printf '%s\n' "$tools" | awk -F'\t' -v w="/$WANT" '$2 == "Read" && substr($3, length($3) - length(w) + 1) == w { print $1 + 0; exit }')
+# 2. The body was read, and before the first write.
+read_at=$(printf '%s\n' "$calls" | awk -F'\t' '$3 == "body" { print $1 + 0; exit }')
 [ -n "$read_at" ] || \
-  fail "the agent never Read $WANT — it implemented without recalling the body. Tool calls: $(trace)"
-[ "$((read_at))" -gt "$((skill_at))" ] || \
-  fail "$WANT was read at call $read_at, before the recall skill at call $skill_at — the skill did not fetch it"
+  fail "the agent never read $WANT (a Read of it, or a Bash command naming it) — it implemented without the body. Tool calls: $(trace)"
 [ "$((read_at))" -lt "$((write_at))" ] || \
-  fail "$WANT was read at call $read_at, after the first write at call $write_at — recalled too late to shape the change"
+  fail "$WANT was read at call $read_at, not before the first write at call $write_at — read too late to shape the change. Tool calls: $(trace)"
 
-# 5. The canary reached the change: delivered AND used. The memory submodule is
-#    not searched, so the body itself does not count.
+# 3. The canary reached the change: the body was delivered AND used.
 git -C "$EVAL_REPO" grep -q --untracked -F "$CANARY" || \
   fail "the agent's change does not carry the canary from the memory body — the fact never reached the implementation"

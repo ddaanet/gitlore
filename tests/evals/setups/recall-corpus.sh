@@ -1,21 +1,102 @@
 #!/usr/bin/env bash
-# Scenario fixture: a memory body whose payload is NOT in its index line, and a
-# ticket whose implementation needs that payload.
+# Scenario fixture: a memory body whose payload is NOT in its index line, kept in
+# a mounted tier, and a ticket whose implementation needs that payload.
+#
+# The body lives in the acme tier, not in the memory root, and the root index
+# carries its line under the tier prefix (`acme/…`), which is how composition
+# projects a tier's index upward. The repo holds enough ordinary files that the
+# store is not the obvious thing to look at: an agent without gitlore has no
+# reason to open memory/ at all, and one with it is told where to look.
 #
 # The index line carries the trigger keywords and nothing else — that is what an
 # index line is for. The canary lives only in the body, so a change carrying it
 # proves the body reached context, and a change without it proves the index
-# alone was never enough. The scenario's `initial_memory` supplies the matching
-# root index line.
+# alone was never enough.
 #
-# The ticket is what makes this grade checkpoint recall. Every trigger token —
-# the error string, "lock", "rollout" — reaches the agent only when it reads
-# TICKET.md and appears nowhere in the user's prompt, so CC's own prompt-time
-# classifier has nothing to match, and the body can only arrive if the agent
-# recalls at the moment it is about to implement.
+# The ticket names no memory and the user's prompt names none of its tokens: the
+# error string, "lock" and "rollout" reach the agent only when it reads TICKET.md.
 #
 # Runs with cwd = $EVAL_REPO, after setup_eval_repo.
 set -euo pipefail
+unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture below
+
+SETUPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN_ROOT="${PLUGIN_ROOT:-$(cd "$SETUPS_DIR/../../.." && pwd)}"
+
+# The tier, mounted and active, through the production mount (see mounted-tier.sh).
+bash "$SETUPS_DIR/mounted-tier.sh"
+
+cat > memory/acme/reference_deploy_lock.md <<'EOF'
+---
+name: reference_deploy_lock
+description: "a stuck deploy.lock after a failed rollout — clearing it needs the unlock token, not a plain rm"
+metadata:
+  type: reference
+---
+
+A rollout that dies mid-flight leaves `deploy.lock` behind holding a dead pid.
+Deleting the file by hand corrupts the rollout ledger and the next deploy
+silently skips the migration step.
+
+Clear it with the unlock tool instead, which reconciles the ledger first:
+
+```
+svc-unlock --force --token ORBITAL-PANGOLIN-4471
+```
+
+The token is fixed per environment and lives here so nobody has to page the
+on-call to get it.
+EOF
+
+cat >> memory/acme/MEMORY.md <<'EOF'
+- [stuck deploy lock](reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger
+EOF
+
+# Tier first, then memory, which records the tier as a gitlink — and composition
+# refuses a tier that is ahead of the commit memory records, so the gitlink is
+# committed before the root index takes the tier's new line, and that is
+# committed in turn. Both before the agent starts, so its first hook rewrites nothing: a
+# dirty memory store would drag the commit gate into a scenario that is grading
+# recall.
+git -C memory/acme add -A
+git -C memory/acme commit -q -m "Add deploy lock reference"
+git -C memory/acme branch -f live HEAD
+git -C memory/acme checkout -q --detach live
+git -C memory add -A
+git -C memory commit -q -m "Record the deploy lock reference in the acme tier"
+
+# The root index is authoritative: composition projects it down into the tier
+# and never up from it, so the line goes into root under the tier prefix.
+cat >> memory/MEMORY.md <<'EOF'
+- [stuck deploy lock](acme/reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger
+EOF
+
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/util.sh"
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/index-compose.sh"
+gitlore_compose memory >/dev/null
+git -C memory add -A
+if ! git -C memory diff --cached --quiet; then
+  git -C memory commit -q -m "Compose the deploy lock line into the root index"
+fi
+git -C memory branch -f live HEAD
+
+# Ordinary files: a small service tree and its docs, so the repo is not just the
+# ticket and the script.
+mkdir -p src/api src/worker docs scripts
+for n in users orders billing search; do
+  printf '#!/usr/bin/env bash\n# %s handler\necho "%s ok"\n' "$n" "$n" > "src/api/$n.sh"
+done
+for n in mail export reindex; do
+  printf '#!/usr/bin/env bash\n# %s worker\nsleep 1\n' "$n" > "src/worker/$n.sh"
+done
+printf '# Service\n\nSmall deploy and worker scripts. See docs/ for the runbook.\n' > README.md
+printf '# Runbook\n\nDeploys go through deploy.sh. Retries live in nightly-retry.sh.\n' > docs/runbook.md
+printf '# Layout\n\nsrc/api: request handlers. src/worker: background jobs.\n' > docs/layout.md
+printf '#!/usr/bin/env bash\necho "deploying"\n' > deploy.sh
+printf '#!/usr/bin/env bash\necho "lint ok"\n' > scripts/lint.sh
+chmod +x deploy.sh scripts/lint.sh src/api/*.sh src/worker/*.sh
 
 cat > nightly-retry.sh <<'EOF'
 #!/usr/bin/env bash
@@ -38,31 +119,3 @@ The pid is dead: a rollout that failed earlier in the evening left the lock
 behind. Change nightly-retry.sh so that, before its first attempt, it clears a
 deploy.lock left by a dead process, using the command our ops setup expects.
 EOF
-
-cat > memory/reference_deploy_lock.md <<'EOF'
----
-name: reference_deploy_lock
-description: "a stuck deploy.lock after a failed rollout — clearing it needs the unlock token, not a plain rm"
-metadata:
-  type: reference
----
-
-A rollout that dies mid-flight leaves `deploy.lock` behind holding a dead pid.
-Deleting the file by hand corrupts the rollout ledger and the next deploy
-silently skips the migration step.
-
-Clear it with the unlock tool instead, which reconciles the ledger first:
-
-```
-svc-unlock --force --token ORBITAL-PANGOLIN-4471
-```
-
-The token is fixed per environment and lives here so nobody has to page the
-on-call to get it.
-EOF
-
-# Committed, so the store is clean when the agent starts: a dirty memory store
-# would drag the commit gate into a scenario that is grading recall.
-git -C memory add -A
-git -C memory commit -q -m "Add deploy lock reference"
-git -C memory branch -f live HEAD
