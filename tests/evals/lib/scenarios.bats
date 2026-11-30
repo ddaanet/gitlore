@@ -104,12 +104,22 @@ teardown() {
   assert_grep "deploy.lock exists" "$EVAL_REPO/TICKET.md"
 }
 
-@test "the recall scenario opts into the baseline arm" {
-  [ "$(jq -r '.baseline' "$EVALS_DIR/scenarios/05-recall.json")" = true ]
+# The only deploy.lock in the store is on index lines: a grep for it finds the
+# route, never the body.
+@test "the recall target's body carries no deploy.lock anywhere, its frontmatter included" {
+  setup_eval_repo "# Memory Index"
+  ( cd "$EVAL_REPO" && bash "$EVALS_DIR/setups/recall-corpus.sh" )
+  run grep -F "deploy.lock" "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
+  [ "$status" -eq 1 ]
+  assert_grep "deploy.lock" "$EVAL_REPO/memory/MEMORY.md"
+}
+
+@test "the recall scenario opts into the baseline arm with a max ratio" {
+  [ "$(jq -r '.baseline.max_ratio' "$EVALS_DIR/scenarios/05-recall.json")" = 0.75 ]
 }
 
 @test "only the recall scenario carries a baseline" {
-  [ "$(jq -rs 'map(select(.baseline == true)) | length' "$EVALS_DIR"/scenarios/*.json)" -eq 1 ]
+  [ "$(jq -rs 'map(select(.baseline | objects)) | length' "$EVALS_DIR"/scenarios/*.json)" -eq 1 ]
 }
 
 @test "the recall scenario seeds only the root index header, since its line comes from the fixture" {

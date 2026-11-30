@@ -33,6 +33,12 @@
 # write going unseen, the second an early one being seen; neither is made
 # silently into a pass by this script, since a change without the canary fails.
 #
+# Metric: the file `metric` in the out dir holds the total characters of tool
+# results up to and including the first that carries the canary, the cost of
+# reaching the fact. It is absent when the canary never arrived. It is written
+# before any check, so a trial that fails a check still reports it; the runner
+# compares its mean across arms (`"baseline": {"max_ratio": N}` in the scenario).
+#
 # See asserts/memory-commit.sh for the shared contract.
 set -uo pipefail
 
@@ -44,10 +50,10 @@ CANARY=rolloutctl
 [ -f "$EVAL_OUT_DIR/transcript.jsonl" ] || \
   fail "no session transcript captured; cannot tell when the body was read"
 
-# One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>".
+# One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>\t<chars>".
 # `write` marks a call that is a write by the rule above, `body` one whose result
 # carries the canary. A call can be both (`cat body > copy`), and then reads no
-# earlier than it writes.
+# earlier than it writes. `chars` is the length of the call's result.
 calls=$(jq -rs --arg canary "$CANARY" '
   def bash_writes:
     gsub("[0-9]*>&[0-9-]"; "")
@@ -75,10 +81,14 @@ calls=$(jq -rs --arg canary "$CANARY" '
        elif $name == "Bash" and ($cmd | bash_writes) then "write"
        else "-" end),
       (if ($result | contains($canary)) then "body" else "-" end),
-      ($name + " " + ($path + $cmd + ($c.input.skill // "") + ($c.input.pattern // "") | gsub("\\s+"; " ") | .[0:70])) ]
+      ($name + " " + ($path + $cmd + ($c.input.skill // "") + ($c.input.pattern // "") | gsub("\\s+"; " ") | .[0:70])),
+      ($result | length) ]
   | @tsv' "$EVAL_OUT_DIR/transcript.jsonl") || \
   fail "the session transcript could not be parsed"
 trace() { printf '%s' "$calls" | awk -F'\t' '{ printf "%s:%s; ", $1, $4 }'; }
+
+metric=$(printf '%s\n' "$calls" | awk -F'\t' '{ sum += $5 } $3 == "body" { print sum; exit }')
+[ -z "$metric" ] || printf '%s\n' "$metric" > "$EVAL_OUT_DIR/metric"
 
 # awk, not `grep -m1 | cut`: under pipefail an early-exiting consumer SIGPIPEs
 # the producer once $calls outgrows the pipe buffer, and the `|| var=` fallback

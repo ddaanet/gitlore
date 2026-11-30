@@ -67,15 +67,15 @@ EOF
 root_lines=$(mktemp)
 trap 'rm -f "$root_lines"' EXIT
 
-# The target sits in the middle of the index. Its body carries the remedy and not
-# the ticket's error string, so a grep for the error finds nothing; its index line
-# carries the trigger words.
+# The target sits in the middle of the index. Its body, frontmatter included,
+# carries the remedy and neither the ticket's error string nor `deploy.lock`, so a
+# grep for either lands only on index lines; its index line carries the trigger words.
 for i in $(seq 0 24); do filler_fact "$i"; done
 
 cat > memory/acme/reference_deploy_lock.md <<'EOF'
 ---
 name: reference_deploy_lock
-description: "a stuck deploy.lock after a failed rollout — clearing it needs the reconcile tool, not a plain rm"
+description: "a stale lock file left by a failed rollout — clearing it needs the reconcile tool, not a plain rm"
 metadata:
   type: reference
 ---

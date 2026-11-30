@@ -61,16 +61,34 @@ EOF
 
 _scenario() { printf '%s\n' "$2" > "$STUB/scenarios/$1.json"; }
 
-# A stub assertion passes in the treatment arm and fails in the baseline arm, the
-# shape of a scenario that discriminates; the body, when given, runs first and may
-# exit earlier. The stripping stub marks the baseline repo.
+# A stub assertion passes unless its body exits first; the body, when given, runs
+# first. It then writes the trial's metric, popped from the arm's list set by
+# _metrics (a "-" entry writes none), as the recall assertion does. The stripping
+# stub marks the baseline repo.
 _assert() {
   # Single quotes throughout the generated bodies: $LOG and $EVAL_OUT_DIR must be
   # expanded by the stub when run-evals runs it, not here.
   # shellcheck disable=SC2016
-  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "ASSERT %s" >> "$LOG"\n%s\n[ ! -e "$EVAL_REPO/.baseline-arm" ] || { echo "no gitlore, no recall"; exit 1; }\n' "$1" "${2:-true}" \
-    > "$STUB/asserts/$1.sh"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "ASSERT %s" >> "$LOG"\n' "$1" > "$STUB/asserts/$1.sh"
+  cat >> "$STUB/asserts/$1.sh" <<'EOF'
+arm=treatment
+[ ! -e "$EVAL_REPO/.baseline-arm" ] || arm=baseline
+f="$BATS_TEST_TMPDIR/metrics-$arm"
+if [ -s "$f" ]; then
+  m=$(head -n 1 "$f")
+  tail -n +2 "$f" > "$f.rest" && mv "$f.rest" "$f"
+  [ "$m" = - ] || printf '%s\n' "$m" > "$EVAL_OUT_DIR/metric"
+fi
+EOF
+  printf '%s\n' "${2:-true}" >> "$STUB/asserts/$1.sh"
   chmod +x "$STUB/asserts/$1.sh"
+}
+
+# The metrics the next trials of an arm write, one per trial, "-" for none.
+_metrics() {
+  local arm="$1"
+  shift
+  printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/metrics-$arm"
 }
 
 _run_evals() {
@@ -188,7 +206,7 @@ EOF
 
 # The baseline arm: the same repo and fixture with gitlore removed from the
 # agent's view, graded by the same assertion. A scenario opts in with
-# "baseline": true.
+# "baseline": {"max_ratio": N}.
 
 @test "dispatch: a scenario without the baseline field runs no baseline trials and passes on the treatment alone" {
   _assert memory-commit
@@ -203,14 +221,6 @@ EOF
   [ "$(grep -c '^RUNNER ' "$LOG")" -eq 2 ]
 }
 
-@test "dispatch: a scenario with baseline false runs no baseline trials" {
-  _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":false}'
-  _run_evals
-  assert_ok
-  [ "$(grep -c '^STRIP$' "$LOG")" -eq 0 ]
-}
-
 @test "dispatch: a treatment failure without a baseline is still a failure" {
   _assert memory-commit 'echo "the flow broke"; exit 1'
   _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
@@ -220,7 +230,7 @@ EOF
 
 @test "dispatch: each scenario runs K treatment trials then K baseline trials" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   run env EVAL_K=2 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
       ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
   assert_ok
@@ -240,7 +250,7 @@ EOF
 
 @test "dispatch: the same assertion grades both arms" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
   assert_ok
   [ "$(grep -cx 'ASSERT memory-commit' "$LOG")" -eq 2 ]
@@ -250,7 +260,7 @@ EOF
   _assert memory-commit
   # shellcheck disable=SC2016  # $LOG belongs to the generated stub
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" SETUP >> "$LOG"\n' > "$STUB/setups/tiered.sh"
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","setup":"tiered","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","setup":"tiered","baseline":{"max_ratio":0.75}}'
   _run_evals
   assert_ok
   run grep -v '^ASSERT' "$LOG"
@@ -264,35 +274,80 @@ EOF
   [ "${lines[7]}" = RUNNER-STRIPPED-PATH ]
 }
 
-@test "dispatch: a scenario passes when the treatment passes every trial and the baseline none, and shows both counts" {
+@test "dispatch: the ratio passes when the treatment's mean is at most max_ratio times the baseline's, and shows both means" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _metrics treatment 100 300
+  _metrics baseline 400 400
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
+  run env EVAL_K=2 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_ok
+  [[ "$output" == *"Scenario PASSED"*"treatment 2/2; mean metric 200.0 vs baseline 400.0, ratio 0.50, max 0.75"* ]]
+  [[ "$output" == *"1/1 scenarios passed"* || "$output" == *"1/1 scenarios passed ==="* ]]
+}
+
+@test "dispatch: the ratio fails when the treatment's mean exceeds max_ratio times the baseline's" {
+  _assert memory-commit
+  _metrics treatment 180
+  _metrics baseline 200
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
+  _run_evals
+  assert_fails "Scenario FAILED" "ratio 0.90, max 0.75" "mean metric 180.0 vs baseline 200.0" "0/1 scenarios passed"
+}
+
+@test "dispatch: a ratio exactly at max_ratio passes" {
+  _assert memory-commit
+  _metrics treatment 150
+  _metrics baseline 200
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
   assert_ok
-  [[ "$output" == *"Scenario PASSED"*"treatment 1/1, baseline 0/1"* ]]
 }
 
-# The assertion that passes without gitlore proves nothing about gitlore.
-@test "dispatch: a baseline that passes reports the scenario as not discriminating, not as a failure" {
-  _assert memory-commit 'exit 0'
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+@test "dispatch: the baseline mean is taken over the trials that produced a metric" {
+  _assert memory-commit
+  _metrics treatment 100 100
+  _metrics baseline - 400
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
+  run env EVAL_K=2 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_ok
+  [[ "$output" == *"vs baseline 400.0, ratio 0.25"* ]]
+  [[ "$output" == *"Baseline 1: no metric"* ]]
+}
+
+@test "dispatch: a baseline with no metric in any trial passes the scenario outright" {
+  _assert memory-commit
+  _metrics treatment 100
+  _metrics baseline -
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
-  assert_fails "NOT DISCRIMINATING" "treatment 1/1, baseline 1/1" "0/1 scenarios passed, 1 not discriminating"
-  [[ "$output" != *"Scenario FAILED"* ]]
+  assert_ok
+  [[ "$output" == *"Scenario PASSED"*"the baseline never found the fact in 1 trials"* ]]
 }
 
-@test "dispatch: a treatment failure is a failure, not a discrimination verdict" {
+@test "dispatch: a baseline trial's assertion failing is not graded" {
+  # shellcheck disable=SC2016 # expanded by the assert script, not here
+  _assert memory-commit 'echo "no gitlore, no recall"; [ ! -e "$EVAL_REPO/.baseline-arm" ] || exit 1'
+  _metrics treatment 100
+  _metrics baseline 400
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
+  _run_evals
+  assert_ok
+  [[ "$output" == *"Baseline 1: metric 400"* ]]
+}
+
+@test "dispatch: a treatment failure is a failure whatever the metrics say" {
   _assert memory-commit 'echo "the flow broke"; exit 1'
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
-  assert_fails "Scenario FAILED" "treatment 0/1, baseline 0/1" "the flow broke"
-  [[ "$output" != *"NOT DISCRIMINATING"* ]]
+  assert_fails "Scenario FAILED" "(treatment 0/1)" "the flow broke"
 }
 
 # A baseline trial that never reached grading is not a baseline that failed.
 @test "dispatch: a baseline arm whose runner crashes fails the scenario, it does not count as a discriminating failure" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   run env EVAL_K=1 RUNNER_FAIL_BASELINE=1 LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
       ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
   assert_fails "Baseline 1: ERROR" "claude crashed" "baseline trials errored"
@@ -301,7 +356,7 @@ EOF
 
 @test "dispatch: only the baseline's agent gets the stripped PATH" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
   assert_ok
   [ "$(grep -c '^RUNNER-STRIPPED-PATH$' "$LOG")" -eq 1 ]
@@ -310,7 +365,7 @@ EOF
 
 @test "dispatch: the baseline's agent gets neither CLAUDE_PLUGIN_ROOT nor GITLORE_LAUNCHED, the treatment's keeps both" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   run env EVAL_K=1 CLAUDE_PLUGIN_ROOT=/p GITLORE_LAUNCHED=1 LIB_DIR="$STUB/lib" \
       SCENARIOS_DIR="$STUB/scenarios" ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" \
       bash "$RUN_EVALS"
@@ -322,7 +377,7 @@ EOF
 @test "dispatch: EVAL_KEEP_OUT copies each trial's out dir under <scenario>/<arm>-<trial>/" {
   # shellcheck disable=SC2016 # expanded by the assert script, not here
   _assert memory-commit 'echo seen > "$EVAL_OUT_DIR/turn1.txt"'
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   KEEP="$BATS_TEST_TMPDIR/keep dir"
   run env EVAL_K=2 EVAL_KEEP_OUT="$KEEP" LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
       ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
@@ -336,7 +391,7 @@ EOF
 @test "dispatch: a relative EVAL_KEEP_OUT is kept relative to where the run started" {
   # shellcheck disable=SC2016 # expanded by the assert script, not here
   _assert memory-commit 'echo seen > "$EVAL_OUT_DIR/turn1.txt"'
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   mkdir -p "$BATS_TEST_TMPDIR/start"
   cd "$BATS_TEST_TMPDIR/start"
   run env EVAL_K=1 EVAL_KEEP_OUT="keep rel" LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
@@ -347,7 +402,7 @@ EOF
 
 @test "dispatch: without EVAL_KEEP_OUT nothing is kept" {
   _assert memory-commit
-  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":true}'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p","baseline":{"max_ratio":0.75}}'
   _run_evals
   assert_ok
   [ ! -e "$BATS_TEST_TMPDIR/keep dir" ]

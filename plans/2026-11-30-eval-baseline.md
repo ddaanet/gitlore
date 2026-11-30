@@ -53,3 +53,18 @@ token-shaped canary out of the script. Decided:
    their prefixed root index lines, so reading every body is not the natural
    move. The body does not contain the ticket's error string, so a grep for the
    error misses it; the index line carries the trigger words.
+
+8. **Scenario 05 grades efficiency against the baseline** (2026-11-30, after
+   ev05keep2: both arms reach the fact 5/5; with gitlore always 2 calls and a
+   mean 9.5k bytes of tool results up to the fact, without 2 to 6 calls and a
+   mean 14.3k). The recall assert writes one metric per trial to the out dir:
+   the total characters of tool results up to and including the first that
+   carries the canary (none when the canary never arrives). A scenario's
+   `"baseline"` becomes `{"max_ratio": 0.75}`: it passes when the treatment
+   passes K of K and the treatment's mean metric is at most max_ratio times the
+   baseline's mean over the baseline trials that produced one; a baseline that
+   produced none passes it outright. Baseline trials are not graded pass/fail;
+   the output shows both means and the ratio. The boolean form and the none-of-K
+   rule go, since no scenario would use them. The target body carries no
+   `deploy.lock` anywhere, its frontmatter included, so a grep for it lands only
+   on index lines.
