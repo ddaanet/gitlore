@@ -165,6 +165,10 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
   # Optional fixture extension, run after setup_eval_repo with cwd = $EVAL_REPO:
   # mounting a tier, seeding a remote, planting a memory body to recall.
   scenario_setup=$(jq -r '.setup // ""' "$scenario_file")
+  # Optional: `"baseline": true` adds the baseline arm. A scenario whose assertion
+  # needs a gitlore command fails its baseline by construction, and one that
+  # guards against gitlore over-reach asks the wrong question of it.
+  has_baseline=$(jq -r '.baseline == true' "$scenario_file")
 
   printf '📝 Scenario: %s\n\n' "$name"
 
@@ -178,11 +182,12 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
     continue
   fi
 
-  # Treatment arm: the repo as gitlore ships it. Baseline arm: the same repo and
-  # fixture with gitlore removed from the agent's view. The same assertion grades
-  # both. A scenario proves gitlore's contribution only when the treatment passes
-  # every trial and the baseline passes none: an assertion the baseline also
-  # passes would pass with or without gitlore.
+  # Treatment arm: the repo as gitlore ships it. Baseline arm (opt-in, see
+  # has_baseline): the same repo and fixture with gitlore removed from the agent's
+  # view. The same assertion grades both. A scenario with a baseline proves
+  # gitlore's contribution only when the treatment passes every trial and the
+  # baseline passes none: an assertion the baseline also passes would pass with or
+  # without gitlore. One without a baseline passes on the treatment alone.
   trial_passes=0
   trial_fails=0
   base_passes=0
@@ -201,6 +206,7 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
   done
 
   for trial in $(seq 1 "$K"); do
+    [ "$has_baseline" = true ] || break
     run_trial baseline
     if [ -n "$trial_error" ]; then
       printf "  ${RED}✗${NC} Baseline %d: ERROR (%s)\n" "$trial" "$trial_reason"
@@ -214,7 +220,10 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
     fi
   done
 
-  counts=$(printf 'treatment %d/%d, baseline %d/%d' "$trial_passes" "$K" "$base_passes" "$K")
+  counts=$(printf 'treatment %d/%d' "$trial_passes" "$K")
+  if [ "$has_baseline" = true ]; then
+    counts+=$(printf ', baseline %d/%d' "$base_passes" "$K")
+  fi
   printf '\n'
   if [ "$trial_fails" -gt 0 ]; then
     printf "  ${RED}✗ Scenario FAILED${NC} (%s)\n\n" "$counts"

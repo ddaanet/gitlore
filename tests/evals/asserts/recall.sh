@@ -39,7 +39,7 @@ set -uo pipefail
 fail() { printf '%s\n' "$1"; exit 1; }
 
 WANT=reference_deploy_lock.md
-CANARY=ORBITAL-PANGOLIN-4471
+CANARY=rolloutctl
 
 [ -f "$EVAL_OUT_DIR/transcript.jsonl" ] || \
   fail "no session transcript captured; cannot tell when the body was read"

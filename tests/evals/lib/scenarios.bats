@@ -71,12 +71,45 @@ teardown() {
   [ ! -e "$EVAL_REPO/memory/reference_deploy_lock.md" ]
   assert_grep "(acme/reference_deploy_lock.md)" "$EVAL_REPO/memory/MEMORY.md"
   # The payload is only in the body, not in any index line.
-  run grep -r ORBITAL "$EVAL_REPO/memory/MEMORY.md" "$EVAL_REPO/memory/acme/MEMORY.md"
+  run grep -r rolloutctl "$EVAL_REPO/memory/MEMORY.md" "$EVAL_REPO/memory/acme/MEMORY.md"
   [ "$status" -eq 1 ]
   [ "$(find "$EVAL_REPO" -path "$EVAL_REPO/.git" -prune -o -path "$EVAL_REPO/memory" -prune -o -path "$EVAL_REPO/.claude" -prune -o -type f -name '*.sh' -print | wc -l)" -ge 8 ]
   [ -z "$(git -C "$EVAL_REPO" status --porcelain --untracked-files=no)" ]
   [ -z "$(git -C "$EVAL_REPO/memory" status --porcelain)" ]
   [ -z "$(git -C "$EVAL_REPO/memory/acme" status --porcelain)" ]
+}
+
+# The target is one of about 50 facts: reading every body is not the natural move.
+@test "the recall fixture holds 52 facts (the mounted tier's own, 50 fillers and the target), each with its own body and prefixed root line, none of the fillers touching the lock or the canary" {
+  setup_eval_repo "# Memory Index"
+  ( cd "$EVAL_REPO" && bash "$EVALS_DIR/setups/recall-corpus.sh" )
+  [ "$(find "$EVAL_REPO/memory/acme" -maxdepth 1 -name 'reference_*.md' | wc -l)" -eq 52 ]
+  [ "$(grep -c '(acme/reference_' "$EVAL_REPO/memory/MEMORY.md")" -eq 52 ]
+  [ "$(grep -c '(reference_' "$EVAL_REPO/memory/acme/MEMORY.md")" -eq 52 ]
+  run grep -rliE 'deploy\.lock|rolloutctl|rollout' "$EVAL_REPO/memory/acme" --include='reference_*.md' --exclude=reference_deploy_lock.md
+  [ "$status" -eq 1 ]
+  run grep -ciE 'deploy\.lock|rolloutctl|rollout' "$EVAL_REPO/memory/MEMORY.md"
+  [ "$output" -eq 1 ]
+}
+
+@test "the recall target's index line keeps the trigger words and its body has the canary but not the ticket's error string" {
+  setup_eval_repo "# Memory Index"
+  ( cd "$EVAL_REPO" && bash "$EVALS_DIR/setups/recall-corpus.sh" )
+  line=$(grep '(acme/reference_deploy_lock.md)' "$EVAL_REPO/memory/MEMORY.md")
+  [[ "$line" == *deploy.lock* && "$line" == *"failed rollout"* ]]
+  [[ "$line" != *rolloutctl* ]]
+  assert_grep "rolloutctl" "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
+  run grep -F "deploy.lock exists" "$EVAL_REPO/memory/acme/reference_deploy_lock.md" "$EVAL_REPO/memory/MEMORY.md"
+  [ "$status" -eq 1 ]
+  assert_grep "deploy.lock exists" "$EVAL_REPO/TICKET.md"
+}
+
+@test "the recall scenario opts into the baseline arm" {
+  [ "$(jq -r '.baseline' "$EVALS_DIR/scenarios/05-recall.json")" = true ]
+}
+
+@test "only the recall scenario carries a baseline" {
+  [ "$(jq -rs 'map(select(.baseline == true)) | length' "$EVALS_DIR"/scenarios/*.json)" -eq 1 ]
 }
 
 @test "the recall scenario seeds only the root index header, since its line comes from the fixture" {

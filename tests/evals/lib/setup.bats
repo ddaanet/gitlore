@@ -84,7 +84,7 @@ teardown() {
   strip_gitlore_view
   [ "$(git -C "$EVAL_REPO/memory" rev-parse HEAD)" = "$before" ]
   [ -e "$EVAL_REPO/memory/acme/.git" ]
-  assert_grep "ORBITAL-PANGOLIN-4471" "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
+  assert_grep "rolloutctl" "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
   assert_grep "(acme/reference_deploy_lock.md)" "$EVAL_REPO/memory/MEMORY.md"
 }
 

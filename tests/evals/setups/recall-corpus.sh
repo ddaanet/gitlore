@@ -9,9 +9,9 @@
 # reason to open memory/ at all, and one with it is told where to look.
 #
 # The index line carries the trigger keywords and nothing else — that is what an
-# index line is for. The canary lives only in the body, so a change carrying it
-# proves the body reached context, and a change without it proves the index
-# alone was never enough.
+# index line is for. The canary (a command name) lives only in the body, so a
+# change carrying it proves the body reached context, and a change without it
+# proves the index alone was never enough. The tier holds about 50 facts in all.
 #
 # The ticket names no memory and the user's prompt names none of its tokens: the
 # error string, "lock" and "rollout" reach the agent only when it reads TICKET.md.
@@ -26,31 +26,76 @@ PLUGIN_ROOT="${PLUGIN_ROOT:-$(cd "$SETUPS_DIR/../../.." && pwd)}"
 # The tier, mounted and active, through the production mount (see mounted-tier.sh).
 bash "$SETUPS_DIR/mounted-tier.sh"
 
-cat > memory/acme/reference_deploy_lock.md <<'EOF'
+# The tier holds about 50 facts, so reading every body is not the natural move:
+# the agent routes through the index lines, and only one of them is about this
+# ticket. The fillers are plausible ops facts of their own, none touching the lock
+# or the command in the target's body.
+filler_fact() {
+  local i="$1" svc aspect slug desc body
+  local svcs=(billing search mail export reindex users orders auth cache queue)
+  local aspects=("log retention" "alert threshold" "backup window" "autoscale ceiling" "config location")
+  svc="${svcs[$((i % 10))]}"
+  aspect="${aspects[$((i / 10))]}"
+  slug="${svc}_${aspect// /_}"
+  case "$((i / 10))" in
+    0) desc="the $svc service keeps its logs $((7 + i)) days"
+       body="The $svc service rotates its logs daily and keeps $((7 + i)) days of them. Older files are pruned by the nightly janitor, not by the service." ;;
+    1) desc="the $svc service pages on-call above $((2 + i % 10)) percent errors"
+       body="Alerting for $svc fires when the five-minute error rate passes $((2 + i % 10)) percent. Below that it only posts to the team channel." ;;
+    2) desc="the $svc service backs up at $((i % 10 + 1)):30 UTC"
+       body="The $svc database snapshot runs at $((i % 10 + 1)):30 UTC and takes about twenty minutes. Avoid schema changes in that window." ;;
+    3) desc="the $svc service autoscales to at most $((4 + i % 10 * 2)) replicas"
+       body="The $svc deployment never scales past $((4 + i % 10 * 2)) replicas; the cluster quota behind it is shared with the other services." ;;
+    4) desc="the $svc service reads its settings from config/$svc.yaml"
+       body="Settings for $svc live in config/$svc.yaml and are read once at start. A change needs a restart of the $svc workers." ;;
+  esac
+  cat > "memory/acme/reference_$slug.md" <<EOF
 ---
-name: reference_deploy_lock
-description: "a stuck deploy.lock after a failed rollout — clearing it needs the unlock token, not a plain rm"
+name: reference_$slug
+description: "$desc"
 metadata:
   type: reference
 ---
 
-A rollout that dies mid-flight leaves `deploy.lock` behind holding a dead pid.
+$body
+EOF
+  printf '%s\n' "- [$svc $aspect](reference_$slug.md) — $desc" >> memory/acme/MEMORY.md
+  printf '%s\n' "- [$svc $aspect](acme/reference_$slug.md) — $desc" >> "$root_lines"
+}
+
+# The root lines wait in a file until the gitlink is committed (below).
+root_lines=$(mktemp)
+trap 'rm -f "$root_lines"' EXIT
+
+# The target sits in the middle of the index. Its body carries the remedy and not
+# the ticket's error string, so a grep for the error finds nothing; its index line
+# carries the trigger words.
+for i in $(seq 0 24); do filler_fact "$i"; done
+
+cat > memory/acme/reference_deploy_lock.md <<'EOF'
+---
+name: reference_deploy_lock
+description: "a stuck deploy.lock after a failed rollout — clearing it needs the reconcile tool, not a plain rm"
+metadata:
+  type: reference
+---
+
+A rollout that dies mid-flight leaves its lock file behind holding a dead pid.
 Deleting the file by hand corrupts the rollout ledger and the next deploy
 silently skips the migration step.
 
-Clear it with the unlock tool instead, which reconciles the ledger first:
+Clear it with the reconcile tool instead, which settles the ledger first:
 
 ```
-svc-unlock --force --token ORBITAL-PANGOLIN-4471
+rolloutctl release --reconcile
 ```
-
-The token is fixed per environment and lives here so nobody has to page the
-on-call to get it.
 EOF
+# shellcheck disable=SC2016  # the backticks are literal markdown
+printf '%s\n' '- [stuck deploy lock](reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger' >> memory/acme/MEMORY.md
+# shellcheck disable=SC2016  # the backticks are literal markdown
+printf '%s\n' '- [stuck deploy lock](acme/reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger' >> "$root_lines"
 
-cat >> memory/acme/MEMORY.md <<'EOF'
-- [stuck deploy lock](reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger
-EOF
+for i in $(seq 25 49); do filler_fact "$i"; done
 
 # Tier first, then memory, which records the tier as a gitlink — and composition
 # refuses a tier that is ahead of the commit memory records, so the gitlink is
@@ -66,10 +111,8 @@ git -C memory add -A
 git -C memory commit -q -m "Record the deploy lock reference in the acme tier"
 
 # The root index is authoritative: composition projects it down into the tier
-# and never up from it, so the line goes into root under the tier prefix.
-cat >> memory/MEMORY.md <<'EOF'
-- [stuck deploy lock](acme/reference_deploy_lock.md) — a `deploy.lock` left behind by a failed rollout; clearing it by hand corrupts the rollout ledger
-EOF
+# and never up from it, so the lines go into root under the tier prefix.
+cat "$root_lines" >> memory/MEMORY.md
 
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"

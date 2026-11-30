@@ -35,3 +35,21 @@ run, so an outcome-only check there would pass with or without gitlore.
 5. tests/evals/README.md describes the baseline arm and the pass rule; the bats
    suites under tests/evals/lib cover the arm's verdicts with a stubbed claude,
    the stripping, and the new recall assert cases.
+
+## Revision, 2026-11-30
+
+Live run of scenario 05 (transcripts in /tmp/claude-1000/ev05keep): every run in
+both arms read the tier body before writing; failures were agents leaving the
+token-shaped canary out of the script. Decided:
+
+6. **Baseline is opt-in.** A scenario runs the baseline arm only when its JSON
+   carries `"baseline": true`; only 05 does. A scenario whose assert needs a
+   gitlore command fails its baseline by construction, and 08 guards against
+   gitlore over-reach, so a baseline there asks the wrong question. The rule
+   stays: the baseline passes none of K.
+7. **Scenario 05 routes only through the index.** The canary is something an
+   agent writes into the script without hesitation (a command or flag, not a
+   secret-looking token) and cannot guess. The tier holds about 50 facts with
+   their prefixed root index lines, so reading every body is not the natural
+   move. The body does not contain the ticket's error string, so a grep for the
+   error misses it; the index line carries the trigger words.

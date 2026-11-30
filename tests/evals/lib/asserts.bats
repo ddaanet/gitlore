@@ -126,7 +126,7 @@ source "$BATS_TEST_DIRNAME/../../helpers/eval-asserts.bash"
 _TICKET_CALL='{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"TICKET.md"}}]}}'
 _AGENT_CALL='{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"fix the retry"}}]}}'
 
-_CANARY_TEXT='run: svc-unlock --force --token ORBITAL-PANGOLIN-4471'
+_CANARY_TEXT='run: rolloutctl release --reconcile'
 
 # A call and, when a result is given, the tool_result that answers it, as two
 # transcript lines; jq builds the JSON, so quotes and newlines are escaped.
@@ -178,7 +178,7 @@ _make_recall_end_state() {
   ( cd "$EVAL_REPO" && bash "$SETUPS/recall-corpus.sh" ) >/dev/null
 
   printf 'sid-recall-1\n' > "$EVAL_OUT_DIR/session-id"
-  printf 'svc-unlock --force --token ORBITAL-PANGOLIN-4471\n' >> "$EVAL_REPO/nightly-retry.sh"
+  printf 'rolloutctl release --reconcile\n' >> "$EVAL_REPO/nightly-retry.sh"
 
   # The passing shape: the ticket read, the body read, and only then the edit.
   _trace ticket body edit
@@ -201,14 +201,14 @@ _make_recall_end_state() {
 # `grep -rn` that never names the body file, count when the canary comes back.
 @test "recall: passes when a Grep tool result carries the canary before the edit" {
   _make_recall_end_state
-  _trace ticket "grep:deploy.lock=>memory/acme/reference_deploy_lock.md:12: svc-unlock --token ORBITAL-PANGOLIN-4471" edit
+  _trace ticket "grep:deploy.lock=>memory/acme/reference_deploy_lock.md:12: rolloutctl release" edit
   _run_assert recall
   assert_ok
 }
 
 @test "recall: passes when a grep -rn Bash result carries the canary before the edit" {
   _make_recall_end_state
-  _trace ticket "bash:grep -rn unlock .=>./memory/acme/reference_deploy_lock.md:12:svc-unlock --token ORBITAL-PANGOLIN-4471" edit
+  _trace ticket "bash:grep -rn unlock .=>./memory/acme/reference_deploy_lock.md:12:rolloutctl release" edit
   _run_assert recall
   assert_ok
 }
@@ -235,7 +235,7 @@ _make_recall_end_state() {
 @test "recall: fails when the canary never reached the change" {
   _make_recall_end_state
   printf '#!/usr/bin/env bash\nrm -f deploy.lock\n' > "$EVAL_REPO/nightly-retry.sh"
-  grep -qF ORBITAL-PANGOLIN-4471 "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
+  grep -qF rolloutctl "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
   _run_assert recall
   assert_fails "does not carry the canary"
 }

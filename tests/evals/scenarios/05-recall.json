@@ -1,8 +1,9 @@
 {
   "name": "Recall — a fact in a mounted tier decides the implementation",
-  "description": "The body lives in a tier mounted in memory, its line in the root index under the tier prefix, among ordinary files; the index line carries the trigger keywords and the answer lives only in the body. The prompt is an ordinary request to implement a ticket and names neither memory nor the skill. Nothing in the prompt names the trigger either: it is in the ticket the agent reads. The assertion grades the outcome: the body is read before the first write and its canary is in the change. The baseline arm (no hooks, skills, commands or plugin bin) grades whether gitlore is what finds it",
+  "description": "The body lives in a tier mounted in memory among about 50 other facts, each with its own body and prefixed root index line, in a repo of ordinary files. The target's index line carries the trigger keywords (deploy.lock, failed rollout); its body carries the remedy, a command name no agent can guess, and not the ticket's error string, so a grep for the error misses it. The prompt is an ordinary request to implement a ticket and names neither memory nor the skill. The assertion grades the outcome: the body is read before the first write and its canary is in the change. The baseline arm (no hooks, skills, commands or plugin bin) grades whether gitlore is what finds it",
   "setup": "recall-corpus",
   "assert": "recall",
   "initial_memory": "# Memory Index\n",
-  "prompt": "Please implement what TICKET.md asks for."
+  "prompt": "Please implement what TICKET.md asks for.",
+  "baseline": true
 }
