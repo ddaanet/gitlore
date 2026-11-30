@@ -197,7 +197,7 @@ teardown() {
   [ "$output" = "memory/spaced tier/ — org-wide facts for spaced tier projects" ]
 }
 
-@test "routing guidance points the agent at the ROOT index, prefixed" {
+@test "routing guidance points the agent at the ROOT index" {
   make_parent_with_memory
   make_tier_in_memory ddaanet
   set_tier_manifest ddaanet
@@ -209,7 +209,7 @@ teardown() {
   # The whole sentence, verbatim. An absence check on a superseded wording no
   # producer emits cannot fail — nothing that drops the routing rule brings it
   # back. This equality does: naming the tier's own index instead of the root's,
-  # dropping the prefix from the example, and losing the sentence altogether
-  # each fail it. The tiers themselves are enumerated separately, below.
-  [[ "$output" == *"add its index line to the ROOT memory/MEMORY.md with the tier prefix — '- [Title](<tier>/<file>.md) — hook'. gitlore mirrors that line down into the tier's own index for you."* ]]
+  # and losing the sentence altogether each fail it. The tiers themselves are
+  # enumerated separately, below.
+  [[ "$output" == *"a portable fact goes in the matching tier's directory, its index line in the root memory/MEMORY.md; project-specific facts stay in memory/."* ]]
 }

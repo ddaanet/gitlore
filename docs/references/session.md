@@ -94,9 +94,11 @@ has no memory submodule entry, no-op.
    ended is undeliverable, so it goes by age rather than into a stranger's
    session. No earlier step ends the pass, so a resume or compaction of the same
    session always collects what is waiting.
-11. **Emit the standing orientation** on `additionalContext`: the FR11
-   prohibition (D70), the memory store's absolute path (D85) and the active
-   tiers' own routing descriptions (D28).
+11. **Emit the standing orientation** on `additionalContext`: the
+   one-sentence commit protocol (FR11, D70), the memory store's absolute path
+   (D85) and, when tiers are mounted, one routing sentence (a portable fact goes
+   in the tier's directory, its index line in the root index) followed by the
+   active tiers' own routing descriptions (D28).
 
 **Worktree creation — handled by `SessionStart`, not a `WorktreeCreate` hook.**
 Memory-worktree setup for a new worktree happens lazily at the next

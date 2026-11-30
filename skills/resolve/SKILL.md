@@ -1,6 +1,6 @@
 ---
 name: resolve
-description: 'Resolve or repair a diverged gitlore memory store or tier. Use when a memory merge or push fails with output containing "gitlore: memory merge prepared" — invoke it without waiting to be asked. Also use when the user runs /gitlore:resolve, reports that memory has stopped publishing, or hands back a divergence message from a push they ran in their own terminal.'
+description: 'Resolve or repair a diverged gitlore memory store or tier. Use, without waiting to be asked, when a memory merge or push prints "gitlore: memory merge prepared"; and when the user runs /gitlore:resolve, reports memory has stopped publishing, or hands back a divergence message from their own push.'
 allowed-tools: ["Bash", "Task", "SendMessage"]
 ---
 

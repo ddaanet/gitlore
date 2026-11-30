@@ -1,9 +1,11 @@
 ---
-description: Curate the always-loaded memory index store-wide — measure it against the loader cap, relocate, retire or merge entries, then audit the diff for lost routing. Run when a session reports that only part of MEMORY.md was loaded, or on a deliberate curation pass. Not for a single fact — that is the memory-writing skill.
+description: 'Curate the memory index store-wide: measure it against the loader cap, relocate, retire or merge entries, audit the diff for lost routing. Use when a session reports only part of MEMORY.md loaded, or for a curation pass.'
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 ---
 
 # /gitlore:index-audit
+
+A single fact is the `gitlore:memory-writing` skill's, not this pass's.
 
 The root `memory/MEMORY.md` is loaded verbatim into every session, and it has
 a hard cap: past roughly 24,985 bytes (24.4 KB) Claude Code silently truncates

@@ -22,8 +22,8 @@ load helpers/cc-hook-session-start
   GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
   [ "$status" -eq 0 ]
   # Positive anchor: the protocol context is present at all.
-  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("ordinary edit"; "i")'
-  echo "$output" | jq -e --arg s "A request to commit memory is not approval of a summary the user has not seen" '.hookSpecificOutput.additionalContext | contains($s)'
+  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("gitlore:commit")'
+  echo "$output" | jq -e --arg s "a request to commit memory is not approval" '.hookSpecificOutput.additionalContext | contains($s)'
 }
 
 @test "commit protocol says to show the summary, end the turn, and commit after the reply approves" {
@@ -33,8 +33,8 @@ load helpers/cc-hook-session-start
   GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
   [ "$status" -eq 0 ]
   # Positive anchor: the protocol context is present at all.
-  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("ordinary edit"; "i")'
-  echo "$output" | jq -e --arg s "show the summary, end your turn, and commit only after the user's reply approves it" '.hookSpecificOutput.additionalContext | contains($s)'
+  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("gitlore:commit")'
+  echo "$output" | jq -e --arg s "show its summary, and commit only after the user approves" '.hookSpecificOutput.additionalContext | contains($s)'
 }
 
 # A skill step that acts on the store takes its path from this line, with no
@@ -47,7 +47,7 @@ load helpers/cc-hook-session-start
   GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
   [ "$status" -eq 0 ]
   # Positive anchor: the protocol context is present at all.
-  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("ordinary edit"; "i")'
+  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("gitlore:commit")'
   echo "$output" | jq -e --arg s "the memory store is at $PWD/memory;" '.hookSpecificOutput.additionalContext | contains($s)'
   echo "$output" | jq -e --arg s "use this path" '.hookSpecificOutput.additionalContext | contains($s)'
 }
@@ -60,10 +60,9 @@ load helpers/cc-hook-session-start
   [ "$status" -eq 0 ]
   # The prohibition (the one piece that must precede any action) is present...
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("never run git commit inside the memory submodule"; "i")'
-  # ...along with the happy path, as the acts it asks for: write the file like
-  # any other edit, then commit memory through the gitlore:commit skill (D70),
-  # which names the command; no config-key lookup rides the orientation.
-  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("ordinary edit"; "i")'
+  # ...along with the happy path, as the act it asks for: commit memory through
+  # the gitlore:commit skill (D70), which names the command; no config-key
+  # lookup rides the orientation.
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("gitlore:commit")'
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("commitCommand|git config gitlore"; "i") | not'
   # A request to commit is not approval of a summary the user has not seen.

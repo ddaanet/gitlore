@@ -1,6 +1,6 @@
 ---
 name: push
-description: Publish committed gitlore memory and every mounted tier to their own remotes, without pushing the parent repo. Use when the user runs /gitlore:push, asks to push, publish, or share memory, or asks whether memory has reached its remote. Also use at the end of a session that committed memory but will make no parent push, so the facts do not stay local. Not for committing memory — that is the approved-summary path — and not a substitute for `git push` of project code.
+description: Publish committed gitlore memory and every mounted tier to their remotes, not the parent repo. Use when the user runs /gitlore:push, asks to push, publish or share memory or whether it reached its remote, and at the end of a session that committed memory but makes no parent push.
 allowed-tools: ["Bash", "Skill"]
 ---
 

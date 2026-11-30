@@ -1,6 +1,6 @@
 ---
 name: memory-writing
-description: Decide whether a learning becomes a gitlore memory fact, and write the fact and its index line so a future session finds it. Use when about to create, edit, merge or retire a file under `memory/`, and when reviewing a proposed memory update. Not for the store-wide index pass — that is /gitlore:index-audit.
+description: Decide whether a learning becomes a gitlore memory fact, and write the fact and its index line. Use when about to create, edit, merge or retire a file under `memory/`, or when reviewing a proposed memory update.
 ---
 
 # Writing a memory
@@ -140,6 +140,7 @@ Open [tier-routing.md](references/tier-routing.md) when a fact routes up to a ti
 ## 7. The index line
 
 Open [index-line.md](references/index-line.md) when writing or editing a fact's index line.
+Curating the index across the store is `/gitlore:index-audit`, not this skill.
 
 ## 8. Landing it
 

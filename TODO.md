@@ -2,9 +2,8 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Port gitlore to Mistral Vibe: iteration 1 (skills-only) landed `1bae97b7..82e080..`; iteration 2 (hooks, D93) landed 2026-11-25 `2f0a8158..95253dd7`; iteration 3 (D94/D95) landed 2026-11-26 — `_shim` per-call index guards (sync pre/post + compose on every watched edit) and the upgrade notice through post_tool `additional_context`, the only channel the model receives (probes: delivery channels, resume reload, sandbox, dispatch = `agents.spawn` — all in the plan record). The D87 store line has no Vibe hook (removed 2026-11-28). Records: plans/2026-11-25-vibe-port.md, plans/2026-11-25-vibe-hooks.md, plans/2026-11-26-vibe-hooks-ports.md.
 
-- Shrink gitlore's per-session text, asked for by my human partner on 2026-11-30: optimize the skill descriptions and the SessionStart text. In the scenario 05 transcripts gitlore adds about 3,800 characters to every session (about 2,300 of skill names and descriptions, 1,500 of SessionStart hook text), while the recall evals show no measurable lookup saving. Evidence: plans/2026-11-29-recall-eval-controls.md and /tmp/claude-1000/ev05keep3.
+- Store pre-commit validator, asked for by my human partner on 2026-11-30: a `pre-commit` hook in memory and every tier store refusing a commit whose indexes a compose pass would change (root tier lines against `.gitlore-tiers`, each tier index's description preamble), as decision D97. The per-session text cuts it accompanies landed the same day. Design and the points to settle by fixture: plans/2026-11-30-session-text-shrink.md, section "Store pre-commit validator".
 
-- The commit-trigger scenario (wrap-up directive) scored 3/5 in the 2026-11-29 unsandboxed run: gitlore-commit never ran in 2 runs. No earlier result exists to compare against; rerun it to see whether this is a regression. Log: /tmp/claude-1000/evals-unsandboxed.log.
 
 - Shrink-the-tier leftover: `owned-projects.md`'s edify row gains `skills/requirements/` and `agents/guides/` once edify commits content there (both still empty on 2026-11-24). Detail and record: plans/2026-11-23-tier-shrink.md.
 

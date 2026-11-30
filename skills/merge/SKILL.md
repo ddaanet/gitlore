@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Take the memory facts other repos have published — each mounted tier's remote, then memory's own — without publishing anything of this repo's. Use when the user runs /gitlore:merge, asks to take, pull, sync or catch up on shared memory, or when a session start line says `Run /gitlore:merge`. Not for publishing — that is /gitlore:push — and not a substitute for `git pull` of project code.
+description: Take the memory other repos have published, each mounted tier's and memory's own, publishing nothing. Use when the user runs /gitlore:merge or asks to take, pull or sync shared memory, or a session start line says `Run /gitlore:merge`.
 allowed-tools: ["Bash", "Skill"]
 ---
 

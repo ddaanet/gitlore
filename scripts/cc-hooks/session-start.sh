@@ -72,17 +72,17 @@ exec 3>&1 1>&2
 # in a gitlore repo that mental model is wrong and leads to direct submodule commits
 # that bypass the gate. Emit it every session, before the agent acts: the prohibition
 # guards an action the agent would otherwise take unprompted, so it cannot be
-# deferred, and the commit command is front-loaded because no hook surfaces it any
+# deferred, and the approval rule is front-loaded because no hook surfaces it any
 # more — a parent commit does not commit memory (D58), so the agent that holds the
-# user's approval runs gitlore-commit itself. Writing stays seamless: an ordinary
-# edit, with no approval step before it, so the text does not induce ceremony.
+# user's approval commits through the skill. Writing stays seamless: the text names
+# no approval step before an edit, so it does not induce ceremony.
 # The text is acts, carrying no mechanism: what the gate is, which hook blocks, and
 # what it records are things the agent cannot act on, and the gate emits its own
 # instructions at the moment it fires. The prohibition forbids by role rather than
 # naming the command forms — spelling out `git -C <mempath> commit` invites reasoning
 # about the forms not named — and nothing here cites an FR id, which resolves to
 # nothing in the consumer repos this context lands in.
-protocol_ctx="gitlore: writing a memory file is an ordinary edit. To commit memory, invoke the gitlore:commit skill before drafting anything: it gives the summary format, has you show the summary and end your turn, and after the user's reply approves it runs gitlore-commit from the memory store with the approved summary on stdin, through a quoted heredoc (<<'EOF') so the shell expands nothing in it. Never run git commit inside the memory submodule. A request to commit memory is not approval of a summary the user has not seen: show the summary, end your turn, and commit only after the user's reply approves it."
+protocol_ctx="gitlore: a request to commit memory is not approval: invoke gitlore:commit, show its summary, and commit only after the user approves. Never run git commit inside the memory submodule."
 
 # The store's absolute path, so no step derives it. The hook runs from the repo
 # root, so $PWD/$mempath is absolute; a subagent gets its own line from
@@ -288,7 +288,7 @@ done < <(gitlore_active_tier_scopes "$mempath")
 if [ -n "$tier_guidance" ]; then
   protocol_ctx="$protocol_ctx
 
-gitlore memory tiers: shared memory stores mounted inside the memory submodule. Write a portable fact into the matching tier's directory (same one-file-per-fact format), and add its index line to the ROOT $mempath/MEMORY.md with the tier prefix — '- [Title](<tier>/<file>.md) — hook'. gitlore mirrors that line down into the tier's own index for you. Facts specific to this project stay in $mempath/ with a bare path.$tier_guidance"
+gitlore memory tiers, mounted in the memory submodule: a portable fact goes in the matching tier's directory, its index line in the root $mempath/MEMORY.md; project-specific facts stay in $mempath/.$tier_guidance"
 fi
 
 # Relay: drain this session's own markers (D51) — the only path a report
