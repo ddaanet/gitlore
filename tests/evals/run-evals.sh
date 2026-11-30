@@ -46,6 +46,12 @@ NC='\033[0m'
 
 # Trials per scenario (pass^k). Override for a quick smoke run: EVAL_K=1.
 K="${EVAL_K:-5}"
+# setup_eval_repo cd's into each throwaway repo, so a relative keep dir would be
+# written inside it and deleted with it: anchor it to where the run started.
+case "${EVAL_KEEP_OUT:-}" in
+  ''|/*) ;;
+  *) EVAL_KEEP_OUT="$PWD/$EVAL_KEEP_OUT" ;;
+esac
 total=0
 passed=0
 failed=0

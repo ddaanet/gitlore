@@ -32,6 +32,7 @@ setup_eval_repo() {
   printf '%s\n' "$1" > "$EVAL_REPO/memory/MEMORY.md"
   git -C "$EVAL_REPO/memory" add -A
   git -C "$EVAL_REPO/memory" commit -q -m initial
+  cd "$EVAL_REPO"   # as the real one does: run-evals.sh runs on inside the repo
 }
 teardown_eval_repo() { [ -z "${EVAL_REPO:-}" ] || rm -rf "$EVAL_REPO"; }
 # The arm's own steps, as marks in the log: the real ones are covered in setup.bats.
@@ -301,6 +302,18 @@ EOF
     [ "$(cat "$KEEP/01/$t/turn1.txt")" = seen ]
     [ -f "$KEEP/01/$t/memory-baseline" ]
   done
+}
+
+@test "dispatch: a relative EVAL_KEEP_OUT is kept relative to where the run started" {
+  # shellcheck disable=SC2016 # expanded by the assert script, not here
+  _assert memory-commit 'echo seen > "$EVAL_OUT_DIR/turn1.txt"'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  mkdir -p "$BATS_TEST_TMPDIR/start"
+  cd "$BATS_TEST_TMPDIR/start"
+  run env EVAL_K=1 EVAL_KEEP_OUT="keep rel" LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_ok
+  [ "$(cat "$BATS_TEST_TMPDIR/start/keep rel/01/treatment-1/turn1.txt")" = seen ]
 }
 
 @test "dispatch: without EVAL_KEEP_OUT nothing is kept" {
