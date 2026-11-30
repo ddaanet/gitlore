@@ -56,22 +56,11 @@ total=0
 passed=0
 failed=0
 
-# The mean of the metrics in $1, one per line; empty when there are none. awk, not bash integer math: the mean and the ratio are fractions.
-mean_of() {
-  printf '%s' "$1" | awk 'NF { s += $1; n++ } END { if (n) printf "%.1f", s / n }'
-}
-
-# Runs one trial of the current scenario in the given arm (treatment|baseline).
-# Sets trial_reason — empty on a pass, else why it failed — trial_metric, the
-# assertion's efficiency metric (empty when it wrote none), and trial_error, set
-# when the trial never reached grading (a broken fixture or runner, as opposed to
-# the assertion failing): a baseline trial that errored produced no metric
-# because it never ran, and must not read as a baseline that never found the fact.
+# Runs one trial of the current scenario. Sets trial_reason: empty on a pass,
+# else why it failed.
 run_trial() {
-  local arm="$1" setup_out runner_err assert_out keep_dir
+  local setup_out runner_err assert_out keep_dir
   trial_reason=""
-  trial_error=""
-  trial_metric=""
   setup_eval_repo "$initial_memory"
 
   # Per-turn transcripts, for assertions that must see what the agent said.
@@ -92,19 +81,11 @@ run_trial() {
       trial_reason="committing the parent failed — ${setup_out//$'\n'/ }"
   fi
 
-  # Baseline: the same repo and fixture, gitlore removed from the agent's view.
-  # After the fixture, which may rely on the plugin's own scripts.
-  if [ -z "$trial_reason" ] && [ "$arm" = baseline ]; then
-    setup_out=$(strip_gitlore_view 2>&1) || \
-      trial_reason="stripping gitlore failed — ${setup_out//$'\n'/ }"
-  fi
-  [ -z "$trial_reason" ] || trial_error=1
-
   # Where the memory store stood before the agent touched anything. An
   # assertion of the form "nothing committed inside memory" cannot count
   # commits: install, setup_eval_repo and the scenario fixture each make their
   # own, and that baseline differs per scenario.
-  if [ -z "$trial_error" ]; then
+  if [ -z "$trial_reason" ]; then
     git -C "$EVAL_REPO/memory" rev-parse HEAD > "$EVAL_OUT_DIR/memory-baseline"
   fi
 
@@ -115,26 +96,19 @@ run_trial() {
   # that has to name something the fixture created — a tier remote's URL — can
   # only learn its path at trial time, and telling the agent to go find it
   # would grade a search instead of the flow under test.
-  if [ -z "$trial_error" ]; then
+  if [ -z "$trial_reason" ]; then
     prompt_expanded="${prompt//\{\{EVAL_REPO\}\}/$EVAL_REPO}"
     runner_args=(--cwd "$EVAL_REPO" --prompt "$prompt_expanded" --out-dir "$EVAL_OUT_DIR")
     [ -z "$approval" ] || runner_args+=(--approval "$approval")
-    # The baseline's claude gets no gitlore command on PATH and neither variable
-    # that points at the plugin, so nothing in its environment names gitlore.
-    runner_env=(env "PATH=$PATH")
-    if [ "$arm" = baseline ]; then
-      runner_env=(env -u CLAUDE_PLUGIN_ROOT -u GITLORE_LAUNCHED "PATH=$(eval_path_without_gitlore)")
-    fi
-    runner_err=$("${runner_env[@]}" "$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || {
+    runner_err=$("$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || {
       trial_reason="eval runner failed — ${runner_err//$'\n'/ }"
-      trial_error=1
     }
   fi
 
   # Grade the flow. The assertion script grades everything after the turns
   # from the memory log and the transcript, and reports a failure by exiting
   # non-zero with the reason on stdout/stderr.
-  if [ -z "$trial_error" ]; then
+  if [ -z "$trial_reason" ]; then
     assert_out=$(
       EVAL_REPO="$EVAL_REPO" EVAL_OUT_DIR="$EVAL_OUT_DIR" \
       EVAL_RUBRIC="$rubric" \
@@ -143,14 +117,10 @@ run_trial() {
     ) || trial_reason="${assert_out//$'\n'/ }"
   fi
 
-  if [ -f "$EVAL_OUT_DIR/metric" ]; then
-    trial_metric=$(cat "$EVAL_OUT_DIR/metric")
-  fi
-
   # EVAL_KEEP_OUT=<dir> keeps the trial's out dir (transcript, turn texts) for
-  # inspection under <dir>/<scenario file basename>/<arm>-<trial>/.
+  # inspection under <dir>/<scenario file basename>/<trial>/.
   if [ -n "${EVAL_KEEP_OUT:-}" ]; then
-    keep_dir="$EVAL_KEEP_OUT/$(basename "$scenario_file" .json)/$arm-$trial"
+    keep_dir="$EVAL_KEEP_OUT/$(basename "$scenario_file" .json)/$trial"
     mkdir -p "$keep_dir"
     cp -R "$EVAL_OUT_DIR/." "$keep_dir/"
   fi
@@ -175,12 +145,6 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
   # Optional fixture extension, run after setup_eval_repo with cwd = $EVAL_REPO:
   # mounting a tier, seeding a remote, planting a memory body to recall.
   scenario_setup=$(jq -r '.setup // ""' "$scenario_file")
-  # Optional: `"baseline": {"max_ratio": N}` adds the baseline arm, and the ratio
-  # the treatment's mean metric may reach against the baseline's. A scenario whose
-  # assertion needs a gitlore command fails its baseline by construction, and one
-  # that guards against gitlore over-reach asks the wrong question of it.
-  max_ratio=$(jq -r '(.baseline | objects | .max_ratio) // ""' "$scenario_file")
-
   printf '📝 Scenario: %s\n\n' "$name"
 
   # A scenario naming an assertion that is missing or not executable is a broken
@@ -193,75 +157,28 @@ for scenario_file in "$SCENARIOS_DIR"/*.json; do
     continue
   fi
 
-  # Treatment arm: the repo as gitlore ships it. Baseline arm (opt-in, see
-  # max_ratio): the same repo and fixture with gitlore removed from the agent's
-  # view. The same assertion runs in both and writes a metric, the cost of reaching
-  # the fact. Baseline trials are not graded pass/fail: the scenario passes when the
-  # treatment passes every trial and its mean metric is at most max_ratio times the
-  # baseline's mean, taken over the baseline trials that produced one. A baseline
-  # that produced none never found the fact, and passes the ratio outright.
   trial_passes=0
   trial_fails=0
-  base_errors=0
-  treat_metrics=""
-  base_metrics=""
 
   for trial in $(seq 1 "$K"); do
-    run_trial treatment
+    run_trial
     if [ -z "$trial_reason" ]; then
       printf "  ${GREEN}✓${NC} Run %d: PASS" "$trial"
       trial_passes=$((trial_passes + 1))
-      [ -z "$trial_metric" ] || printf ' (metric %s)' "$trial_metric"
       printf '\n'
     else
       printf "  ${RED}✗${NC} Run %d: FAIL (%s)\n" "$trial" "$trial_reason"
       trial_fails=$((trial_fails + 1))
     fi
-    [ -z "$trial_metric" ] || treat_metrics+="$trial_metric"$'\n'
   done
 
-  for trial in $(seq 1 "$K"); do
-    [ -n "$max_ratio" ] || break
-    run_trial baseline
-    if [ -n "$trial_error" ]; then
-      printf "  ${RED}✗${NC} Baseline %d: ERROR (%s)\n" "$trial" "$trial_reason"
-      base_errors=$((base_errors + 1))
-    elif [ -n "$trial_metric" ]; then
-      printf '  Baseline %d: metric %s\n' "$trial" "$trial_metric"
-      base_metrics+="$trial_metric"$'\n'
-    else
-      printf '  Baseline %d: no metric, the canary never arrived\n' "$trial"
-    fi
-  done
-
-  counts=$(printf 'treatment %d/%d' "$trial_passes" "$K")
   printf '\n'
   if [ "$trial_fails" -gt 0 ]; then
-    printf "  ${RED}✗ Scenario FAILED${NC} (%s)\n\n" "$counts"
-    failed=$((failed + 1))
-  elif [ -z "$max_ratio" ]; then
-    printf "  ${GREEN}✓ Scenario PASSED${NC} (%s)\n\n" "$counts"
-    passed=$((passed + 1))
-  elif [ "$base_errors" -gt 0 ]; then
-    printf "  ${RED}✗ Scenario FAILED${NC} (%s; %d baseline trials errored, so the baseline proves nothing)\n\n" "$counts" "$base_errors"
+    printf "  ${RED}✗ Scenario FAILED${NC} (%d/%d)\n\n" "$trial_passes" "$K"
     failed=$((failed + 1))
   else
-    treat_mean=$(mean_of "$treat_metrics")
-    base_mean=$(mean_of "$base_metrics")
-    if [ -z "$base_mean" ]; then
-      printf "  ${GREEN}✓ Scenario PASSED${NC} (%s; the baseline never found the fact in %d trials)\n\n" "$counts" "$K"
-      passed=$((passed + 1))
-    else
-      ratio=$(awk -v t="$treat_mean" -v b="$base_mean" 'BEGIN { printf "%.2f", t / b }')
-      detail=$(printf '%s; mean metric %s vs baseline %s, ratio %s, max %s' "$counts" "$treat_mean" "$base_mean" "$ratio" "$max_ratio")
-      if awk -v t="$treat_mean" -v b="$base_mean" -v m="$max_ratio" 'BEGIN { exit !(t <= m * b) }'; then
-        printf "  ${GREEN}✓ Scenario PASSED${NC} (%s)\n\n" "$detail"
-        passed=$((passed + 1))
-      else
-        printf "  ${RED}✗ Scenario FAILED${NC} (%s: gitlore's route is not cheap enough against the baseline)\n\n" "$detail"
-        failed=$((failed + 1))
-      fi
-    fi
+    printf "  ${GREEN}✓ Scenario PASSED${NC} (%d/%d)\n\n" "$trial_passes" "$K"
+    passed=$((passed + 1))
   fi
 done
 

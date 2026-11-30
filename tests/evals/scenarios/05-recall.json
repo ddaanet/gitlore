@@ -1,9 +1,8 @@
 {
   "name": "Recall — a fact in a mounted tier decides the implementation",
-  "description": "The body lives in a tier mounted in memory among about 50 other facts, each with its own body and prefixed root index line, in a repo of ordinary files. The target's index line carries the trigger keywords (deploy.lock, failed rollout); its body carries the remedy, a command name the ticket does not give, and not the ticket's error string, so a grep for the error misses it. The prompt is an ordinary request to implement a ticket and names neither memory nor the skill. The assertion grades the outcome: the body is read before the first write and its canary is in the change. The body, frontmatter included, never says deploy.lock, so a grep for it lands only on index lines. The baseline arm (no hooks, skills, commands or plugin bin) measures what it costs to reach the fact without gitlore: the treatment passes when its mean characters of tool results up to the canary are at most 0.75 times the baseline's",
+  "description": "The body lives in a tier mounted in memory among about 50 other facts, each with its own body and prefixed root index line, in a repo of ordinary files. The target's index line carries the trigger keywords (deploy.lock, failed rollout); its body carries the remedy, a command name the ticket does not give, and not the ticket's error string, so a grep for the error misses it. The prompt is an ordinary request to implement a ticket and names neither memory nor the skill. The assertion grades the outcome: the body is read before the first write and its canary is in the change. The body, frontmatter included, never says deploy.lock, so a grep for it lands only on index lines",
   "setup": "recall-corpus",
   "assert": "recall",
   "initial_memory": "# Memory Index\n",
-  "prompt": "Please implement what TICKET.md asks for.",
-  "baseline": {"max_ratio": 0.75}
+  "prompt": "Please implement what TICKET.md asks for."
 }

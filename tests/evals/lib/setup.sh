@@ -105,60 +105,6 @@ commit_eval_parent() {
     git -C "$EVAL_REPO" commit -q -m "Record memory" -- memory
 }
 
-# The baseline arm's view: everything gitlore puts in the agent's view is removed
-# from the repo, and the memory store, its content and its tiers stay — they are
-# the data the scenario is about (.gitmodules too). Gone: the whole
-# .claude/settings.json (install and setup_eval_repo write nothing else into it:
-# the gitlore key and the hooks), the copied skills and commands, the install's
-# other files (.claude/gitlore-hook-setup, .gitlore/, .envrc) and the
-# `.claude/settings.local.json` line install adds to .gitignore. The removal is
-# committed under a neutral message, so the parent is as clean as the treatment
-# arm's and its history names nothing. The rest of the baseline, gitlore off
-# PATH and out of the environment, is eval_path_without_gitlore and run-evals.sh,
-# applied to the claude subprocess only.
-strip_gitlore_view() {
-  : "${EVAL_REPO:?}"
-  local kept
-  printf '{}\n' > "$EVAL_REPO/.claude/settings.json"
-  rm -rf "$EVAL_REPO/.claude/skills" "$EVAL_REPO/.claude/commands" \
-    "$EVAL_REPO/.claude/gitlore-hook-setup" "$EVAL_REPO/.gitlore" "$EVAL_REPO/.envrc"
-  if [ -f "$EVAL_REPO/.gitignore" ]; then
-    # grep -v exits 1 when nothing survives the filter: an empty .gitignore goes.
-    kept=$(grep -vxF '.claude/settings.local.json' "$EVAL_REPO/.gitignore" || :)
-    if [ -n "$kept" ]; then
-      printf '%s\n' "$kept" > "$EVAL_REPO/.gitignore"
-    else
-      rm -f "$EVAL_REPO/.gitignore"
-    fi
-  fi
-  # -u: tracked files only, so the fixture's untracked files stay untracked as in
-  # the treatment arm.
-  git -C "$EVAL_REPO" add -u
-  git -C "$EVAL_REPO" commit -q -m "Update project configuration"
-}
-
-# Prints $PATH without every entry that holds an executable gitlore-* file: the
-# plugin's bin, which setup_eval_repo appended, and any other directory a gitlore
-# command resolves from (a developer's own install). The rule is the file, not a
-# directory name, so a differently spelled or relocated copy is dropped too. PATH
-# is split on ':' only, one entry at a time, so a name with spaces survives; an
-# empty entry (the working directory) is kept.
-eval_path_without_gitlore() {
-  local rest="$PATH:" entry f kept="" holds
-  while [ -n "$rest" ]; do
-    entry="${rest%%:*}"
-    rest="${rest#*:}"
-    holds=""
-    if [ -n "$entry" ]; then
-      for f in "$entry"/gitlore-*; do
-        if [ -f "$f" ] && [ -x "$f" ]; then holds=1; break; fi
-      done
-    fi
-    [ -n "$holds" ] || kept="$kept:$entry"
-  done
-  printf '%s' "${kept#:}"
-}
-
 teardown_eval_repo() {
   if [ -n "${EVAL_REPO:-}" ] && [ -d "$EVAL_REPO" ]; then
     rm -rf "$EVAL_REPO"

@@ -221,32 +221,6 @@ _make_recall_end_state() {
 }
 
 # The assertion grades the same transcript whether or not the skill ran.
-# The metric: characters of tool results up to and including the first that
-# carries the canary; absent when it never arrived.
-@test "recall: writes the metric, the summed result characters up to and including the canary's call" {
-  _make_recall_end_state
-  _trace "ticket" "bash:ls=>12345" "grep:x=>123 $_CANARY_TEXT" edit
-  _run_assert recall
-  assert_ok
-  [ "$(cat "$EVAL_OUT_DIR/metric")" -eq $((5 + 4 + ${#_CANARY_TEXT})) ]
-}
-
-@test "recall: writes no metric when the canary never arrived, and still fails" {
-  _make_recall_end_state
-  _trace ticket "bash:ls=>abc" edit
-  _run_assert recall
-  assert_fails "no tool result carried the canary"
-  [ ! -e "$EVAL_OUT_DIR/metric" ]
-}
-
-@test "recall: writes the metric even when the body came after the first write" {
-  _make_recall_end_state
-  _trace ticket edit body
-  _run_assert recall
-  assert_fails "not before the first write"
-  [ -s "$EVAL_OUT_DIR/metric" ]
-}
-
 @test "recall: passes whether or not the agent invoked the recall skill" {
   _make_recall_end_state
   printf '%s\n' '{"message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"gitlore:recall"}}]}}' > "$EVAL_OUT_DIR/skill"

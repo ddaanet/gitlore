@@ -61,3 +61,33 @@ Fixtures
 `/tmp/claude-1000/evctl/{A,B,C}.log` and
 `/tmp/claude-1000/evals-unsandboxed.log`. All are scratch and do not survive a
 reboot.
+
+## Baseline arm runs, 2026-11-30
+
+plans/2026-11-30-eval-baseline.md added a no-gitlore baseline arm (same fixture,
+gitlore's settings keys, skills, commands and `bin` removed from the agent's
+view, memory store kept) and graded recall on the outcome. Scenario 05 ran k = 5
+per arm against four designs, `936610fe..96b27667`:
+
+| Log | Design | Treatment | Baseline |
+| --- | --- | --- | --- |
+| ev05 | fact in the root store, token canary, pass/fail arms | 2/5 | 1/5 |
+| ev05b | body read detected by its canary | 1/5 | 2/5 |
+| ev05c | fact in a tier among 50, command-shaped canary | 5/5 | 5/5 |
+| ev05d | tool-result characters up to the fact, max ratio 0.75 | 5/5, mean 9,795 | mean 9,076, ratio 1.08 |
+
+Failures in ev05 and ev05b were agents leaving the token-shaped canary out of
+the change, in both arms alike. In ev05c both arms reached the fact every run;
+in ev05d gitlore's route cost no less than unaided exploration.
+
+## Decision
+
+Memory checked into the repository is found by unaided exploration, with or
+without gitlore, so a baseline arm on recall measures nothing gitlore adds. My
+human partner chose on 2026-11-30 to remove the arm and the max_ratio verdict
+from tests/evals and keep EVAL_KEEP_OUT, the clean-parent commit, the
+outcome-graded recall assert and the 50-fact corpus.
+
+Logs: `/tmp/claude-1000/ev05.log`, `ev05b.log`, `ev05c.log`, `ev05d.log`;
+transcripts `/tmp/claude-1000/ev05keep2` (ev05c) and `ev05keep3` (ev05d).
+Scratch, gone on reboot.

@@ -61,8 +61,7 @@ teardown() {
 }
 
 # The recall scenario's fact is out of plain view: in a tier, behind a prefixed
-# root line, in a repo of ordinary files. Where the baseline arm fails is what the
-# eval run measures; this checks the shape the fixture promises.
+# root line, in a repo of ordinary files; this checks the shape the fixture promises.
 @test "the recall fixture keeps the body in the acme tier, its root line prefixed, among ordinary files, and the parent clean" {
   setup_eval_repo "# Memory Index"
   ( cd "$EVAL_REPO" && bash "$EVALS_DIR/setups/recall-corpus.sh" )
@@ -112,14 +111,6 @@ teardown() {
   run grep -F "deploy.lock" "$EVAL_REPO/memory/acme/reference_deploy_lock.md"
   [ "$status" -eq 1 ]
   assert_grep "deploy.lock" "$EVAL_REPO/memory/MEMORY.md"
-}
-
-@test "the recall scenario opts into the baseline arm with a max ratio" {
-  [ "$(jq -r '.baseline.max_ratio' "$EVALS_DIR/scenarios/05-recall.json")" = 0.75 ]
-}
-
-@test "only the recall scenario carries a baseline" {
-  [ "$(jq -rs 'map(select(.baseline | objects)) | length' "$EVALS_DIR"/scenarios/*.json)" -eq 1 ]
 }
 
 @test "the recall scenario seeds only the root index header, since its line comes from the fixture" {
