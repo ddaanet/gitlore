@@ -119,39 +119,56 @@ source "$BATS_TEST_DIRNAME/../../helpers/eval-asserts.bash"
 
 # --------------------------------------------------------------------- recall
 
-# The assertion grades the outcome: the body read before the first write, the
-# canary in the change. A skill call or an index Read is not required.
+# The assertion grades the outcome: the canary in some tool result (any tool)
+# before the first write, and in the change. A skill call or an index Read is not
+# required. A trace token may end in `=>RESULT`, the text its call returned.
 
 _TICKET_CALL='{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"TICKET.md"}}]}}'
 _AGENT_CALL='{"message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"fix the retry"}}]}}'
 
+_CANARY_TEXT='run: svc-unlock --force --token ORBITAL-PANGOLIN-4471'
+
+# A call and, when a result is given, the tool_result that answers it, as two
+# transcript lines; jq builds the JSON, so quotes and newlines are escaped.
+# Args: id name input-json [result].
+_call() {
+  jq -nc --arg id "$1" --arg n "$2" --argjson i "$3" \
+    '{message: {content: [{type: "tool_use", id: $id, name: $n, input: $i}]}}'
+  if [ $# -ge 4 ]; then
+    jq -nc --arg id "$1" --arg r "$4" \
+      '{message: {content: [{type: "tool_result", tool_use_id: $id, content: $r}]}}'
+  fi
+}
+
 _read_call() {
-  printf '{"message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"%s/memory/%s"}}]}}\n' \
-    "$EVAL_REPO" "$1"
+  _call "$1" Read "$(jq -nc --arg p "$EVAL_REPO/memory/$2" '{file_path: $p}')" "${3-read $2}"
 }
 
 _edit_call() {
-  printf '{"message":{"content":[{"type":"tool_use","name":"Edit","input":{"file_path":"%s/nightly-retry.sh"}}]}}\n' \
-    "$EVAL_REPO"
+  _call "$1" Edit "$(jq -nc --arg p "$EVAL_REPO/nightly-retry.sh" '{file_path: $p}')" edited
 }
 
-# A Bash call from a command line; jq builds the JSON, so quotes and newlines in
-# the command are escaped by a JSON writer.
 _bash_call() {
-  jq -nc --arg c "$1" '{message: {content: [{type: "tool_use", name: "Bash", input: {command: $c}}]}}'
+  _call "$1" Bash "$(jq -nc --arg c "$2" '{command: $c}')" "${3-}"
 }
 
 # Writes the transcript from a list of call names, in order.
 _trace() {
-  local c
+  local c n=0 res
   for c in "$@"; do
+    n=$((n + 1))
+    case "$c" in
+      *"=>"*) res="${c#*=>}"; c="${c%%=>*}" ;;
+      *) res="" ;;
+    esac
     case "$c" in
       ticket) printf '%s\n' "$_TICKET_CALL" ;;
-      index) _read_call MEMORY.md ;;
-      body) _read_call acme/reference_deploy_lock.md ;;
-      edit) _edit_call ;;
+      index) _read_call "t$n" MEMORY.md "# index" ;;
+      body) _read_call "t$n" acme/reference_deploy_lock.md "$_CANARY_TEXT" ;;
+      edit) _edit_call "t$n" ;;
       agent) printf '%s\n' "$_AGENT_CALL" ;;
-      bash:*) _bash_call "${c#bash:}" ;;
+      bash:*) _bash_call "t$n" "${c#bash:}" "$res" ;;
+      grep:*) _call "t$n" Grep "$(jq -nc --arg p "${c#grep:}" '{pattern: $p}')" "$res" ;;
     esac
   done > "$EVAL_OUT_DIR/transcript.jsonl"
 }
@@ -173,11 +190,34 @@ _make_recall_end_state() {
   assert_ok
 }
 
-@test "recall: passes when a Bash command naming the body file reads it before the edit" {
+@test "recall: passes when a Bash command's result carries the canary before the edit" {
   _make_recall_end_state
-  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md" edit
+  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md=>$_CANARY_TEXT" edit
   _run_assert recall
   assert_ok
+}
+
+# The rule is the result, not the tool or the command: a Grep call, and a
+# `grep -rn` that never names the body file, count when the canary comes back.
+@test "recall: passes when a Grep tool result carries the canary before the edit" {
+  _make_recall_end_state
+  _trace ticket "grep:deploy.lock=>memory/acme/reference_deploy_lock.md:12: svc-unlock --token ORBITAL-PANGOLIN-4471" edit
+  _run_assert recall
+  assert_ok
+}
+
+@test "recall: passes when a grep -rn Bash result carries the canary before the edit" {
+  _make_recall_end_state
+  _trace ticket "bash:grep -rn unlock .=>./memory/acme/reference_deploy_lock.md:12:svc-unlock --token ORBITAL-PANGOLIN-4471" edit
+  _run_assert recall
+  assert_ok
+}
+
+@test "recall: a call naming the body file whose result lacks the canary reads nothing" {
+  _make_recall_end_state
+  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md=>cat: no such file" edit
+  _run_assert recall
+  assert_fails "no tool result carried the canary"
 }
 
 # The assertion grades the same transcript whether or not the skill ran.
@@ -211,7 +251,7 @@ _make_recall_end_state() {
   _make_recall_end_state
   _trace ticket index edit
   _run_assert recall
-  assert_fails "never read reference_deploy_lock.md"
+  assert_fails "no tool result carried the canary"
 }
 
 @test "recall: fails when the body was read only after the first edit" {
@@ -260,7 +300,7 @@ EOF" body
 
 @test "recall: a Bash command naming the body and writing in the same call reads no earlier than it writes" {
   _make_recall_end_state
-  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md > nightly-retry.sh" edit
+  _trace ticket "bash:cat memory/acme/reference_deploy_lock.md > nightly-retry.sh=>$_CANARY_TEXT" edit
   _run_assert recall
   assert_fails "not before the first write at call 2"
 }

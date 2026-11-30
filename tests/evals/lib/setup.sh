@@ -85,7 +85,7 @@ setup_eval_repo() {
   cp "$PLUGIN_ROOT"/commands/*.md .claude/commands/
 
   git add .claude/settings.json .claude/gitlore-hook-setup .claude/skills .claude/commands
-  git commit -q -m "Install gitlore"
+  git commit -q -m "Add project configuration"
 
   printf '%s\n' "$initial_memory" > memory/MEMORY.md
   git -C memory add MEMORY.md
@@ -107,34 +107,54 @@ commit_eval_parent() {
 
 # The baseline arm's view: everything gitlore puts in the agent's view is removed
 # from the repo, and the memory store, its content and its tiers stay — they are
-# the data the scenario is about. Gone: the whole .claude/settings.json (install
-# and setup_eval_repo write nothing else into it: the gitlore key and the hooks),
-# the copied skills and the copied commands. The removal is committed, so the
-# parent is as clean as the treatment arm's. The third part of the baseline,
-# `$PLUGIN_ROOT/bin` off PATH, is eval_path_without_plugin_bin, applied to the
-# claude subprocess only.
+# the data the scenario is about (.gitmodules too). Gone: the whole
+# .claude/settings.json (install and setup_eval_repo write nothing else into it:
+# the gitlore key and the hooks), the copied skills and commands, the install's
+# other files (.claude/gitlore-hook-setup, .gitlore/, .envrc) and the
+# `.claude/settings.local.json` line install adds to .gitignore. The removal is
+# committed under a neutral message, so the parent is as clean as the treatment
+# arm's and its history names nothing. The rest of the baseline, gitlore off
+# PATH and out of the environment, is eval_path_without_gitlore and run-evals.sh,
+# applied to the claude subprocess only.
 strip_gitlore_view() {
   : "${EVAL_REPO:?}"
+  local kept
   printf '{}\n' > "$EVAL_REPO/.claude/settings.json"
-  rm -rf "$EVAL_REPO/.claude/skills" "$EVAL_REPO/.claude/commands"
-  git -C "$EVAL_REPO" add -A .claude
-  git -C "$EVAL_REPO" commit -q -m "Baseline arm: remove gitlore from the agent's view"
+  rm -rf "$EVAL_REPO/.claude/skills" "$EVAL_REPO/.claude/commands" \
+    "$EVAL_REPO/.claude/gitlore-hook-setup" "$EVAL_REPO/.gitlore" "$EVAL_REPO/.envrc"
+  if [ -f "$EVAL_REPO/.gitignore" ]; then
+    # grep -v exits 1 when nothing survives the filter: an empty .gitignore goes.
+    kept=$(grep -vxF '.claude/settings.local.json' "$EVAL_REPO/.gitignore" || :)
+    if [ -n "$kept" ]; then
+      printf '%s\n' "$kept" > "$EVAL_REPO/.gitignore"
+    else
+      rm -f "$EVAL_REPO/.gitignore"
+    fi
+  fi
+  # -u: tracked files only, so the fixture's untracked files stay untracked as in
+  # the treatment arm.
+  git -C "$EVAL_REPO" add -u
+  git -C "$EVAL_REPO" commit -q -m "Update project configuration"
 }
 
-# Prints $PATH without the plugin's bin directory, where setup_eval_repo appended
-# it. One entry at a time, so a directory name with spaces survives; the plain and
-# trailing-slash spellings of the directory are recognised, a symlinked or
-# `/./`-spelled one is not.
-eval_path_without_plugin_bin() {
-  local rest="$PATH:" entry dir kept=""
+# Prints $PATH without every entry that holds an executable gitlore-* file: the
+# plugin's bin, which setup_eval_repo appended, and any other directory a gitlore
+# command resolves from (a developer's own install). The rule is the file, not a
+# directory name, so a differently spelled or relocated copy is dropped too. PATH
+# is split on ':' only, one entry at a time, so a name with spaces survives; an
+# empty entry (the working directory) is kept.
+eval_path_without_gitlore() {
+  local rest="$PATH:" entry f kept="" holds
   while [ -n "$rest" ]; do
     entry="${rest%%:*}"
     rest="${rest#*:}"
-    dir="$entry"
-    while [ "${dir%/}" != "$dir" ]; do dir="${dir%/}"; done
-    if [ "$dir" != "$PLUGIN_ROOT/bin" ]; then
-      kept="$kept:$entry"
+    holds=""
+    if [ -n "$entry" ]; then
+      for f in "$entry"/gitlore-*; do
+        if [ -f "$f" ] && [ -x "$f" ]; then holds=1; break; fi
+      done
     fi
+    [ -n "$holds" ] || kept="$kept:$entry"
   done
   printf '%s' "${kept#:}"
 }

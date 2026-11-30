@@ -37,7 +37,7 @@ teardown_eval_repo() { [ -z "${EVAL_REPO:-}" ] || rm -rf "$EVAL_REPO"; }
 # The arm's own steps, as marks in the log: the real ones are covered in setup.bats.
 commit_eval_parent() { printf '%s\n' PARENT >> "$LOG"; }
 strip_gitlore_view() { printf '%s\n' STRIP >> "$LOG"; : > "$EVAL_REPO/.baseline-arm"; }
-eval_path_without_plugin_bin() { printf '%s' "$PATH:/stripped"; }
+eval_path_without_gitlore() { printf '%s' "$PATH:/stripped"; }
 EOF
 
   # Stub runner: records argv and which PATH it got, satisfies the pre-flight probe,
@@ -46,6 +46,7 @@ EOF
 #!/usr/bin/env bash
 case " $* " in *" --probe "*) exit 0 ;; esac
 printf '%s\n' "RUNNER $*" >> "$LOG"
+printf '%s\n' "env root=${CLAUDE_PLUGIN_ROOT-unset} launched=${GITLORE_LAUNCHED-unset}" >> "$LOG.env"
 case ":$PATH:" in
   *:/stripped:*)
     printf '%s\n' "RUNNER-STRIPPED-PATH" >> "$LOG"
@@ -275,4 +276,37 @@ EOF
   assert_ok
   [ "$(grep -c '^RUNNER-STRIPPED-PATH$' "$LOG")" -eq 1 ]
   [ "$(grep -c '^RUNNER ' "$LOG")" -eq 2 ]
+}
+
+@test "dispatch: the baseline's agent gets neither CLAUDE_PLUGIN_ROOT nor GITLORE_LAUNCHED, the treatment's keeps both" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  run env EVAL_K=1 CLAUDE_PLUGIN_ROOT=/p GITLORE_LAUNCHED=1 LIB_DIR="$STUB/lib" \
+      SCENARIOS_DIR="$STUB/scenarios" ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" \
+      bash "$RUN_EVALS"
+  assert_ok
+  [ "$(sed -n 1p "$LOG.env")" = "env root=/p launched=1" ]
+  [ "$(sed -n 2p "$LOG.env")" = "env root=unset launched=unset" ]
+}
+
+@test "dispatch: EVAL_KEEP_OUT copies each trial's out dir under <scenario>/<arm>-<trial>/" {
+  # shellcheck disable=SC2016 # expanded by the assert script, not here
+  _assert memory-commit 'echo seen > "$EVAL_OUT_DIR/turn1.txt"'
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  KEEP="$BATS_TEST_TMPDIR/keep dir"
+  run env EVAL_K=2 EVAL_KEEP_OUT="$KEEP" LIB_DIR="$STUB/lib" SCENARIOS_DIR="$STUB/scenarios" \
+      ASSERTS_DIR="$STUB/asserts" SETUPS_DIR="$STUB/setups" bash "$RUN_EVALS"
+  assert_ok
+  for t in treatment-1 treatment-2 baseline-1 baseline-2; do
+    [ "$(cat "$KEEP/01/$t/turn1.txt")" = seen ]
+    [ -f "$KEEP/01/$t/memory-baseline" ]
+  done
+}
+
+@test "dispatch: without EVAL_KEEP_OUT nothing is kept" {
+  _assert memory-commit
+  _scenario 01 '{"name":"n","initial_memory":"# m","prompt":"p"}'
+  _run_evals
+  assert_ok
+  [ ! -e "$BATS_TEST_TMPDIR/keep dir" ]
 }

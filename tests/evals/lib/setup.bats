@@ -88,20 +88,41 @@ teardown() {
   assert_grep "(acme/reference_deploy_lock.md)" "$EVAL_REPO/memory/MEMORY.md"
 }
 
-@test "eval_path_without_plugin_bin drops the plugin bin in both spellings and keeps every other entry, spaces included" {
+@test "eval_path_without_gitlore drops every entry holding an executable gitlore-* file and keeps the rest, spaces included" {
+  local p="$BATS_TEST_TMPDIR"
+  mkdir -p "$p/plug in/bin" "$p/other/bin" "$p/plain dir" "$p/inert"
+  : > "$p/plug in/bin/gitlore-commit"; chmod +x "$p/plug in/bin/gitlore-commit"
+  : > "$p/other/bin/gitlore-recall"; chmod +x "$p/other/bin/gitlore-recall"
+  : > "$p/plain dir/tool"; chmod +x "$p/plain dir/tool"
+  : > "$p/inert/gitlore-note"   # not executable
   # shellcheck disable=SC2016  # $1 belongs to the inner shell
-  run env PLUGIN_ROOT="/opt/the plugin" \
-    PATH="/usr/bin:/opt/the plugin/bin:/tmp/with space/bin:/opt/the plugin/bin/:/bin:/opt/the plugin/binary" \
-    "$BASH" -c 'source "$1/setup.sh"; eval_path_without_plugin_bin' _ "$BATS_TEST_DIRNAME"
+  run env PATH="/usr/bin:$p/plug in/bin:$p/plain dir:$p/other/bin/:$p/inert:$p/missing:/bin" \
+    "$BASH" -c 'source "$1/setup.sh"; eval_path_without_gitlore' _ "$BATS_TEST_DIRNAME"
   [ "$status" -eq 0 ]
-  [ "$output" = "/usr/bin:/tmp/with space/bin:/bin:/opt/the plugin/binary" ]
+  [ "$output" = "/usr/bin:$p/plain dir:$p/inert:$p/missing:/bin" ]
 }
 
-@test "eval_path_without_plugin_bin leaves the caller's PATH alone" {
+@test "eval_path_without_gitlore drops the plugin bin and leaves the caller's PATH alone" {
   setup_eval_repo "# Memory"
   before="$PATH"
-  stripped=$(eval_path_without_plugin_bin)
+  stripped=$(eval_path_without_gitlore)
   [ "$PATH" = "$before" ]
   [[ ":$before:" == *":$PLUGIN_ROOT/bin:"* ]]
   [[ ":$stripped:" != *":$PLUGIN_ROOT/bin:"* ]]
+}
+
+@test "setup and strip commits carry neutral messages, and the strip removes the install's other files" {
+  setup_eval_repo "# Memory"
+  [ -e "$EVAL_REPO/.gitlore" ] && [ -e "$EVAL_REPO/.envrc" ] && [ -e "$EVAL_REPO/.claude/gitlore-hook-setup" ]
+  commit_eval_parent
+  strip_gitlore_view
+  [ ! -e "$EVAL_REPO/.gitlore" ]
+  [ ! -e "$EVAL_REPO/.envrc" ]
+  [ ! -e "$EVAL_REPO/.claude/gitlore-hook-setup" ]
+  [ ! -f "$EVAL_REPO/.gitignore" ] || run ! grep -qxF '.claude/settings.local.json' "$EVAL_REPO/.gitignore"
+  [ -z "$(git -C "$EVAL_REPO" status --porcelain --untracked-files=no)" ]
+  run git -C "$EVAL_REPO" log --format=%s
+  [[ "$output" != *[Gg]itlore* ]]
+  # .gitmodules stays: it is the data.
+  [ -f "$EVAL_REPO/.gitmodules" ]
 }

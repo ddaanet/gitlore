@@ -57,7 +57,7 @@ not_discriminating=0
 # the assertion failing): a baseline trial that errored is not a baseline that
 # failed, and must not read as evidence the scenario discriminates.
 run_trial() {
-  local arm="$1" setup_out runner_err assert_out runner_path
+  local arm="$1" setup_out runner_err assert_out keep_dir
   trial_reason=""
   trial_error=""
   setup_eval_repo "$initial_memory"
@@ -107,11 +107,13 @@ run_trial() {
     prompt_expanded="${prompt//\{\{EVAL_REPO\}\}/$EVAL_REPO}"
     runner_args=(--cwd "$EVAL_REPO" --prompt "$prompt_expanded" --out-dir "$EVAL_OUT_DIR")
     [ -z "$approval" ] || runner_args+=(--approval "$approval")
-    # The baseline's claude gets a PATH without the plugin's bin, so the
-    # gitlore-* commands do not resolve for it either.
-    runner_path="$PATH"
-    [ "$arm" != baseline ] || runner_path=$(eval_path_without_plugin_bin)
-    runner_err=$(PATH="$runner_path" "$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || {
+    # The baseline's claude gets no gitlore command on PATH and neither variable
+    # that points at the plugin, so nothing in its environment names gitlore.
+    runner_env=(env "PATH=$PATH")
+    if [ "$arm" = baseline ]; then
+      runner_env=(env -u CLAUDE_PLUGIN_ROOT -u GITLORE_LAUNCHED "PATH=$(eval_path_without_gitlore)")
+    fi
+    runner_err=$("${runner_env[@]}" "$LIB_DIR/claude-runner.sh" "${runner_args[@]}" 2>&1 1>/dev/null) || {
       trial_reason="eval runner failed — ${runner_err//$'\n'/ }"
       trial_error=1
     }
@@ -129,6 +131,13 @@ run_trial() {
     ) || trial_reason="${assert_out//$'\n'/ }"
   fi
 
+  # EVAL_KEEP_OUT=<dir> keeps the trial's out dir (transcript, turn texts) for
+  # inspection under <dir>/<scenario file basename>/<arm>-<trial>/.
+  if [ -n "${EVAL_KEEP_OUT:-}" ]; then
+    keep_dir="$EVAL_KEEP_OUT/$(basename "$scenario_file" .json)/$arm-$trial"
+    mkdir -p "$keep_dir"
+    cp -R "$EVAL_OUT_DIR/." "$keep_dir/"
+  fi
   rm -rf "$EVAL_OUT_DIR"
   teardown_eval_repo
 }

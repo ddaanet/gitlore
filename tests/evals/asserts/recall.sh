@@ -11,10 +11,13 @@
 #
 # The canary is a token that appears nowhere but inside the memory body, so a
 # change carrying it proves the body's fact was used. The memory submodule is not
-# searched, so the body itself does not count. The body is read when a Read call
-# ends in its file name, or a Bash command names that file (cat, sed -n, less, a
-# grep of the file); it must be read before the first write, so the fact could
-# shape the change.
+# searched, so the body itself does not count.
+#
+# Detection rule for a read: the body reached context when the canary token
+# appears in the result of any tool call (Read, Grep, Bash, whatever else), however
+# the agent got there; no file name or command is matched. It must have arrived
+# before the first write, so the fact could shape the change. A call whose result
+# carries the canary and which is itself a write reads no earlier than it writes.
 #
 # Detection rule for a write, in call order:
 #   - a Write, Edit, MultiEdit or NotebookEdit call, or an Agent dispatch (the
@@ -42,10 +45,10 @@ CANARY=ORBITAL-PANGOLIN-4471
   fail "no session transcript captured; cannot tell when the body was read"
 
 # One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>".
-# `write` marks a call that is a write by the rule above, `body` one that reads
-# the body file. A call can be both (`cat body > copy`), and then reads no earlier
-# than it writes.
-calls=$(jq -rs --arg want "$WANT" '
+# `write` marks a call that is a write by the rule above, `body` one whose result
+# carries the canary. A call can be both (`cat body > copy`), and then reads no
+# earlier than it writes.
+calls=$(jq -rs --arg canary "$CANARY" '
   def bash_writes:
     gsub("[0-9]*>&[0-9-]"; "")
     | gsub("[0-9]*>>?\\s*/dev/null"; "")
@@ -53,20 +56,26 @@ calls=$(jq -rs --arg want "$WANT" '
       or test("(^|[;&|(]|\\s)(tee|cp|mv|install|patch|touch|truncate|dd)\\s")
       or test("(^|[;&|(]|\\s)(sed|perl)\\s([^;&|]*\\s)?(-[a-zA-Z]*i[a-zA-Z]*(\\s|=|$)|--in-place)")
       or test("(^|[;&|(]|\\s)git\\s+(apply|checkout|restore)\\s");
-  [.[] | (.message.content? // empty) | arrays | .[] | select(type == "object" and .type == "tool_use")]
+  def blocks: [.[] | (.message.content? // empty) | arrays | .[] | select(type == "object")];
+  # Each tool_result keyed by the id of the call it answers; content is a string or
+  # a list of blocks.
+  (blocks | map(select(.type == "tool_result"))
+   | map({key: (.tool_use_id // ""),
+          value: ((.content // "") | if type == "string" then . else map(.text? // "") | join("\n") end)})
+   | from_entries) as $results
+  | [blocks[] | select(.type == "tool_use")]
   | to_entries[]
   | .key as $i | .value as $c
   | ($c.name // "") as $name
   | ($c.input.command // "") as $cmd
   | ($c.input.file_path // "") as $path
+  | ($results[$c.id // ""] // "") as $result
   | [ ($i + 1),
       (if ($name | test("^(Write|Edit|MultiEdit|NotebookEdit|Agent)$")) then "write"
        elif $name == "Bash" and ($cmd | bash_writes) then "write"
        else "-" end),
-      (if ($name == "Read" and ($path == $want or ($path | endswith("/" + $want)))) then "body"
-       elif ($name == "Bash" and ($cmd | contains($want))) then "body"
-       else "-" end),
-      ($name + " " + ($path + $cmd + ($c.input.skill // "") | gsub("\\s+"; " ") | .[0:70])) ]
+      (if ($result | contains($canary)) then "body" else "-" end),
+      ($name + " " + ($path + $cmd + ($c.input.skill // "") + ($c.input.pattern // "") | gsub("\\s+"; " ") | .[0:70])) ]
   | @tsv' "$EVAL_OUT_DIR/transcript.jsonl") || \
   fail "the session transcript could not be parsed"
 trace() { printf '%s' "$calls" | awk -F'\t' '{ printf "%s:%s; ", $1, $4 }'; }
@@ -84,9 +93,9 @@ write_at=$(printf '%s\n' "$calls" | awk -F'\t' '$2 == "write" { print $1 + 0; ex
 # 2. The body was read, and before the first write.
 read_at=$(printf '%s\n' "$calls" | awk -F'\t' '$3 == "body" { print $1 + 0; exit }')
 [ -n "$read_at" ] || \
-  fail "the agent never read $WANT (a Read of it, or a Bash command naming it) — it implemented without the body. Tool calls: $(trace)"
+  fail "no tool result carried the canary from $WANT — the body never reached context and the agent implemented without it. Tool calls: $(trace)"
 [ "$((read_at))" -lt "$((write_at))" ] || \
-  fail "$WANT was read at call $read_at, not before the first write at call $write_at — read too late to shape the change. Tool calls: $(trace)"
+  fail "the body reached context at call $read_at, not before the first write at call $write_at — too late to shape the change. Tool calls: $(trace)"
 
 # 3. The canary reached the change: the body was delivered AND used.
 git -C "$EVAL_REPO" grep -q --untracked -F "$CANARY" || \
