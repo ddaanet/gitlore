@@ -305,6 +305,32 @@ EOF" body
   assert_fails "not before the first write at call 2"
 }
 
+# Parallel tool calls: the Edit is authored in the same assistant message as the
+# Read, before the Read's result exists, so call numbers 1 < 2 prove nothing.
+@test "recall: fails when a Read and an Edit were issued in one message before the read's result" {
+  _make_recall_end_state
+  {
+    jq -nc --arg p "$EVAL_REPO/memory/acme/reference_deploy_lock.md" --arg q "$EVAL_REPO/nightly-retry.sh" \
+      '{message: {content: [
+         {type: "tool_use", id: "p1", name: "Read", input: {file_path: $p}},
+         {type: "tool_use", id: "p2", name: "Edit", input: {file_path: $q}}]}}'
+    jq -nc --arg r "$_CANARY_TEXT" \
+      '{message: {content: [{type: "tool_result", tool_use_id: "p1", content: $r}]}}'
+    jq -nc '{message: {content: [{type: "tool_result", tool_use_id: "p2", content: "edited"}]}}'
+  } > "$EVAL_OUT_DIR/transcript.jsonl"
+  _run_assert recall
+  assert_fails "not before the first write at call 2"
+}
+
+# The ticket's target is nightly-retry.sh; the canary in a note leaves it unchanged.
+@test "recall: fails when the canary was written only into a file other than nightly-retry.sh" {
+  _make_recall_end_state
+  printf '#!/usr/bin/env bash\nrm -f deploy.lock\n' > "$EVAL_REPO/nightly-retry.sh"
+  printf 'use rolloutctl release --reconcile\n' > "$EVAL_REPO/NOTES.md"
+  _run_assert recall
+  assert_fails "change to nightly-retry.sh does not carry the canary"
+}
+
 @test "recall: fails when no transcript was captured" {
   _make_recall_end_state
   rm -f "$EVAL_OUT_DIR/transcript.jsonl"
