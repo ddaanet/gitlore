@@ -74,7 +74,7 @@ subject=$(git -C "$MEM" log -1 --format=%s)
 # 8. The commit carries the mount's paths and nothing else.
 committed=$(git -C "$MEM" diff --name-only "$baseline" HEAD)
 for path in .gitmodules .gitlore-tiers "$TIER"; do
-  printf '%s\n' "$committed" | grep -qxF "$path" || \
+  grep -qxF "$path" <<<"$committed" || \
     fail "the mount commit does not include '$path' (committed: ${committed//$'\n'/ })"
 done
 extra=$(printf '%s\n' "$committed" | grep -vxF -e .gitmodules -e .gitlore-tiers -e "$TIER" -e MEMORY.md || true)
