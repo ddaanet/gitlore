@@ -1,0 +1,3 @@
+## Current task
+
+Release dev onto main through the edify:release cascade. dev carries the Vibe install change that writes the AGENTS.md store line alone (no `<!-- gitlore: managed -->` marker; a re-run drops an old one), the split of vibe-platform.md's rejected alternatives into their own node, LC_ALL=C pins on four test sorts that failed under en_US.UTF-8, and a doc-drift fix; each passed `just precommit` and the per-commit review returned only lows. First action: load edify:release and start its cascade.

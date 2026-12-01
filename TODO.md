@@ -1,6 +1,5 @@
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Port gitlore to Mistral Vibe: iteration 1 (skills-only) landed `1bae97b7..82e080..`; iteration 2 (hooks, D93) landed 2026-11-25 `2f0a8158..95253dd7`; iteration 3 (D94/D95) landed 2026-11-26 — `_shim` per-call index guards (sync pre/post + compose on every watched edit) and the upgrade notice through post_tool `additional_context`, the only channel the model receives (probes: delivery channels, resume reload, sandbox, dispatch = `agents.spawn` — all in the plan record). The D87 store line has no Vibe hook (removed 2026-11-28). Records: plans/2026-11-25-vibe-port.md, plans/2026-11-25-vibe-hooks.md, plans/2026-11-26-vibe-hooks-ports.md.
 
 
 
