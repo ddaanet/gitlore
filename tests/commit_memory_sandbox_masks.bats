@@ -53,7 +53,7 @@ plant_masks() {
 
 # The paths commit $2 of store $1 adds or changes, one per line, sorted.
 commit_paths() {
-  git -C "$1" diff-tree --no-commit-id --name-only -r -z "$2" | tr '\0' '\n' | sort
+  git -C "$1" diff-tree --no-commit-id --name-only -r -z "$2" | tr '\0' '\n' | LC_ALL=C sort
 }
 
 # Every mask path in the listing on stdin, one per line.

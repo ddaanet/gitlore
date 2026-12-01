@@ -81,10 +81,10 @@ assert_take_landed_apart() {
   # shellcheck disable=SC2016  # $1 expands in the child shell
   run ! bash -c 'git -C memory show "$1:MEMORY.md" | grep -qF "](dirty.md)"' _ "$book"
   run ! git -C memory cat-file -e "$book:dirty.md"
-  [ "$(git -C memory diff --name-only "$BASE" "$book" | sort | tr '\n' ' ')" = "MEMORY.md ddaanet " ]
+  [ "$(git -C memory diff --name-only "$BASE" "$book" | LC_ALL=C sort | tr '\n' ' ')" = "MEMORY.md ddaanet " ]
 
   [ "$(git -C memory log -1 --format=%B HEAD)" = "$(printf 'memory: record dirty\n\n**New dirty:** an uncommitted root fact.\n')" ]
-  [ "$(git -C memory diff --name-only "$book" HEAD | sort | tr '\n' ' ')" = "MEMORY.md dirty.md " ]
+  [ "$(git -C memory diff --name-only "$book" HEAD | LC_ALL=C sort | tr '\n' ' ')" = "MEMORY.md dirty.md " ]
   git -C memory show HEAD:MEMORY.md | grep -qF '](dirty.md)'
   git -C memory show HEAD:MEMORY.md | grep -qF '](ddaanet/upstream.md)'
   [ "$(git -C memory rev-parse HEAD:ddaanet)" = "$TAKEN" ]
@@ -129,7 +129,7 @@ assert_take_landed_apart() {
   [ "$(git -C memory rev-parse HEAD~2)" = "$BASE" ]
   [ "$(git -C memory log -1 --format=%s HEAD~1)" = "Update MEMORY.md for ddaanet tier merge." ]
   [ "$(git -C memory rev-parse HEAD~1:ddaanet)" = "$TAKEN" ]
-  [ "$(git -C memory diff --name-only HEAD~1 HEAD | sort | tr '\n' ' ')" = "MEMORY.md other " ]
+  [ "$(git -C memory diff --name-only HEAD~1 HEAD | LC_ALL=C sort | tr '\n' ' ')" = "MEMORY.md other " ]
   [ "$(git -C memory log -1 --format=%B HEAD)" = "$(printf 'memory: index the other tier fact\n')" ]
   [ -z "$(git -C memory status --porcelain)" ]
 }
