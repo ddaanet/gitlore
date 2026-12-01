@@ -52,7 +52,7 @@ the first `/gitlore:recall` in a session reads the memory index. No wiring
 briefs a Vibe subagent with the store path: a dispatch travels as
 `agents.spawn`, which hooks observe but cannot rewrite, and the child is its own
 session that reads the repository's `AGENTS.md` itself — the
-managed store-line block is the channel that reaches it, and a dispatch brief
+store line in `AGENTS.md` is the channel that reaches it, and a dispatch brief
 needing recall carries the line. Everything else behaves as documented above.
 
 ## Requirements

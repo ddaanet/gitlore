@@ -99,8 +99,8 @@ would be machine-local, and the session's working directory is the repository
 root. The line is replaced on re-run rather than accreted, found by the prefix
 the skills key on, and an existing `AGENTS.md` keeps its other lines. Install
 refuses a linked worktree by name, wires nothing in a repository without a
-registered memory submodule, and tells the session to `/reload-plugins` to pick
-the plugin up.
+registered memory submodule, and tells a live Vibe session to exit and relaunch
+with `vibe -c` to pick the plugin up.
 
 **D93 — The hooks are foreign hooks the install wires, not plugin components**
 
