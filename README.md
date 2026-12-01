@@ -82,7 +82,7 @@ there once instead of being duplicated per repo.
 
 Mounts an existing tier, or creates one. A mounted tier is dormant until it is
 listed in `memory/.gitlore-tiers` — one name per line, file order is precedence.
-Listing it composes its pointer lines into the always-loaded root index.
+Listing it composes its pointer lines into the root index.
 
 The command runs `gitlore-add-tier`, which clones the tier over the network,
 lists it last in `memory/.gitlore-tiers`, composes the root index and reports its
@@ -120,9 +120,9 @@ string a future session will arrive holding.
 
     /gitlore:index-audit
 
-The root index is loaded verbatim into every session and Claude Code truncates
-it past about 24 KB, silently. Run the audit when a session reports that only
-part of `MEMORY.md` was loaded: it measures the index, walks the levers that
+The first recall in a session reads the root index whole, so its size is paid
+once per session. Run the audit when gitlore reports the index near or over its
+budget: it measures the index, walks the levers that
 buy real headroom — relocate, retire, merge for routing — and dispatches two
 adversarial auditors against the diff so a trim cannot quietly lose the tokens
 recall depends on.
