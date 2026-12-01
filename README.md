@@ -121,8 +121,8 @@ string a future session will arrive holding.
     /gitlore:index-audit
 
 The first recall in a session reads the root index whole, so its size is paid
-once per session. Run the audit when gitlore reports the index near or over its
-budget: it measures the index, walks the levers that
+once per session. Run the audit when a gitlore size notice names it, or for a
+curation pass: it measures the index, walks the levers that
 buy real headroom — relocate, retire, merge for routing — and dispatches two
 adversarial auditors against the diff so a trim cannot quietly lose the tokens
 recall depends on.

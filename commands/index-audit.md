@@ -1,5 +1,5 @@
 ---
-description: 'Curate the memory index store-wide: measure it against its byte budget, relocate, retire or merge entries, audit the diff for lost routing. Use when gitlore reports the index near or over budget, or for a curation pass.'
+description: 'Curate the memory index store-wide: measure it against its byte budget, relocate, retire or merge entries, audit the diff for lost routing. Use when a gitlore size notice names /gitlore:index-audit, or for a curation pass.'
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 ---
 
