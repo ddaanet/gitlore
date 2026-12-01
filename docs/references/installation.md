@@ -267,11 +267,11 @@ the user put it. The SessionStart additionalContext carries one line,
 `gitlore: the memory store is at <absolute path>; skills and commands that open it or run a command on it use this path.`,
 every session. A subagent gets the same path in its own line from the
 `SubagentStart` hook (D87). The line's other emitters name the path by their own
-convention: a dispatch brief, and the managed `AGENTS.md` block
-`scripts/vibe/install.sh` writes before the first Mistral Vibe session (D91),
-carry it **relative to the repository root**, every session's working directory.
-A skill or command step that runs a command on the store, or opens a file in it,
-takes the path from that line and pastes it into each call that uses it. A shell
+convention: a dispatch brief, and the `AGENTS.md` line `scripts/vibe/install.sh`
+writes before the first Mistral Vibe session (D91), carry it
+**relative to the repository root**, every session's working directory. A skill
+or command step that runs a command on the store, or opens a file in it, takes
+the path from that line and pastes it into each call that uses it. A shell
 binding does not survive to the next Bash call, so a name bound in one fenced
 block is empty in the next and `git -C ""` runs silently in the wrong
 repository. A hardcoded `memory/` in such a step goes wrong the same silent way

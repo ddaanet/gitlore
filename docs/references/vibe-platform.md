@@ -121,7 +121,7 @@ receives the text the parent sent. Vibe has no `SubagentStart` and `pre_tool`
 offers no additional-context channel, so the dispatch prompt was the only
 placement, and it is closed. A dispatch brief that wants recall carries the
 store line itself and says to Read `<store>/MEMORY.md` first; the child is its
-own session that loads the repository's `AGENTS.md`, where the D85 block names
+own session that loads the repository's `AGENTS.md`, where the D85 line names
 the store path.
 
 An install writes its own scope's block and leaves the other scope's alone: the
