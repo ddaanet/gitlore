@@ -33,7 +33,7 @@ From a gitlore checkout:
 
 installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
 clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
-repository for Vibe sessions: the memory store path in a managed block that
+repository for Vibe sessions: the memory store path in one line that
 replaces itself at the end of `AGENTS.md`, the sandbox-mask excludes, the
 gitlore hook directory, and a managed hook block in `.vibe/hooks.toml` —
 per-tool-call index sync and composition for memory-file edits, and a

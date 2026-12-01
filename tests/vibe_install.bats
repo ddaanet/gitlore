@@ -44,23 +44,24 @@ fake_plugin() { echo "$PLUGIN_ROOT"; }
 
 @test "wiring: writes the managed store line into AGENTS.md once, idempotently" {
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
-  grep -Fqx '<!-- gitlore: managed -->' "$TMP_REPO/AGENTS.md"
-  grep -Fx 'gitlore: the memory store is at memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.' "$TMP_REPO/AGENTS.md"
+  run grep -Fc 'gitlore' "$TMP_REPO/AGENTS.md"
+  [ "$output" = 1 ]
+  grep -Fx 'gitlore: the memory store is at memory, relative to the repository root.' "$TMP_REPO/AGENTS.md"
   cp "$TMP_REPO/AGENTS.md" "$BATS_TEST_TMPDIR/first"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   cmp "$TMP_REPO/AGENTS.md" "$BATS_TEST_TMPDIR/first"
 }
 
-@test "wiring: replaces a stale managed block instead of accreting a second" {
+@test "wiring: replaces a stale managed block, marker included, instead of accreting a second" {
   printf 'the loader line.\n\n<!-- gitlore: managed -->\ngitlore: the memory store is at .claude/memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.\n' > "$TMP_REPO/AGENTS.md"
   run -0 bash "$INSTALL" --plugin "$(fake_plugin)"
   run awk '
     /<!-- gitlore: managed -->/ { n++ }
     /gitlore: the memory store is at / { lines++ }
-    END { print n, lines }
+    END { print n + 0, lines + 0 }
   ' "$TMP_REPO/AGENTS.md"
-  [ "$output" = "1 1" ]
-  grep -Fqx 'gitlore: the memory store is at memory — skills and commands that open it or run a command on it use this path; resolve it against the repository root.' "$TMP_REPO/AGENTS.md"
+  [ "$output" = "0 1" ]
+  grep -Fqx 'gitlore: the memory store is at memory, relative to the repository root.' "$TMP_REPO/AGENTS.md"
   grep -Fx 'the loader line.' "$TMP_REPO/AGENTS.md"
 }
 

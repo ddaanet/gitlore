@@ -37,10 +37,10 @@ into the versioned Claude Code plugin cache · a live-checkout install with
 `git pull` as the update story · a harness-filtered copy of each skill body
 assembled at install · user-wide-only wiring without a per-repo option ·
 disabling the per-repo gate on the `--user` hook · removing the other scope's
-hook block on every install · the main agent merging inline under Vibe · a Vibe
-agent profile for the memory-merger · a per-call worktree-drift check · the
-upgrade notice through `systemMessage` · keeping the inert rewrite hook for D87
-· a spawn deny-gate for D87.
+hook block on every install · a comment-marked `AGENTS.md` block · the main
+agent merging inline under Vibe · a Vibe agent profile for the memory-merger · a
+per-call worktree-drift check · the upgrade notice through `systemMessage` ·
+keeping the inert rewrite hook for D87 · a spawn deny-gate for D87.
 
 ---
 
@@ -93,14 +93,14 @@ this install is the fix the consumer asked for.
 Vibe has no session-start event and no launcher, so install writes once, into
 the repository, what Claude Code re-pins every session: `gitlore.hooksDir`
 pinned at the installed snapshot's `scripts/git-hooks` (D5), the D89 mask block
-into every store's local exclude, and the D85 store line into a managed
-`AGENTS.md` block, with the store path **relative to the repository root** — a
-tracked absolute path would be machine-local, and the session's working
-directory is the repository root. The block is replaced on re-run rather than
-accreted, and an existing `AGENTS.md` keeps its other lines. Install refuses a
-linked worktree by name, wires nothing in a repository without a registered
-memory submodule, and tells the session to `/reload-plugins` to pick the plugin
-up.
+into every store's local exclude, and the D85 store line into `AGENTS.md`, with
+the store path **relative to the repository root** — a tracked absolute path
+would be machine-local, and the session's working directory is the repository
+root. The line is replaced on re-run rather than accreted, found by the prefix
+the skills key on, and an existing `AGENTS.md` keeps its other lines. Install
+refuses a linked worktree by name, wires nothing in a repository without a
+registered memory submodule, and tells the session to `/reload-plugins` to pick
+the plugin up.
 
 **D93 — The hooks are foreign hooks the install wires, not plugin components**
 

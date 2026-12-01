@@ -242,23 +242,21 @@ fi
 
 # The memory-store line (D85). A .claude/settings.json flag does nothing for
 # Vibe, and an absolute path in a tracked file is machine-local, so the
-# AGENTS.md block carries the store path relative to the repository root,
+# AGENTS.md line carries the store path relative to the repository root,
 # which every session's working directory is. Vibe splices AGENTS.md into
-# context verbatim. The block is replaced on re-run: the store path may have
+# context verbatim. The line is replaced on re-run: the store path may have
 # moved, and a stale path would sit silent.
 agents="$toplevel/AGENTS.md"
-first_line="<!-- gitlore: managed -->"
-line="gitlore: the memory store is at $mempath — skills and commands that open it or run a command on it use this path; resolve it against the repository root."
+line="gitlore: the memory store is at $mempath, relative to the repository root."
 if [ -f "$agents" ]; then
-  # Drop our managed block wherever it sits, and replace it with the current
-  # one. Both lines are ours; the marker is unmatched by any sibling rule and
-  # the store line names no other store.
+  # Drop our line wherever it sits, and append the current one. Its prefix is
+  # the one the skills key on and names no other store. The exact marker line
+  # is dropped too: earlier installs wrote it above the store line.
   body=$(awk '
-    skip_next { skip_next = 0; next }
-    $0 == first { skip_next = 1; next }
+    $0 == "<!-- gitlore: managed -->" { next }
     index($0, "gitlore: the memory store is at ") == 1 { next }
     { print }
-  ' first="$first_line" "$agents")
+  ' "$agents")
 else
   body=""
 fi
@@ -267,7 +265,7 @@ if [ -n "$body" ]; then
 else
   : > "$agents"
 fi
-printf '%s\n%s\n' "$first_line" "$line" >> "$agents"
+printf '%s\n' "$line" >> "$agents"
 
 echo "gitlore: wired $toplevel for Mistral Vibe (plugin at $plugin, $plugin_tag)."
 echo "gitlore: in a live Vibe session, exit and relaunch with \`vibe -c\` to pick the plugin up."

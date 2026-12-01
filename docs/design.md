@@ -260,11 +260,11 @@ root `plugin.json` rides `dist.include`, and Vibe's native-manifest precedence
 over the `.claude-plugin/` marker keeps one tree, one release, both harnesses
 (D90). `scripts/vibe/install.sh` pins a clone of the snapshot at
 `$VIBE_HOME/plugins/gitlore` and writes once — `gitlore.hooksDir`, the D89 mask
-exclude, the D85 store line in a managed `AGENTS.md` block — what the Claude
-Code `SessionStart` re-pins every session (D91). As under Claude Code, the store
-index reaches context through the recall skill's first Read (D92), and Vibe's
-plugin-manifest hooks never execute, so the hooks ship as foreign hooks in a
-managed `hooks.toml` block the install wires — per repository by default,
+exclude, the D85 store line in `AGENTS.md` — what the Claude Code `SessionStart`
+re-pins every session (D91). As under Claude Code, the store index reaches
+context through the recall skill's first Read (D92), and Vibe's plugin-manifest
+hooks never execute, so the hooks ship as foreign hooks in a managed
+`hooks.toml` block the install wires — per repository by default,
 `$VIBE_HOME/hooks.toml` with `--user` (D93); the D87 subagent store line has no
 Vibe hook, since a dispatch is `agents.spawn` and a hook cannot rewrite it
 (D93). The index-sync and composition pair runs there as foreign hooks around

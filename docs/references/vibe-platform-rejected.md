@@ -31,6 +31,14 @@ drafted a `skills-vibe/` tree for everything the harnesses differ on. The copy
 meant every skill edit lands twice or drifts; the harness-neutral body with an
 entry clause naming both mechanisms carries the same load in one file (D90).
 
+**A comment-marked `AGENTS.md` block.** An HTML marker line above the store
+line, appended at the end of the file. Vibe splices `AGENTS.md` into context
+verbatim, so the marker reaches the model as noise, and in a hand-written file
+the pair reads as cruft. The store line's own prefix — the one the skills key on
+— identifies it for replacement, so the marker carried nothing; a lead-in line
+was weighed and dropped for the same reason, the prefix already saying whose
+line it is (D91).
+
 **Keeping the inert rewrite hook for D87.** A `pre_tool` hook matching `task`
 that prepends the store line fires on no call under the Unified Harness, where a
 dispatch is `agents.spawn` and its rewrite is inert; a wired hook that delivers
