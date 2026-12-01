@@ -1,19 +1,19 @@
 ---
-description: Curate the always-loaded memory index store-wide — measure it against the loader cap, relocate, retire or merge entries, then audit the diff for lost routing. Run when a session reports that only part of MEMORY.md was loaded, or on a deliberate curation pass. Not for a single fact — that is the memory-writing skill.
+description: 'Curate the memory index store-wide: measure it against its byte budget, relocate, retire or merge entries, audit the diff for lost routing. Use when a gitlore size notice names /gitlore:index-audit, or for a curation pass.'
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 ---
 
 # /gitlore:index-audit
 
-The root `memory/MEMORY.md` is loaded verbatim into every session, and it has
-a hard cap: past roughly 24,985 bytes (24.4 KB) Claude Code silently truncates
-the tail and says so once (`MEMORY.md is 25.8KB (limit: 24.4KB) — Only part of
-it was loaded`). gitlore's own check (`GITLORE_INDEX_BUDGET_BYTES`, 25,600,
-warning at 80%) reports and never refuses. Composition puts tier blocks first
-and the project's own lines last, so what falls off is the repo's most specific
-memory. The index is O(N) against a fixed cap — at a disciplined ~180 B per
-line it binds near 139 facts — so this pass recurs; it is a decision about
-what the store should still contain, not a byte-shaving exercise.
+A single fact is the `gitlore:memory-writing` skill's, not this pass's.
+
+No harness preloads the root `memory/MEMORY.md`: the first recall in a session
+reads it whole, so every session that recalls pays for every byte of it.
+gitlore's own check (`GITLORE_INDEX_BUDGET_BYTES`, 25,600, warning at 80%)
+reports and never refuses. Composition puts tier blocks first and the project's
+own lines last. The index is O(N) against a fixed budget — at a disciplined
+~180 B per line it binds near 139 facts — so this pass recurs; it is a decision
+about what the store should still contain, not a byte-shaving exercise.
 
 ## 1. Measure
 
@@ -40,11 +40,11 @@ awk '/^- \[/ { exit } { print NR": "$0 }' "$mempath/MEMORY.md"
 
 That span is preamble. Composition keeps it verbatim, never mirrors it into a
 tier carrier and never checks it for a dead path, so it routes nothing — while
-the loader pays for every byte of it. Past the scaffold's `# Memory Index`
+every recall's Read pays for every byte of it. Past the scaffold's `# Memory Index`
 heading it is waste; cut it. The costly case is a would-be entry that landed
 there — a bullet not opening with its link — which reads as an index line,
 spends its bytes, routes nothing, and is invisible to any pointer count such as
-`grep -c '^- \['`, so that count undercounts the file the loader truncates.
+`grep -c '^- \['`, so that count undercounts the file a recall reads.
 Convert it to pointer form or move it out. A non-bullet line *inside* the block
 needs no eye: `index-compose.sh` already reports `interleaved non-bullet line N
 inside the pointer block`.

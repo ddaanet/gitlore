@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit pending gitlore memory changes. Use when the user asks to commit memory, or a skill's directive says to; invoke it before drafting any summary — it gives the summary format and commits once the user approves the shown summary. Not for a bare memory edit, and not for publishing memory to its remote — that is gitlore:push.
+description: Commit pending gitlore memory changes once the user approves the summary it has you show. Use when the user asks to commit memory or a skill's directive says to, before drafting any summary. Not for a bare memory edit, nor for publishing — that is gitlore:push.
 allowed-tools: ["Bash", "Skill"]
 ---
 

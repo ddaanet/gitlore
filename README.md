@@ -33,7 +33,7 @@ From a gitlore checkout:
 
 installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
 clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
-repository for Vibe sessions: the memory store path in a managed block that
+repository for Vibe sessions: the memory store path in one line that
 replaces itself at the end of `AGENTS.md`, the sandbox-mask excludes, the
 gitlore hook directory, and a managed hook block in `.vibe/hooks.toml` —
 per-tool-call index sync and composition for memory-file edits, and a
@@ -46,18 +46,14 @@ with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
 
-Vibe has no session start and no launcher, so there, unlike under Claude Code,
-the memory index is not preloaded — the first `/gitlore:recall` in a session
-reads it — and post-batch index composition and the worktree-drift guard have
-no subject. No wiring briefs a Vibe subagent with the store path: a dispatch
-travels as `agents.spawn`, which hooks observe but cannot rewrite, and the
-child is its own session that reads the repository's `AGENTS.md` itself — the
-managed store-line block is the channel that reaches it, and a dispatch brief
-needing recall carries the line. The shipped `gitlore:subagent-store-line`
-hook (on a `task` dispatch) fires nothing under the Unified Harness, where no
-call named `task` occurs; whether it switches to a deny-gate or is removed is
-recorded as an open decision in `docs/references/vibe-platform.md`. Everything
-else behaves as documented above.
+Vibe has no session start and no launcher, so there post-batch index
+composition and the worktree-drift guard have no subject; as under Claude Code,
+the first `/gitlore:recall` in a session reads the memory index. No wiring
+briefs a Vibe subagent with the store path: a dispatch travels as
+`agents.spawn`, which hooks observe but cannot rewrite, and the child is its own
+session that reads the repository's `AGENTS.md` itself — the
+store line in `AGENTS.md` is the channel that reaches it, and a dispatch brief
+needing recall carries the line. Everything else behaves as documented above.
 
 ## Requirements
 
@@ -86,7 +82,7 @@ there once instead of being duplicated per repo.
 
 Mounts an existing tier, or creates one. A mounted tier is dormant until it is
 listed in `memory/.gitlore-tiers` — one name per line, file order is precedence.
-Listing it composes its pointer lines into the always-loaded root index.
+Listing it composes its pointer lines into the root index.
 
 The command runs `gitlore-add-tier`, which clones the tier over the network,
 lists it last in `memory/.gitlore-tiers`, composes the root index and reports its
@@ -124,23 +120,24 @@ string a future session will arrive holding.
 
     /gitlore:index-audit
 
-The root index is loaded verbatim into every session and Claude Code truncates
-it past about 24 KB, silently. Run the audit when a session reports that only
-part of `MEMORY.md` was loaded: it measures the index, walks the levers that
+The first recall in a session reads the root index whole, so its size is paid
+once per session. Run the audit when a gitlore size notice names it, or for a
+curation pass: it measures the index, walks the levers that
 buy real headroom — relocate, retire, merge for routing — and dispatches two
 adversarial auditors against the diff so a trim cannot quietly lose the tokens
 recall depends on.
 
-## Recalling a fact mid-task
+## Recalling a fact
 
     /gitlore:recall
 
-The root index loads into every session; the facts it points at do not. Recall
-fetches specific bodies into context on demand, from a trigger the prompt never
-carried — an error string in a tool result, a flag in a file just read. Claude
-selects from the index it already holds and reads the bodies itself, in one
-batch. It is a skill, so it fires on such a trigger without being asked; typing
-the command is for when you want a topic looked up directly.
+No session preloads the root index or the facts it points at. Recall fetches
+specific bodies into context on demand: Claude reads the index on its first
+recall in a session, selects from it and reads the bodies itself, in one batch.
+It is a skill, so it fires without being asked at moments Claude crosses in its
+own work — before starting a task, writing a plan, implementing, writing tests,
+reviewing or dispatching; typing the command is for when you want a topic
+looked up directly.
 
 ## When memory diverges
 

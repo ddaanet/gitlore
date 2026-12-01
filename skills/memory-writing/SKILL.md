@@ -1,6 +1,6 @@
 ---
 name: memory-writing
-description: Decide whether a learning becomes a gitlore memory fact, and write the fact and its index line so a future session finds it. Use when about to create, edit, merge or retire a file under `memory/`, and when reviewing a proposed memory update. Not for the store-wide index pass — that is /gitlore:index-audit.
+description: Decide whether a learning becomes a gitlore memory fact, and write the fact and its index line. Use when about to create, edit, merge or retire a file under `memory/`, or when reviewing a proposed memory update.
 ---
 
 # Writing a memory
@@ -67,16 +67,15 @@ that lands it in its owner — file and index line together.
    carry it.
 5. **What moment does it fire at?** State the moment in one clause. The same
    clause as a file already in the store means a section in that file (§3).
-   Prefer a *literal* — a string a tool result surfaces. An activity ("writing a
-   design doc") goes to the skill owning it (Q2); with no such skill it stays as a
-   HOW line (§7) whose condition names the task. A symptom with no string needs a
-   checkpoint inside a skill that owns the surrounding moment.
+   Name the situation it serves, with its *literal* if any (§7). An activity
+   ("writing a design doc") goes to the skill owning it (Q2); with no such skill
+   it stays as a HOW line (§7) whose condition names the task.
 6. **Which tier?** Mechanism scoped to this repo, or to the class of repo (§5).
 7. **Does the body survive the strip?** More than its incident, first person
    out, deictics out, present tense in, an ageing observation version-stamped (§2).
-8. **Does the index line route to it?** The distinctive literal a session would
-   arrive holding, or for a HOW line the task condition, has to be in the line
-   (§7).
+8. **Does the index line route to it?** A WHEN line names the situation the
+   fact serves, plus the literal a session would arrive holding if any; a HOW
+   line carries the task condition (§7).
 
 The questions settle the verdict; three lines in the reply write out their
 answers. Put them there for each fact, before writing it or, at a gate, before
@@ -140,29 +139,8 @@ Open [tier-routing.md](references/tier-routing.md) when a fact routes up to a ti
 
 ## 7. The index line
 
-An index line lets an agent decide read-or-skip, usually on a string met
-**mid-task**: a git error, a flag, a filename, a symptom in a tool result. Edit
-the line, never the file's `description:` frontmatter, which is synced from it.
-
-Every line is one of three kinds:
-
-- **WHEN** — fires on a symptom met mid-task. The identifiers *are* the
-  trigger; the prescription is payload.
-- **HOW** — fires on a task or decision being started. The condition is the
-  trigger, and it often hides inside what reads like prescription.
-- **Acted-inline** — no lookup step: what model to name, how to answer a
-  correction. Put these in CLAUDE.md or the tier's conventions file, not the
-  index, carried across **whole, with their carve-outs**.
-
-Carry the symptom, not the diagnosis: the observable a session arrives holding
-— the error substring, the flag, the misbehaviour. Keep quoted error strings,
-config keys, env vars, flag and event names, file paths, and any contrast whose
-value was the disambiguation (`fetch -q` vs `push -q`). Cut rationale, dates,
-provenance, cross-references, a hook that restates its own title, and a hook
-naming a count rather than a thing.
-
-Write the triggers the fact needs even when the index is over the byte cap;
-take the overage to `/gitlore:index-audit` separately.
+Open [index-line.md](references/index-line.md) when writing or editing a fact's index line.
+Curating the index across the store is `/gitlore:index-audit`, not this skill.
 
 ## 8. Landing it
 

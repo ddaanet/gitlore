@@ -1,5 +1,5 @@
 ---
-description: Mount a shared gitlore memory tier into this repo, or create a new one. Activate when the user invokes /gitlore:add-tier, or asks to add, mount, join, or create a shared/org/global memory tier.
+description: Mount or create a shared gitlore memory tier. Use when the user runs /gitlore:add-tier or asks to add, mount, join or create a shared, org or global memory tier.
 allowed-tools: ["Bash", "Read", "Write", "Edit", "Skill(gitlore:memory-writing)"]
 ---
 
