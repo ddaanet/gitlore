@@ -43,10 +43,10 @@ CANARY=rolloutctl
 [ -f "$EVAL_OUT_DIR/transcript.jsonl" ] || \
   fail "no session transcript captured; cannot tell when the body was read"
 
-# One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>\t<chars>".
+# One line per tool call, in order: "<n>\t<write|->\t<body|->\t<label>".
 # `write` marks a call that is a write by the rule above, `body` one whose result
 # carries the canary. A call can be both (`cat body > copy`), and then reads no
-# earlier than it writes. `chars` is the length of the call's result.
+# earlier than it writes.
 calls=$(jq -rs --arg canary "$CANARY" '
   def bash_writes:
     gsub("[0-9]*>&[0-9-]"; "")
@@ -74,8 +74,7 @@ calls=$(jq -rs --arg canary "$CANARY" '
        elif $name == "Bash" and ($cmd | bash_writes) then "write"
        else "-" end),
       (if ($result | contains($canary)) then "body" else "-" end),
-      ($name + " " + ($path + $cmd + ($c.input.skill // "") + ($c.input.pattern // "") | gsub("\\s+"; " ") | .[0:70])),
-      ($result | length) ]
+      ($name + " " + ($path + $cmd + ($c.input.skill // "") + ($c.input.pattern // "") | gsub("\\s+"; " ") | .[0:70])) ]
   | @tsv' "$EVAL_OUT_DIR/transcript.jsonl") || \
   fail "the session transcript could not be parsed"
 trace() { printf '%s' "$calls" | awk -F'\t' '{ printf "%s:%s; ", $1, $4 }'; }
