@@ -188,7 +188,7 @@ rm -f "$stashfile"
 # compliance, every clause there earns its place.
 
 # --- byte budget ------------------------------------------------------------
-# Bytes, not lines: the index blob is loaded verbatim into every session, so a
+# Bytes, not lines: the index blob is loaded verbatim where it is preloaded, so a
 # handful of paragraph-length lines cost more than fifty terse ones and that is
 # where curation pays. Computed on the post-edit index, so it needs no
 # pre-image; it reports only past the threshold, and only in a batch that
@@ -247,11 +247,11 @@ fi
 if [ -n "$budget" ]; then
   if [ -n "$sysmsg" ]; then sysmsg="$sysmsg
 "; fi
-  sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte always-loaded budget — a size notice, nothing to act on"
+  sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
   if [ -n "$ctx" ]; then ctx="$ctx
 
 "; fi
-  ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: past 24.4KB, Claude Code's own loader silently truncates the tail of this file, so entries beyond the cutoff never reach a session. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+  ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
 fi
 
 if [ -n "$failed" ]; then

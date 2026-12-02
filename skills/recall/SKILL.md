@@ -7,15 +7,21 @@ description: Fetch specific memory bodies into context on demand. Use before sta
 
 ## 1. Decide from the index
 
-The index `<mempath>/MEMORY.md` is not in your context at session start: no
-harness loads it. The first recall in a session Reads it; every later recall
-decides from that copy, so one session's recalls read it once. If you have
-already Read it this session, do not Read it again, do not grep it, do not run
-anything. Read it again — once, not per recall — when a compaction has happened
-since you read it, or it was edited this session.
+Look for the index `<mempath>/MEMORY.md` in your context: some sessions start
+with it loaded, as a `Contents of …/MEMORY.md` block, and others do not.
+
+- **The whole index is there**, loaded at the start or from your own earlier
+  Read, and the file has not changed since: decide from it. Do not Read it again, do not grep it, do not run
+  anything.
+- **It is not there**, or the loaded copy carries a `> WARNING: MEMORY.md is …`
+  line saying only part of it was loaded: Read it once. Every later recall
+  decides from that copy.
+- **The file changed after the copy you hold**, by your edit or by a command
+  that rewrites it, such as a memory merge or a tier mount: Read it again, once
+  per change, not per recall.
 
 In a subagent the line `gitlore: the memory store is at …` in your context
-names the store and says the index was not loaded there. A subagent whose
+names the store and its index. A subagent whose
 context carries no such line skips the recall rather
 than deriving the path, carries on with its task, and says in its report that
 the line was missing.

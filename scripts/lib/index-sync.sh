@@ -186,20 +186,23 @@ gitlore_compose_stamp_get() {
 # two checks below give that silence a voice. Neither can decide whether a hook
 # is GOOD; each measures one thing that is countable.
 
-# Advisory byte budget of the always-loaded index blob (25 KiB) and the fraction
-# at which to speak up. Both overridable so a test drives the threshold instead
-# of writing a 20KB fixture. This budget only reports; Claude Code's own loader
-# is the hard cap, and it truncates lower — see commands/index-audit.md.
+# Advisory byte budget of the index (25 KiB) and the fraction at which to speak
+# up. Both overridable so a test drives the threshold instead of writing a 20KB
+# fixture. This budget only reports; it is not Claude Code's cap, which is lower
+# where the index is preloaded — see commands/index-audit.md.
 : "${GITLORE_INDEX_BUDGET_BYTES:=25600}"
 : "${GITLORE_INDEX_BUDGET_WARN_PCT:=80}"
 
-# Claude Code's own loader cutoff, which sits BELOW the advisory budget: the
-# index is truncated from 100% of budget down to about 97.6% of it. Empirical,
-# and only to one decimal — the loader reports `MEMORY.md is 25.8KB (limit:
-# 24.4KB) — Only part of it was loaded`, so 24.4 KiB is all that display
-# settles and the true cutoff lies somewhere near it. Treat as approximate and
-# never as a refusal threshold. Overridable so a test drives it.
-: "${GITLORE_INDEX_LOADER_CUTOFF_BYTES:=24985}"
+# Claude Code's preload cap, which sits BELOW the advisory budget. By default
+# Claude Code preloads the root index cut at 200 lines, then at the last newline
+# within 25,000 characters (UTF-16 code units), and says so in a `> WARNING:
+# MEMORY.md is ...` line. It preloads nothing with CLAUDE_MEMORY_STORES set, and
+# Vibe never does. This is a byte proxy for a character cap: `wc -c` is never
+# below the character count, so a count at or under 25,000 is always within the
+# character cap, and above it the index may still fit when it holds multibyte
+# characters. The 200-line cut is not measured here.
+# Never a refusal threshold. Overridable so a test drives it.
+: "${GITLORE_INDEX_LOADER_CUTOFF_BYTES:=25000}"
 
 # Percent of that budget the index occupies, floored. BYTES, not lines: the
 # blob is loaded verbatim, so a handful of paragraph-length lines costs more
@@ -214,24 +217,25 @@ gitlore_index_budget_pct() {
 # adds tens of KB of index in a single step, and the only one whose report is
 # not a `PostToolBatch` pass over an index the agent edited — so it never
 # reaches the advisory in index-sync-post.sh, and a mount that lands past the
-# cutoff is otherwise silent. It needs no once-per-episode marker: the mount
-# reports once, when add-tier.sh composes, and writing no
-# `budget` marker leaves a later edit-time advisory in the same session free to
+# cutoff would otherwise report nothing. It needs no once-per-episode marker:
+# the mount reports once, when add-tier.sh composes, and writing no `budget`
+# marker leaves a later edit-time advisory in the same session free to
 # fire. Past the cutoff the percentage is the wrong number to print — 97% of
-# budget is already truncating — so the cutoff, not the budget, is what the
-# loud arm names. Args: $1 = index path. Silent below the warn fraction.
+# budget may already be cut — so the cutoff, not the budget, is what the loud
+# arm names, as a limit the index may exceed, not a cut it certainly suffers.
+# Args: $1 = index path. Silent below the warn fraction.
 gitlore_index_mount_size_line() {
   local index="$1" bytes pct
   bytes=$(wc -c < "$index") || return 1
   bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
   if [ "$bytes" -gt "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" ]; then
-    printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, past Claude Code'\''s ~%s-byte loader cutoff — the tail of the index is dropped from every session, silently, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
+    printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, past the %s-byte mark where Claude Code'\''s preload of the index may cut its tail — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
       "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"
     return 0
   fi
   pct=$(( bytes * 100 / GITLORE_INDEX_BUDGET_BYTES ))
   [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ] || return 0
-  printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, %s%% of the %s-byte always-loaded budget and under the ~%s-byte loader cutoff — a size notice, nothing to act on.\n' \
+  printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, %s%% of the %s-byte budget and under the %s-byte preload mark — a size notice, nothing to act on.\n' \
     "$bytes" "$pct" "$GITLORE_INDEX_BUDGET_BYTES" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"
 }
 
