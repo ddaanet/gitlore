@@ -40,11 +40,13 @@ its session carries `Forward value`; the text first shipped in 0.15.0
 
 How the 32 reviews were found, to repeat it: in each main transcript, join the
 assistant text between two human messages, the human ones being `type:"user"`
-entries with text and none of `isMeta`, `isCompactSummary` or a tool result.
-Keep the turns with a line that is only a `== <store> ==` header, and look for
-the labels before the first header. A turn that only refers back to a summary
-shown earlier counts once, with the labels of the turn that showed it
-(4ef55e2f). The skill body a session loaded is the `isMeta` entry opening with
+entries with text and none of `isMeta`, `isCompactSummary` or a tool result. The
+next count also leaves out `isSidechain` entries, task notifications, command
+wrappers, side-agent relays and interrupts, as the report did. Keep the turns
+with a line that is only a `== <store> ==` header, and look for the labels
+before the first header. A turn that only refers back to a summary shown earlier
+counts once, with the labels of the turn that showed it (4ef55e2f). The skill
+body a session loaded is the `isMeta` entry opening with
 `Base directory for this skill:` and a path in gitlore's `skills/memory-writing`
 or `skills/commit`; its text, not the version in the path, says whether it
 carries `Forward value`. The `edify` and `claudeutils` directories hold the same
@@ -56,18 +58,21 @@ efad0bef, 19950cdb, 2e53053f, 5df31c74, 0aefe802 and 85a67553.
   exposed reply raised a worth or owner question the lines had not.
 - The two unexposed ones are cc-statusline a632831f (owner) and dvf-map a653c419
   (worth, dropped).
+- The baseline for this count is 17% to 20%. The report's 22.5% is 52 of 231 and
+  also counts 7 replies on placement or clarity alone; challenges on worth or
+  owner are 45 of 231. Those 231 include 7 prose proposals, all challenged,
+  which this count leaves out, and the report does not say which class each was
+  in: without them the old rate is between 38 and 45 of 224.
 - The labels meet the report's 90% target. The challenge rate is undecided: at
-  the old 22.5%, 10 reviews give at most 1 challenge about 30% of the time, and
+  17% to 20%, 10 reviews give at most 1 challenge 37% to 47% of the time, and
   the unexposed reviews of the same weeks are also below it (2 of 22).
-- The 22.5% includes 7 proposals made in prose, all challenged, which this count
-  leaves out. Without them the old rate is 45 of 224, 20%: compare the next
-  recount with that, or count the prose proposals too.
 
 ## Left to do
 
 Recount challenges per review once about 40 exposed reviews exist: 30 more, due
-around 2026-12-15 at the 2 to 3 a day seen since 0.15.0. If the rate has not
-moved, the next step is a gate on `gitlore-commit`, not more text.
+around 2026-12-15 at the 2 to 3 a day seen since 0.15.0. If the rate is not
+below the 17% to 20% baseline, the next step is a gate on `gitlore-commit`, not
+more text.
 
 ## Privacy of the reports
 
