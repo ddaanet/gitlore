@@ -14,5 +14,6 @@
 __pycache__/
 /.mcp.json
 /.vibe/
+/.codex/
 .DS_Store
 ._.DS_Store
