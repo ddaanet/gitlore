@@ -198,9 +198,9 @@ line_fixture() {
   [ "$status" -eq 0 ]
   json="$output"
   run jq -r '.systemMessage' <<<"$json"
-  [ "$output" = "gitlore: MEMORY.md is 201 lines, past the 200 lines where Claude Code's preload of the index cuts its tail — /gitlore:index-audit curates it" ]
+  [ "$output" = "gitlore: MEMORY.md is 201 lines; Claude Code's preload of the index is cut at 200 lines, then at 25,000 characters — /gitlore:index-audit curates it" ]
   run jq -r '.hookSpecificOutput.additionalContext' <<<"$json"
-  [ "$output" = "MEMORY.md is 201 lines. Claude Code preloads this file by default, cut at 200 lines, so the entries past line 200 do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
+  [ "$output" = "MEMORY.md is 201 lines. Claude Code preloads this file by default, cut at 200 lines, then at 25,000 characters, so the entries past the cut do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
 }
 
 @test "post: 200 lines under the byte threshold is silent" {
@@ -322,7 +322,7 @@ fill_index() {
   fill_index 230 4
   run gitlore_index_mount_size_line MEMORY.md
   [ "$status" -eq 0 ]
-  [[ "$output" == "gitlore: memory/MEMORY.md is 230 lines and 1150 bytes after the mount, past the 200 lines where Claude Code's preload of the index cuts its tail"* ]]
+  [[ "$output" == "gitlore: memory/MEMORY.md is 230 lines and 1150 bytes after the mount; Claude Code's preload of the index is cut at 200 lines, then at 25,000 characters — "* ]]
   [[ "$output" == *"/gitlore:index-audit"* ]]
 }
 
@@ -339,6 +339,7 @@ fill_index() {
   run gitlore_index_mount_size_line MEMORY.md
   [ "$(printf '%s\n' "$output" | wc -l | tr -d ' ')" = 1 ]
   [[ "$output" == *"230 lines"* ]] || false
+  [[ "$output" == *"cut at 200 lines, then at 25,000 characters"* ]] || false
   [[ "$output" != *"past the 25000-byte mark"* ]]
 }
 

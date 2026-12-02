@@ -97,7 +97,7 @@ head_paths() {
   idx_lines=$(awk 'NF { n = NR } END { print n + 0 }' memory/MEMORY.md)
   [ "$idx_lines" -gt 200 ]
   [[ "$output" == *"memory/MEMORY.md is $idx_lines lines and "* ]]
-  [[ "$output" == *"past the 200 lines where Claude Code's preload of the index cuts its tail"* ]]
+  [[ "$output" == *"Claude Code's preload of the index is cut at 200 lines, then at 25,000 characters"* ]]
 }
 
 @test "add-tier commit: create mode commits as 'create <name> tier at <url>' with the description as body" {

@@ -105,7 +105,7 @@ submodule, the tier's scopes, the import line, the activation and the
 recomposition with no size line at all — that session learned its index was over
 the cap by measuring it by hand.
 
-`gitlore_index_mount_size_line` closes it, and three things about it are the
+`gitlore_index_mount_size_line` closes it, and these things about it are the
 decision. The measurement is taken **after** `add-tier.sh`'s own compose, never
 before it: the mount appends a submodule and a manifest line, and it is
 composition that splices the tier's pointer block into the root index, so a
@@ -118,11 +118,12 @@ have cost the repo its most specific memory, which sits last. The preload's
 **200-line limit** is checked before both byte arms and wins over them: it is
 exact, where the byte mark is a proxy, and an index of 230 terse lines in 9,404
 bytes is cut at line 200 with no byte figure to show for it. The line then
-reports the line count and the bytes, and says the tail is cut. And the line is
-**keyed by nothing**: `add-tier.sh` reports a mount once, when it composes, and
-writing no `budget` marker leaves a later edit-time advisory in the same session
-free to fire; that advisory shares the one `budget` marker between its byte and
-line wordings (D39).
+reports the line count and the bytes, and states the whole preload rule: cut at
+200 lines, then at 25,000 characters. And the line is **keyed by nothing**:
+`add-tier.sh` reports a mount once, when it composes, and writing no `budget`
+marker leaves a later edit-time advisory in the same session free to fire; that
+advisory shares the one `budget` marker between its byte and line wordings
+(D39).
 
 A mount past the cutoff is still a correct mount. This reports, never refuses —
 an over-budget tier is its owner's to fix, not the consuming repo's — and the

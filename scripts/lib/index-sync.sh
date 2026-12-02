@@ -243,7 +243,7 @@ gitlore_index_mount_size_line() {
   bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
   lines=$(gitlore_index_line_count "$index") || return 1
   if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then
-    printf 'gitlore: memory/MEMORY.md is %s lines and %s bytes after the mount, past the %s lines where Claude Code'\''s preload of the index cuts its tail — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
+    printf 'gitlore: memory/MEMORY.md is %s lines and %s bytes after the mount; Claude Code'\''s preload of the index is cut at %s lines, then at 25,000 characters — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
       "$lines" "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_LINES"
     return 0
   fi

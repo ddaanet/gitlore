@@ -12,3 +12,5 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 - Make the launcher shim stop breaking `claude plugin test`: it puts `--settings` before the subcommand, which `plugin test` refuses with exit 1 (reported on claude 2.1.332), so a gate that runs it fails from a terminal. Reproduce it, then choose the direction with my human partner. After the memory-worthiness recount. Brief: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
 - Decide whether to add an MIT LICENSE file, and under which copyright name: the plugin validator reported on 2026-12-02 that both manifests declare MIT and the repository root has no LICENSE (not checked since); `dist.include` would need to list it. Trigger: my human partner's answer.
+
+- Release `dev` through `edify:release`: it carries the index size notices' 200-line warning. Trigger: the edit-time notice wording has landed and been reviewed, and my human partner says to start.

@@ -194,8 +194,8 @@ rm -f "$stashfile"
 # reported in its own wording, in place of the percentage. Both are computed on
 # the post-edit index, so neither needs a pre-image; they report only past the
 # threshold, and only in a batch that touched the index — an untouched index
-# cannot have grown. One `budget` marker serves both: a session told about
-# bytes is not told again when it crosses 200 lines.
+# cannot have grown. One `budget` marker serves both: once it is
+# set, neither wording fires until nudge-reset.sh re-arms it.
 budget=""
 lines=$(gitlore_index_line_count "$index") || lines=0
 pct=$(gitlore_index_budget_pct "$index") || pct=""
@@ -254,11 +254,11 @@ if [ -n "$budget" ]; then
   if [ -n "$sysmsg" ]; then sysmsg="$sysmsg
 "; fi
   if [ -n "$over_lines" ]; then
-    sysmsg="${sysmsg}gitlore: MEMORY.md is ${lines} lines, past the ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines where Claude Code's preload of the index cuts its tail — /gitlore:index-audit curates it"
+    sysmsg="${sysmsg}gitlore: MEMORY.md is ${lines} lines; Claude Code's preload of the index is cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, then at 25,000 characters — /gitlore:index-audit curates it"
     if [ -n "$ctx" ]; then ctx="$ctx
 
 "; fi
-    ctx="${ctx}MEMORY.md is ${lines} lines. Claude Code preloads this file by default, cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, so the entries past line ${GITLORE_INDEX_LOADER_CUTOFF_LINES} do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+    ctx="${ctx}MEMORY.md is ${lines} lines. Claude Code preloads this file by default, cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, then at 25,000 characters, so the entries past the cut do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
   else
     sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
     if [ -n "$ctx" ]; then ctx="$ctx
