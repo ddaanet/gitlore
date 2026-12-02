@@ -85,10 +85,10 @@ exec "$real" --settings "$json" "$@"
   sentinel says a launch was redirected, and a `claude` run below one of these
   verbs still needs its own redirect. The match is on the whole first argument,
   so a prompt that opens with such a word is injected, and so is a verb behind
-  an option. A verb not in the list is injected: a new one that refuses a
-  leading `--settings` fails visibly until it is added, where a list of session
-  launches would strand memory instead. `agents` stays injected, because it
-  applies `--settings` to the sessions it dispatches.
+  an option. A verb not in the list is injected: one that must come first then
+  refuses the leading `--settings`, or has its name read as a prompt, until it
+  is added. A list of session launches would strand memory instead. `agents`
+  stays injected, because it applies `--settings` to the sessions it dispatches.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
   *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` is
