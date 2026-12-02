@@ -36,12 +36,12 @@ awk '{ print length, $0 }' "$mempath/MEMORY.md" | sort -rn | head -10 | cut -c1-
 number. Its 25,000-character cap applies to the second as a conservative proxy:
 the byte count is never below the character count.
 
-Over 200 lines, the fix is fewer entries, not shorter ones: retire or relocate
-until the count is at or under 200, whatever the byte count says.
+The index has to fit both caps. Over 200 lines, only fewer lines help, not
+shorter ones.
 
-Otherwise cost is bytes, not lines. The longest entries are where curation pays:
-five paragraph-length lines can be a fifth of the blob while every terse line
-together is a rounding error.
+For the size cap, cost is bytes, not lines. The longest entries are where
+curation pays: five paragraph-length lines can be a fifth of the blob while
+every terse line together is a rounding error.
 
 Then read what sits ahead of the first pointer bullet:
 

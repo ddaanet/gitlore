@@ -51,7 +51,7 @@ load helpers/setup
     grep -qF 'gitlore: the memory store is at' "$PLUGIN_ROOT/$f"
   done
   # shellcheck disable=SC2016  # the backticks are grep pattern text, not a command substitution
-  run grep -nE 'git -C memory|(wc -c|awk .*|< ) memory/MEMORY|prefix it with `memory/`|under `memory/` \(or' \
+  run grep -nE 'git -C memory|(wc( -[lc]+)+|awk .*|< ) memory/MEMORY|prefix it with `memory/`|under `memory/` \(or' \
     "$PLUGIN_ROOT/skills/recall/SKILL.md" "$PLUGIN_ROOT/skills/merge/SKILL.md" \
     "$PLUGIN_ROOT/skills/memory-writing/SKILL.md" "$PLUGIN_ROOT/commands/index-audit.md"
   [ "$status" -eq 1 ]
