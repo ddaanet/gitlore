@@ -11,7 +11,7 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Make the launcher shim stop breaking `claude plugin test`: it puts `--settings` before the subcommand, which `plugin test` refuses with exit 1 (reported on claude 2.1.332), so a gate that runs it fails from a terminal. Reproduce it, then choose the direction with my human partner. Brief: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
-- Check whether the `test-unit` gate should count `commands/` among its inputs: on 2026-12-02 an edit to `commands/index-audit.md` left `just precommit` reporting `test-unit: cached (inputs unchanged)`, although `tests/plugin_distribution_commands.bats` and `tests/plugin_distribution.bats` read that file. Not checked: whether another gate, such as `check-distribution`, runs those two suites on such an edit.
+- `claude remote-control` (`rc`) exits 1 through the launcher shim ("`--settings` before `remote-control` is not carried over", claude 2.1.334, 2026-12-02). It starts sessions, so a passthrough would run them without the memory redirect; its own `--settings <file>` goes after the verb. Choose the direction with my human partner, after the `claude plugin test` fix.
 
 - Decide whether to add an MIT LICENSE file, and under which copyright name: the plugin validator reported on 2026-12-02 that both manifests declare MIT and the repository root has no LICENSE (not checked since); `dist.include` would need to list it. Trigger: my human partner's answer.
 

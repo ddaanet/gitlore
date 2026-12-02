@@ -51,11 +51,15 @@ load helpers/justfile-gates
   # A file a suite reads but its gate does not hash leaves the gate cached on a
   # commit that changes only that file: plugin_bin.bats checks dist.include,
   # commit_skill_template.bats and evals/lib/setup.bats read the commit skill,
-  # and plugin_distribution.bats compares .gitlore/bin/claude.
+  # justfile_format_docs.bats reads the rumdl pin and config,
+  # plugin_distribution.bats compares .gitlore/bin/claude, and
+  # resolve_vibe_route.bats reads the resolve skill and the merger agent.
   run guard_input_files test-unit
   [ "$status" -eq 0 ]
   grep -qxF dist.include <<<"$output"
   grep -qxF skills/commit/SKILL.md <<<"$output"
+  grep -qxF pyproject.toml <<<"$output"
+  grep -qxF .rumdl.toml <<<"$output"
 
   run guard_input_files test-integration
   [ "$status" -eq 0 ]
@@ -64,6 +68,14 @@ load helpers/justfile-gates
   run guard_input_files check-distribution
   [ "$status" -eq 0 ]
   grep -qxF .gitlore/bin/claude <<<"$output"
+  grep -qxF skills/resolve/SKILL.md <<<"$output"
+  grep -qxF skills/resolve/references/vibe-dispatch.md <<<"$output"
+  grep -qxF agents/memory-merger.md <<<"$output"
+  grep -qxF tests/resolve_vibe_route.bats <<<"$output"
+  # Hashing the files is not running the suite that reads them.
+  run just_here --show check-distribution
+  [ "$status" -eq 0 ]
+  grep -qF 'run-bats.sh tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats' <<<"$output"
 }
 
 @test "the lint gate's inputs cover the shell scripts under plans/, and only those" {
@@ -116,12 +128,12 @@ load helpers/justfile-gates
   [ "$status" -eq 0 ]
   declared=" $output "
   # Excluded on purpose: no check reads them, and including them would re-run
-  # the whole suite on a memory-only or prose-only commit. `docs`, `plans` and
-  # the rumdl pin/config are read by `format-docs`, which has no sentinel;
+  # the whole suite on a memory-only or prose-only commit. `docs` and
+  # `plans` are read by `format-docs`, which has no sentinel;
   # `TASK.md`, `TODO.md`, `AGENTS.md` and every `TODO-*.md` are the handoff
   # task frame and the session loader lines, like `.claude`; the shell scripts
   # under `plans` reach the `lint` gate by pathspec instead.
-  excluded=" memory docs plans inbox README.md CLAUDE.md TASK.md TODO.md AGENTS.md .claude .editorconfig .envrc pyproject.toml uv.lock .rumdl.toml "
+  excluded=" memory docs plans inbox README.md CLAUDE.md TASK.md TODO.md AGENTS.md .claude .editorconfig .envrc uv.lock "
   while IFS= read -r entry; do
     [[ "$declared" == *" $entry "* ]] || [[ "$excluded" == *" $entry "* ]] || [[ "$entry" == TODO-*.md ]] || {
       echo "top-level entry '$entry' is neither a declared gate input nor a deliberate exclusion" >&2

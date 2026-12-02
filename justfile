@@ -38,8 +38,9 @@ export PLUGIN_DEV_GATE_TOOLS := "bats --version\nshellcheck --version\njq --vers
 #
 # `dist.include` and the commit skill are single files the suites read
 # (plugin_bin, commit_skill_template, evals/lib/setup); the rest
-# of `skills` stays out, for the reason below.
-precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules bin dist.include hooks justfile plugin-dev plugin.json scripts skills/commit/SKILL.md tests tools"
+# of `skills` stays out, for the reason below. `pyproject.toml` and
+# `.rumdl.toml` are the rumdl pin and config justfile_format_docs reads.
+precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules .rumdl.toml bin dist.include hooks justfile plugin-dev plugin.json pyproject.toml scripts skills/commit/SKILL.md tests tools"
 
 # The evals reach agents, commands and skills through the installed plugin.
 # Those stay out of `precommit_inputs` because the full bats suite is 7m30s
@@ -47,11 +48,11 @@ precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules bin dist.inc
 # ~2s on the commit path, and so on the release path.
 evals_inputs := precommit_inputs + " agents commands skills"
 
-# Everything the distribution suite reads, so the gate is a pure function of
+# Everything the distribution suites and the resolve route suite read, so the gate is a pure function of
 # its own inputs. The overlap with `precommit_inputs` (hooks/scripts/tests)
 # costs a redundant 2s run and buys independence: narrowing `precommit_inputs`
-# later cannot silently uncover this suite's assertions.
-distribution_inputs := ".gitlore .gitmodules agents bin commands hooks scripts skills tests/helpers tests/plugin_distribution.bats tests/plugin_distribution_commands.bats"
+# later cannot silently uncover these suites' assertions.
+distribution_inputs := ".gitlore .gitmodules agents bin commands hooks scripts skills tests/helpers tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats"
 
 # Suites that read other suites' contents — one that greps or sources a
 # sibling `.bats` file, rather than merely listing names. Its per-suite key in
@@ -98,7 +99,7 @@ precommit: format-docs check-distribution check-refs check-size check-frontmatte
 check-distribution:
     #!{{ bash_prolog }}
     sentinel-guard check-distribution {{ distribution_inputs }}
-    plugin-dev/run-bats.sh tests/plugin_distribution.bats tests/plugin_distribution_commands.bats
+    plugin-dev/run-bats.sh tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats
     record-sentinel
 
 # Hard-wraps prose in docs/ and plans/. No
