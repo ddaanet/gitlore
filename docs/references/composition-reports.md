@@ -122,8 +122,7 @@ reports the line count and the bytes, and states the whole preload rule: cut at
 200 lines, then at 25,000 characters. And the line is **keyed by nothing**:
 `add-tier.sh` reports a mount once, when it composes, and writing no `budget`
 marker leaves a later edit-time advisory in the same session free to fire; that
-advisory shares the one `budget` marker between its byte and line wordings
-(D39).
+advisory shares the one `budget` marker between its three wordings (D39).
 
 A mount past the cutoff is still a correct mount. This reports, never refuses —
 an over-budget tier is its owner's to fix, not the consuming repo's — and the

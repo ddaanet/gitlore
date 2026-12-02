@@ -220,10 +220,18 @@ the bytes, and in its own wording (the count, the whole preload rule — cut at
 the percentage. It states both cuts because an index past 200 lines can lose
 entries before line 200 to the character cap. Load cost stays bytes; the line
 count only says that the tail is cut. It is the advisory's first test because a
-byte figure reads as reassuring while the tail is already cut. It shares the one
-`budget` marker, so a session already told about bytes stays quiet when it
-crosses 200 lines, until `nudge-reset.sh` re-arms the marker on `SessionStart`
-(startup, clear or compact).
+byte figure reads as reassuring while the tail is already cut.
+
+At 200 lines or fewer, an index past `GITLORE_INDEX_LOADER_CUTOFF_BYTES` (25000)
+gets a third wording, also in place of the percentage: the byte count, that the
+preload **may** cut the tail, and `/gitlore:index-audit`. "May", because the
+limit is 25,000 characters and the hook counts bytes, so an index with multibyte
+characters can still fit. The percentage is left for an index within both
+limits, the only case where "nothing to act on" holds.
+
+The three wordings share the one `budget` marker, so a session already told the
+percentage stays quiet when it crosses either limit, until `nudge-reset.sh`
+re-arms the marker on `SessionStart` (startup, clear or compact).
 
 Both channels word it as **ambient information, not a goal**: the number says
 nothing about whether any particular fact should go, and an agent that reads it

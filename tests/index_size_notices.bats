@@ -67,6 +67,62 @@ line_fixture() {
   [ "$output" = "MEMORY.md is 201 lines. Claude Code preloads this file by default, cut at 200 lines, then at 25,000 characters, so the entries past the cut do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
 }
 
+# An index of exactly $1 bytes in 100 lines, the pointer line last.
+byte_fixture() {
+  line_fixture 100
+  local pad=$(( $1 - $(wc -c < memory/MEMORY.md) ))
+  { printf "%${pad}s" '' | tr ' ' x; cat memory/MEMORY.md; } > index.tmp
+  mv index.tmp memory/MEMORY.md
+}
+
+@test "post: notes the byte mark past 25,000 bytes at 200 lines or fewer, both channels exact" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
+  byte_fixture 25001
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  [ "$status" -eq 0 ]
+  json="$output"
+  run jq -r '.systemMessage' <<<"$json"
+  [ "$output" = "gitlore: MEMORY.md is 25001 bytes, past the 25000-byte mark where Claude Code's preload of the index may cut its tail — /gitlore:index-audit curates it" ]
+  run jq -r '.hookSpecificOutput.additionalContext' <<<"$json"
+  [ "$output" = "MEMORY.md is 25001 bytes. Claude Code preloads this file by default, cut at 200 lines, then at 25,000 characters, so its last entries may not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
+}
+
+@test "post: exactly 25,000 bytes keeps the percentage wording" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
+  byte_fixture 25000
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage' <<<"$output"
+  [ "$output" = "gitlore: MEMORY.md is at 97% of the 25600-byte budget — a size notice, nothing to act on" ]
+}
+
+@test "post: over both limits prints the line notice alone" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" GITLORE_INDEX_LOADER_CUTOFF_BYTES=1000
+  line_fixture 201
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage' <<<"$output"
+  [[ "$output" == "gitlore: MEMORY.md is 201 lines; "* ]] || false
+  [[ "$output" != *"-byte mark"* ]]
+}
+
+@test "post: the byte-mark notice shares the budget marker, a second batch in the session is silent" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" TEST_SESSION_ID=bytes-session
+  byte_fixture 25001
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage' <<<"$output"
+  [[ "$output" == *"25000-byte mark"* ]] || false
+
+  stash=$(git -C memory rev-parse --git-path gitlore-index-preimage)
+  cp memory/MEMORY.md "$stash"
+  printf -- 'one more\n' >> memory/MEMORY.md
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage // ""' <<<"$output"
+  [[ "$output" != *"byte"* ]]
+}
+
 @test "post: 200 lines under the byte threshold is silent" {
   make_parent_with_memory
   export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
