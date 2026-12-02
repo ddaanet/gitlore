@@ -178,10 +178,10 @@ preloaded or Read earlier; where it holds none, or a copy cut by the cap, the
 recall Reads `<mempath>/MEMORY.md` once and later recalls decide from that copy.
 So a session that crosses three moments pays for at most one Read. A compaction
 that discards the copy leaves none in context, and the same test covers it; an
-index edited since the copy was loaded is read again, once. A Read before every
-recall (rejected below) charges every selection a round trip against a
-once-per-session event, and D74's writers compose the index precisely when they
-change it.
+index changed since the copy was loaded, by an edit or by a command that
+rewrites it, is read again, once per change. A Read before every recall
+(rejected below) charges every selection a round trip against a once-per-session
+event, and D74's writers compose the index precisely when they change it.
 
 ## Rejected alternatives
 

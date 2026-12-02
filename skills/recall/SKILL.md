@@ -11,7 +11,7 @@ Look for the index `<mempath>/MEMORY.md` in your context: some sessions start
 with it loaded, as a `Contents of …/MEMORY.md` block, and others do not.
 
 - **The whole index is there**, loaded at the start or from your own earlier
-  Read: decide from it. Do not Read it again, do not grep it, do not run
+  Read, and the file has not changed since: decide from it. Do not Read it again, do not grep it, do not run
   anything.
 - **It is not there**, or the loaded copy carries a `> WARNING: MEMORY.md is …`
   line saying only part of it was loaded: Read it once. Every later recall
