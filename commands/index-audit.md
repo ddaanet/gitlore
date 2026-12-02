@@ -15,7 +15,8 @@ Vibe, nothing is preloaded and the first recall reads the index whole; a Read
 meets neither cap. Either way a session pays for every byte it holds. A cut
 loses the project's own lines, since composition puts tier blocks first and
 the project's own lines last. gitlore's own check
-(past 200 lines, or `GITLORE_INDEX_BUDGET_BYTES`, 25,600, warning at 80%)
+(past 200 lines, past 25,000 bytes, or at 80% of `GITLORE_INDEX_BUDGET_BYTES`,
+25,600)
 reports and never refuses. The index is O(N) against a fixed budget — at a
 disciplined ~180 B per line it binds near 139 facts — so this pass recurs; it
 is a decision about what the store should still contain, not a byte-shaving
