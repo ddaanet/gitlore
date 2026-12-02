@@ -114,10 +114,15 @@ names the **cutoff, never the percentage** — the advisory budget (25,600) sits
 *above* the cutoff (25,000 bytes, a proxy for Claude Code's 25,000-character
 preload cap), so 100% of budget is already past it and 97% of it can be, which
 makes a percentage the reassuring number in the one case where the mount may
-have cost the repo its most specific memory, which sits last. And the line is
+have cost the repo its most specific memory, which sits last. The preload's
+**200-line limit** is checked before both byte arms and wins over them: it is
+exact, where the byte mark is a proxy, and an index of 230 terse lines in 9,404
+bytes is cut at line 200 with no byte figure to show for it. The line then
+reports the line count and the bytes, and says the tail is cut. And the line is
 **keyed by nothing**: `add-tier.sh` reports a mount once, when it composes, and
 writing no `budget` marker leaves a later edit-time advisory in the same session
-free to fire.
+free to fire; that advisory shares the one `budget` marker between its byte and
+line wordings (D39).
 
 A mount past the cutoff is still a correct mount. This reports, never refuses —
 an over-budget tier is its owner's to fix, not the consuming repo's — and the

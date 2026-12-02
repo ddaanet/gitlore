@@ -78,6 +78,28 @@ head_paths() {
   [[ "$output" == *"memory/MEMORY.md is $bytes bytes after the mount"* ]]
 }
 
+@test "add-tier commit: the mount reports the line notice when only the mount takes the index past 200 lines" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  fact=""
+  i=0
+  while [ "$i" -lt 210 ]; do
+    fact="${fact}- [f$i](f$i.md) — fact $i
+"
+    i=$((i + 1))
+  done
+  push_tier_fact ddaanet "$fact" >/dev/null
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+
+  idx_lines=$(awk 'NF { n = NR } END { print n + 0 }' memory/MEMORY.md)
+  [ "$idx_lines" -gt 200 ]
+  [[ "$output" == *"memory/MEMORY.md is $idx_lines lines and "* ]]
+  [[ "$output" == *"past the 200 lines where Claude Code's preload of the index cuts its tail"* ]]
+}
+
 @test "add-tier commit: create mode commits as 'create <name> tier at <url>' with the description as body" {
   make_parent_with_memory
   before=$(git -C memory rev-parse HEAD)

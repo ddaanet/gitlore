@@ -180,6 +180,57 @@ teardown() { teardown_tmp_repo; }
   [ "$output" = "MEMORY.md is at ${pct}% of the 200-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
 }
 
+# An index of $1 filler lines (no pointer bullets) then the one pointer line.
+# The pre-image gets the same filler, so the sync sees one changed line only.
+line_fixture() {
+  local n="$1" stash
+  printf -- '---\ndescription: "new"\nmetadata:\n  type: feedback\n---\n' > memory/a.md
+  stash=$(git -C memory rev-parse --git-path gitlore-index-preimage)
+  { awk -v n="$n" 'BEGIN { for (i = 1; i < n; i++) print "filler " i }'; printf -- '- [A](a.md) — old\n'; } > "$stash"
+  { awk -v n="$n" 'BEGIN { for (i = 1; i < n; i++) print "filler " i }'; printf -- '- [A](a.md) — new\n'; } > memory/MEMORY.md
+}
+
+@test "post: notes the line count past 200 lines under the byte threshold, both channels exact" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
+  line_fixture 201
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  [ "$status" -eq 0 ]
+  json="$output"
+  run jq -r '.systemMessage' <<<"$json"
+  [ "$output" = "gitlore: MEMORY.md is 201 lines, past the 200 lines where Claude Code's preload of the index cuts its tail — /gitlore:index-audit curates it" ]
+  run jq -r '.hookSpecificOutput.additionalContext' <<<"$json"
+  [ "$output" = "MEMORY.md is 201 lines. Claude Code preloads this file by default, cut at 200 lines, so the entries past line 200 do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
+}
+
+@test "post: 200 lines under the byte threshold is silent" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
+  line_fixture 200
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  [ "$status" -eq 0 ]
+  run jq -r '.systemMessage // ""' <<<"$output"
+  [[ "$output" != *"lines"* ]] || false
+  [[ "$output" != *"budget"* ]]
+}
+
+@test "post: the line notice shares the budget marker, a second batch in the session is silent" {
+  make_parent_with_memory
+  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" TEST_SESSION_ID=lines-session
+  line_fixture 201
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage' <<<"$output"
+  [[ "$output" == *"201 lines"* ]]
+
+  stash=$(git -C memory rev-parse --git-path gitlore-index-preimage)
+  cp memory/MEMORY.md "$stash"
+  printf -- 'one more\n' >> memory/MEMORY.md
+  run post_stdin "$(batch_payload "$PWD/memory/MEMORY.md")"
+  run jq -r '.systemMessage // ""' <<<"$output"
+  [[ "$output" != *"lines"* ]] || false
+  [[ "$output" != *"budget"* ]]
+}
+
 @test "post: does NOT re-warn the SAME session on a later over-threshold batch" {
   make_parent_with_memory
   export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" GITLORE_INDEX_BUDGET_BYTES=200
@@ -258,4 +309,68 @@ teardown() { teardown_tmp_repo; }
   [ -n "$output" ]
   run jq -r '.hookSpecificOutput.additionalContext' <<<"$output"
   [[ "$output" == *"trigger"* ]]
+}
+
+# --- gitlore_index_mount_size_line ---------------------------------------------
+
+# $1 filler lines of $2 bytes each, written to MEMORY.md.
+fill_index() {
+  awk -v n="$1" -v w="$2" 'BEGIN { pad = sprintf("%" w "s", ""); gsub(/ /, "x", pad); for (i = 0; i < n; i++) print pad }' > MEMORY.md
+}
+
+@test "mount_size_line: over 200 lines with few bytes prints the line notice" {
+  fill_index 230 4
+  run gitlore_index_mount_size_line MEMORY.md
+  [ "$status" -eq 0 ]
+  [[ "$output" == "gitlore: memory/MEMORY.md is 230 lines and 1150 bytes after the mount, past the 200 lines where Claude Code's preload of the index cuts its tail"* ]]
+  [[ "$output" == *"/gitlore:index-audit"* ]]
+}
+
+@test "mount_size_line: the line notice wins over the byte-percentage arm" {
+  # 230 lines of 90 bytes: 20 930 bytes, 81% of the 25 600 budget, under 25 000.
+  fill_index 230 90
+  run gitlore_index_mount_size_line MEMORY.md
+  [[ "$output" == *"230 lines"* ]] || false
+  [[ "$output" != *"nothing to act on"* ]]
+}
+
+@test "mount_size_line: over both limits prints the line notice once" {
+  fill_index 230 200
+  run gitlore_index_mount_size_line MEMORY.md
+  [ "$(printf '%s\n' "$output" | wc -l | tr -d ' ')" = 1 ]
+  [[ "$output" == *"230 lines"* ]] || false
+  [[ "$output" != *"past the 25000-byte mark"* ]]
+}
+
+@test "mount_size_line: 200 lines with few bytes is silent, 201 fires" {
+  fill_index 200 4
+  run gitlore_index_mount_size_line MEMORY.md
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  fill_index 201 4
+  run gitlore_index_mount_size_line MEMORY.md
+  [[ "$output" == *"201 lines"* ]]
+}
+
+@test "mount_size_line: 201 lines with an unterminated last line fires" {
+  fill_index 200 4
+  printf 'tail' >> MEMORY.md
+  run gitlore_index_mount_size_line MEMORY.md
+  [[ "$output" == *"201 lines"* ]]
+}
+
+@test "mount_size_line: 200 lines followed by blank lines is silent" {
+  fill_index 200 4
+  printf '\n\n   \n' >> MEMORY.md
+  run gitlore_index_mount_size_line MEMORY.md
+  [ -z "$output" ]
+}
+
+@test "mount_size_line: the byte arms keep their text" {
+  fill_index 100 260                               # 26 100 bytes, over the mark
+  run gitlore_index_mount_size_line MEMORY.md
+  [[ "$output" == *"past the 25000-byte mark where Claude Code's preload of the index may cut its tail"* ]]
+  fill_index 100 210                               # 21 100 bytes, 82%
+  run gitlore_index_mount_size_line MEMORY.md
+  [[ "$output" == *"a size notice, nothing to act on."* ]]
 }

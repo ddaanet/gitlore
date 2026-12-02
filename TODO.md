@@ -9,6 +9,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
-- Make the launcher shim stop breaking `claude plugin test`: it puts `--settings` before the subcommand, which `plugin test` refuses with exit 1 (reported on claude 2.1.332), so a gate that runs it fails from a terminal. Reproduce it, then choose the direction with my human partner. After the 200-line notice and the memory-worthiness recount. Brief: plans/2026-11-28-launcher-breaks-plugin-test.md.
+- Make the launcher shim stop breaking `claude plugin test`: it puts `--settings` before the subcommand, which `plugin test` refuses with exit 1 (reported on claude 2.1.332), so a gate that runs it fails from a terminal. Reproduce it, then choose the direction with my human partner. After the memory-worthiness recount. Brief: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
 - Decide whether to add an MIT LICENSE file, and under which copyright name: the plugin validator reported on 2026-12-02 that both manifests declare MIT and the repository root has no LICENSE (not checked since); `dist.include` would need to list it. Trigger: my human partner's answer.

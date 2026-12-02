@@ -213,6 +213,15 @@ blob while every terse behavioural line together is a rounding error. Past
 `GITLORE_INDEX_BUDGET_WARN_PCT` (80) of `GITLORE_INDEX_BUDGET_BYTES` (25600) the
 pass names the percentage. It is arithmetic, so it has no false positives.
 
+The same advisory carries the preload's **200-line limit**, which is exact where
+the byte mark is a proxy: the last non-blank line past 200 fires it, whatever
+the bytes, and in its own wording (the count, the 200-line cut and
+`/gitlore:index-audit`), in place of the percentage. Load cost stays bytes; the
+line count only says where the tail is cut. It is the advisory's first test
+because a byte figure reads as reassuring while the tail is already cut. It
+shares the one `budget` marker, so a session already told about bytes is not
+told again when it crosses 200 lines; the next session is.
+
 Both channels word it as **ambient information, not a goal**: the number says
 nothing about whether any particular fact should go, and an agent that reads it
 mid-write as an instruction to get under the line abandons the write it was

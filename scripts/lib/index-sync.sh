@@ -200,13 +200,24 @@ gitlore_compose_stamp_get() {
 # Vibe never does. This is a byte proxy for a character cap: `wc -c` is never
 # below the character count, so a count at or under 25,000 is always within the
 # character cap, and above it the index may still fit when it holds multibyte
-# characters. The 200-line cut is not measured here.
+# characters. The 200-line cut is exact and is the line limit below.
 # Never a refusal threshold. Overridable so a test drives it.
 : "${GITLORE_INDEX_LOADER_CUTOFF_BYTES:=25000}"
 
-# Percent of that budget the index occupies, floored. BYTES, not lines: the
+# The preload's line limit, exact where the byte mark is a proxy.
+GITLORE_INDEX_LOADER_CUTOFF_LINES=200
+
+# Line number of the last non-blank line: Claude Code trims the text before it
+# counts lines, so trailing blank lines do not count and an unterminated last
+# line does — `wc -l` is wrong on both. Args: $1 = index path.
+gitlore_index_line_count() {
+  awk 'NF { n = NR } END { print n + 0 }' "$1"
+}
+
+# Percent of that budget the index occupies, floored. Load cost is BYTES: the
 # blob is loaded verbatim, so a handful of paragraph-length lines costs more
-# than fifty terse ones.
+# than fifty terse ones. The line limit is checked apart, by
+# gitlore_index_line_count.
 gitlore_index_budget_pct() {
   local bytes
   bytes=$(wc -c < "$1") || return 1
@@ -223,11 +234,19 @@ gitlore_index_budget_pct() {
 # fire. Past the cutoff the percentage is the wrong number to print — 97% of
 # budget may already be cut — so the cutoff, not the budget, is what the loud
 # arm names, as a limit the index may exceed, not a cut it certainly suffers.
-# Args: $1 = index path. Silent below the warn fraction.
+# The 200-line limit is checked first and wins over both byte arms: it is exact,
+# where a byte figure reads as reassuring while the tail is already cut.
+# Args: $1 = index path. Silent below the warn fraction and the line limit.
 gitlore_index_mount_size_line() {
-  local index="$1" bytes pct
+  local index="$1" bytes lines pct
   bytes=$(wc -c < "$index") || return 1
   bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
+  lines=$(gitlore_index_line_count "$index") || return 1
+  if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then
+    printf 'gitlore: memory/MEMORY.md is %s lines and %s bytes after the mount, past the %s lines where Claude Code'\''s preload of the index cuts its tail — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
+      "$lines" "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_LINES"
+    return 0
+  fi
   if [ "$bytes" -gt "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" ]; then
     printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, past the %s-byte mark where Claude Code'\''s preload of the index may cut its tail — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
       "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"

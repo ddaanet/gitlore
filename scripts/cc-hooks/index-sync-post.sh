@@ -187,16 +187,22 @@ rm -f "$stashfile"
 # The agent gets the full replacement list: at the explicitness needed for
 # compliance, every clause there earns its place.
 
-# --- byte budget ------------------------------------------------------------
-# Bytes, not lines: the index blob is loaded verbatim where it is preloaded, so a
-# handful of paragraph-length lines cost more than fifty terse ones and that is
-# where curation pays. Computed on the post-edit index, so it needs no
-# pre-image; it reports only past the threshold, and only in a batch that
-# touched the index — an untouched index cannot have grown.
+# --- size budget ------------------------------------------------------------
+# Load cost is bytes: the index blob is loaded verbatim where it is preloaded,
+# so a handful of paragraph-length lines cost more than fifty terse ones and
+# that is where curation pays. The preload's 200-line limit is exact and is
+# reported in its own wording, in place of the percentage. Both are computed on
+# the post-edit index, so neither needs a pre-image; they report only past the
+# threshold, and only in a batch that touched the index — an untouched index
+# cannot have grown. One `budget` marker serves both: a session told about
+# bytes is not told again when it crosses 200 lines.
 budget=""
+lines=$(gitlore_index_line_count "$index") || lines=0
 pct=$(gitlore_index_budget_pct "$index") || pct=""
 nudge_file=$(gitlore_index_budget_nudge_file "$mempath" "$session")
-if [ -n "$pct" ] && [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ] && [ ! -f "$nudge_file" ]; then
+over_lines=""
+if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then over_lines=1; fi
+if { [ -n "$over_lines" ] || { [ -n "$pct" ] && [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ]; }; } && [ ! -f "$nudge_file" ]; then
   budget=1
   # An unguarded failure here would abort the whole hook under set -e before
   # the `jq -n` report below runs — discarding it entirely, including the
@@ -247,11 +253,19 @@ fi
 if [ -n "$budget" ]; then
   if [ -n "$sysmsg" ]; then sysmsg="$sysmsg
 "; fi
-  sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
-  if [ -n "$ctx" ]; then ctx="$ctx
+  if [ -n "$over_lines" ]; then
+    sysmsg="${sysmsg}gitlore: MEMORY.md is ${lines} lines, past the ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines where Claude Code's preload of the index cuts its tail — /gitlore:index-audit curates it"
+    if [ -n "$ctx" ]; then ctx="$ctx
 
 "; fi
-  ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+    ctx="${ctx}MEMORY.md is ${lines} lines. Claude Code preloads this file by default, cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, so the entries past line ${GITLORE_INDEX_LOADER_CUTOFF_LINES} do not reach a session that preloads it. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+  else
+    sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
+    if [ -n "$ctx" ]; then ctx="$ctx
+
+"; fi
+    ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+  fi
 fi
 
 if [ -n "$failed" ]; then
