@@ -139,8 +139,11 @@ awk '
 ```
 
 Each row is a word that lost lines and is now on one line or none: lines before,
-lines after, word. For each distinctive word left on one line, read that line
-(`grep -F -- "<word>"`). Two failure grades:
+lines after, word. Words are split on whitespace, so the same token with other
+punctuation around it is another word, and a row at zero can still be on a line.
+For each distinctive row, zero or one, strip the punctuation around the token
+and read the lines that still hold it:
+`grep -n -F -- '<token>' "<mempath>/MEMORY.md"`. Two failure grades:
 
 - a token at **zero** — the memory is unreachable by that route;
 - a token at **one, on a different line** — worse than deletion, because the
