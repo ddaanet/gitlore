@@ -197,16 +197,14 @@ rm -f "$stashfile"
 # touched the index — an untouched index cannot have grown. One `budget` marker
 # serves all: once it is set, no wording fires until nudge-reset.sh re-arms it.
 budget=""
-lines=$(gitlore_index_line_count "$index") || lines=0
-bytes=$(wc -c < "$index") || bytes=0
-bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
-pct=$(gitlore_index_budget_pct "$index") || pct=""
 nudge_file=$(gitlore_index_budget_nudge_file "$mempath" "$session")
-if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then budget=lines
-elif [ "$bytes" -gt "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" ]; then budget=bytes
-elif [ -n "$pct" ] && [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ]; then budget=pct
+if [ ! -f "$nudge_file" ]; then
+  # A failed measurement leaves no notice rather than aborting under set -e.
+  if state=$(gitlore_index_size_state "$index"); then
+    read -r budget lines bytes pct <<<"$state"
+    if [ "$budget" = ok ]; then budget=""; fi
+  fi
 fi
-if [ -f "$nudge_file" ]; then budget=""; fi
 if [ -n "$budget" ]; then
   # An unguarded failure here would abort the whole hook under set -e before
   # the `jq -n` report below runs — discarding it entirely, including the

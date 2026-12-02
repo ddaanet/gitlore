@@ -11,11 +11,48 @@ load helpers/index-sync
 setup() { setup_tmp_repo; . "$SRC"; }
 teardown() { teardown_tmp_repo; }
 
-@test "index_budget_pct: floored percent of the byte budget" {
-  printf '%0.sx' $(seq 1 512) > MEMORY.md      # 512 bytes, no trailing newline
+@test "size_state: pct is the floored percent of the byte budget" {
+  printf '%0.sx' $(seq 1 830) > MEMORY.md      # 830 bytes, no trailing newline
   GITLORE_INDEX_BUDGET_BYTES=1024
-  run gitlore_index_budget_pct MEMORY.md
-  [ "$output" = "50" ]
+  run gitlore_index_size_state MEMORY.md
+  [ "$status" -eq 0 ]
+  [ "$output" = "pct 1 830 81" ]
+}
+
+@test "size_state: the percent floors and stays ok under the warn fraction" {
+  printf '%0.sx' $(seq 1 515) > MEMORY.md
+  GITLORE_INDEX_BUDGET_BYTES=1024
+  run gitlore_index_size_state MEMORY.md
+  [ "$output" = "ok 1 515 50" ]
+}
+
+@test "size_state: ok below the warn fraction" {
+  printf 'x\n' > MEMORY.md
+  GITLORE_INDEX_BUDGET_BYTES=1000000
+  run gitlore_index_size_state MEMORY.md
+  [ "$output" = "ok 1 2 0" ]
+}
+
+@test "size_state: bytes past the byte mark" {
+  printf '%0.sx' $(seq 1 60) > MEMORY.md
+  GITLORE_INDEX_LOADER_CUTOFF_BYTES=50
+  GITLORE_INDEX_BUDGET_BYTES=1000000
+  run gitlore_index_size_state MEMORY.md
+  [ "$output" = "bytes 1 60 0" ]
+}
+
+@test "size_state: lines past the line limit, winning over the byte mark" {
+  seq 1 201 > MEMORY.md
+  GITLORE_INDEX_LOADER_CUTOFF_BYTES=50
+  GITLORE_INDEX_BUDGET_BYTES=100
+  run gitlore_index_size_state MEMORY.md
+  [ "$status" -eq 0 ]
+  [ "${output%% *}" = "lines" ]
+}
+
+@test "size_state: fails on an unreadable index" {
+  run gitlore_index_size_state missing.md
+  [ "$status" -eq 1 ]
 }
 
 @test "post: notes the size past the byte threshold, states pct and the hard limit only" {

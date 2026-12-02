@@ -145,11 +145,11 @@ a memory store must not spring, and the file is the only place the fact still
 lives. Unlisting a fact and destroying it are different acts (D34).
 
 **Reporting the mount's size as a percentage of the advisory budget,** reusing
-`gitlore_index_budget_pct` as the edit-time advisory does. The budget is the
-wrong denominator on the one path that can cross the cutoff in a single step: it
-sits above the cutoff, so the arm that must be loudest would print a figure
-under 100% while the index is cut. The quiet arm keeps the percentage, where
-nothing is broken (D57).
+the budget percentage as the edit-time advisory does. The budget is the wrong
+denominator on the one path that can cross the cutoff in a single step: it sits
+above the cutoff, so the arm that must be loudest would print a figure under
+100% while the index is cut. The quiet arm keeps the percentage, where nothing
+is broken (D57).
 
 **Sharing D39's `budget` marker kind with the mount advisory,** or giving the
 mount a marker kind of its own. Sharing makes the mount advisory eat the

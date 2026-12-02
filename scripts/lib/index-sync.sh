@@ -214,14 +214,25 @@ gitlore_index_line_count() {
   awk 'NF { n = NR } END { print n + 0 }' "$1"
 }
 
-# Percent of that budget the index occupies, floored. Load cost is BYTES: the
-# blob is loaded verbatim, so a handful of paragraph-length lines costs more
-# than fifty terse ones. The line limit is checked apart, by
-# gitlore_index_line_count.
-gitlore_index_budget_pct() {
-  local bytes
+# The index's size state, one line `<kind> <lines> <bytes> <pct>`: kind is
+# `lines` past the preload's line limit, else `bytes` past the byte mark, else
+# `pct` at or past the warn fraction of the advisory budget, else `ok`; pct is
+# that budget's occupancy, floored. Load cost is BYTES: the blob is loaded
+# verbatim, so a handful of paragraph-length lines costs more than fifty terse
+# ones. The line limit comes first because it is exact where a byte figure
+# reads as reassuring while the tail is already cut. Returns 1 when a
+# measurement fails. Args: $1 = index path.
+gitlore_index_size_state() {
+  local bytes lines pct kind=ok
+  lines=$(gitlore_index_line_count "$1") || return 1
   bytes=$(wc -c < "$1") || return 1
-  printf '%s\n' "$(( bytes * 100 / GITLORE_INDEX_BUDGET_BYTES ))"
+  bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
+  pct=$(( bytes * 100 / GITLORE_INDEX_BUDGET_BYTES ))
+  if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then kind=lines
+  elif [ "$bytes" -gt "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" ]; then kind=bytes
+  elif [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ]; then kind=pct
+  fi
+  printf '%s %s %s %s\n' "$kind" "$lines" "$bytes" "$pct"
 }
 
 # One size line for a *mount*, or nothing. Mounting is the one operation that
@@ -238,24 +249,24 @@ gitlore_index_budget_pct() {
 # where a byte figure reads as reassuring while the tail is already cut.
 # Args: $1 = index path. Silent below the warn fraction and the line limit.
 gitlore_index_mount_size_line() {
-  local index="$1" bytes lines pct
-  bytes=$(wc -c < "$index") || return 1
-  bytes=$((bytes))   # strip the leading whitespace BSD wc pads its count with
-  lines=$(gitlore_index_line_count "$index") || return 1
-  if [ "$lines" -gt "$GITLORE_INDEX_LOADER_CUTOFF_LINES" ]; then
-    printf 'gitlore: memory/MEMORY.md is %s lines and %s bytes after the mount; Claude Code'\''s preload of the index is cut at %s lines, then at 25,000 characters — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
-      "$lines" "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_LINES"
-    return 0
-  fi
-  if [ "$bytes" -gt "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" ]; then
-    printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, past the %s-byte mark where Claude Code'\''s preload of the index may cut its tail — a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.\n' \
-      "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"
-    return 0
-  fi
-  pct=$(( bytes * 100 / GITLORE_INDEX_BUDGET_BYTES ))
-  [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ] || return 0
-  printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, %s%% of the %s-byte budget and under the %s-byte preload mark — a size notice, nothing to act on.\n' \
-    "$bytes" "$pct" "$GITLORE_INDEX_BUDGET_BYTES" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"
+  local state kind lines bytes pct tail
+  state=$(gitlore_index_size_state "$1") || return 1
+  read -r kind lines bytes pct <<<"$state"
+  tail='a session that preloads it says so with a "> WARNING: MEMORY.md is ..." line, and the tail is this repo'\''s own most specific memory. Curating it store-wide is /gitlore:index-audit; a tier that is over budget on its own is the tier owner'\''s to fix, not this repo'\''s.'
+  case "$kind" in
+    lines)
+      printf 'gitlore: memory/MEMORY.md is %s lines and %s bytes after the mount; Claude Code'\''s preload of the index is cut at %s lines, then at 25,000 characters — %s\n' \
+        "$lines" "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_LINES" "$tail"
+      ;;
+    bytes)
+      printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, past the %s-byte mark where Claude Code'\''s preload of the index may cut its tail — %s\n' \
+        "$bytes" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES" "$tail"
+      ;;
+    pct)
+      printf 'gitlore: memory/MEMORY.md is %s bytes after the mount, %s%% of the %s-byte budget and under the %s-byte preload mark — a size notice, nothing to act on.\n' \
+        "$bytes" "$pct" "$GITLORE_INDEX_BUDGET_BYTES" "$GITLORE_INDEX_LOADER_CUTOFF_BYTES"
+      ;;
+  esac
 }
 
 # Once-per-episode markers. A nudge that fires on every batch is noise, so each
