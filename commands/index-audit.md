@@ -1,5 +1,5 @@
 ---
-description: 'Curate the memory index store-wide: measure it against the 200-line and byte limits, relocate, retire or merge entries, audit the diff for lost routing. Use when a gitlore size notice names /gitlore:index-audit, when a session reports only part of MEMORY.md was loaded, or for a curation pass.'
+description: 'Curate the memory index store-wide: measure it against the 200-line and byte limits, relocate, retire or merge entries, audit the diff for lost routing. Use when the user asks for a curation pass, including after a size notice or a report that only part of MEMORY.md was loaded; neither starts one by itself.'
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 ---
 
@@ -113,8 +113,11 @@ the prescription half; and **rewriting fact bodies** — applying the writing
 rules to a sample moved the files 2% and the index by exactly zero, since the
 two govern different surfaces.
 
-Edit the root `<mempath>/MEMORY.md` only. Tier carriers and every touched file's
-`description:` follow from that edit.
+Among the indexes, edit the root `<mempath>/MEMORY.md` only: tier carriers and
+every touched file's `description:` follow from that edit. The exception is a
+tier's last line in the root index, which is deleted from both indexes in one
+batch. Removing a line deletes no file, so delete the file of a fact that was
+relocated, retired or merged away in the same batch as its line.
 
 ## 3. Sweep the vocabulary before and after
 
@@ -126,13 +129,18 @@ where the plain-word sweep found four.
 
 ```
 mempath="<mempath>"
-git -C "$mempath" show HEAD:MEMORY.md | tr -s '[:space:]' '\n' | sort -u > "${TMPDIR:-/tmp}/index-before"
-tr -s '[:space:]' '\n' < "$mempath/MEMORY.md" | sort -u > "${TMPDIR:-/tmp}/index-after"
-comm -23 "${TMPDIR:-/tmp}/index-before" "${TMPDIR:-/tmp}/index-after"
+git -C "$mempath" show HEAD:MEMORY.md > "${TMPDIR:-/tmp}/index-before"
+awk '
+  FNR == 1 { f++ }
+  { split("", seen)
+    for (i = 1; i <= NF; i++) if (!($i in seen)) { seen[$i] = 1; n[f, $i]++; words[$i] = 1 } }
+  END { for (w in words) if (n[2, w] + 0 < n[1, w] + 0 && n[2, w] + 0 < 2) print n[1, w], n[2, w] + 0, w }
+' "${TMPDIR:-/tmp}/index-before" "$mempath/MEMORY.md" | sort -k2,2n -k3
 ```
 
-Every word printed is lost from the index. For each distinctive one, count its
-lines before and after (`grep -c -F -- "<word>"`). Two failure grades:
+Each row is a word that lost lines and is now on one line or none: lines before,
+lines after, word. For each distinctive word left on one line, read that line
+(`grep -F -- "<word>"`). Two failure grades:
 
 - a token at **zero** — the memory is unreachable by that route;
 - a token at **one, on a different line** — worse than deletion, because the
@@ -152,7 +160,7 @@ each writing to its own output file and replying with one line naming it.
 
 **Brief A — trigger loss.** Given
 `git -C "<mempath>" diff HEAD -- MEMORY.md`
-and the two word lists from §3, falsify the claim that only elaboration was cut.
+and the word list §3 prints, falsify the claim that only elaboration was cut.
 Report every literal that fell to zero; every literal now present on exactly
 one line that points at a different fact than before; every line where a
 condition was cut and a prescription kept; every collapsed disambiguation
