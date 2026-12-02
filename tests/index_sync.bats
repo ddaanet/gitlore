@@ -4,7 +4,8 @@
 # library units, plus the per-agent pre-image / compose-stamp path helpers.
 # The pre/post hook behaviour lives in tests/index_sync_post.bats,
 # tests/index_sync_propagation.bats, tests/index_sync_relay.bats,
-# tests/index_sync_relay_refusals.bats and tests/index_sync_advisories.bats.
+# tests/index_sync_relay_refusals.bats, tests/index_sync_advisories.bats and
+# tests/index_size_notices.bats.
 
 load helpers/setup
 load helpers/fixtures
