@@ -24,11 +24,34 @@ first text) and reached no `gitlore-commit` heredoc; at scenario 08's bare edit
 the agent loaded `memory-writing` in 1 of 5 trials and wrote the lines in that
 one (0 of 2 on the first text), too few to call. No eval asserts the lines.
 
+## Recount of 2026-12-02
+
+Main sessions under `/Users/david/code/` from 2026-11-19 23:06 to 2026-12-02,
+each counted once. A review is a shown summary with `== <store> ==` headers plus
+the human reply. Single-fact proposals in prose were only skimmed, so the
+challenge counts are a floor. A review is exposed when the skill body loaded in
+its session carries `Forward value`; the text first shipped in 0.15.0
+(2026-11-28), and sessions on 0.14.0 or a stale `dist/plugin` ran without it.
+
+| | Reviews | Three labels before the summary | Challenged on worth or owner |
+|---|---|---|---|
+| Exposed | 10, in 9 sessions | 10 | 1 |
+| Not exposed | 22 | 0 | 2 |
+
+- The exposed challenge (cc-statusline 979879f0) is my human partner picking the
+  owner's inbox after the `Owner:` line had named that owner and asked. No
+  exposed reply raised a worth or owner question the lines had not.
+- The two unexposed ones are cc-statusline a632831f (owner) and dvf-map a653c419
+  (worth, dropped).
+- The labels meet the report's 90% target. The challenge rate is undecided: at
+  the old 22.5%, 10 reviews give at most 1 challenge about 30% of the time, and
+  the unexposed reviews of the same weeks are also below it (2 of 22).
+
 ## Left to do
 
-After about 40 more reviews, recount on the report's filters (labels present
-before the summary, challenges per review); if the rate has not moved, the next
-step is a gate on `gitlore-commit`, not more text.
+Recount challenges per review once about 40 exposed reviews exist: 30 more, due
+around 2026-12-15 at the 2 to 3 a day seen since 0.15.0. If the rate has not
+moved, the next step is a gate on `gitlore-commit`, not more text.
 
 ## Privacy of the reports
 
