@@ -198,8 +198,9 @@ gitlore_compose_stamp_get() {
 # within 25,000 characters (UTF-16 code units), and says so in a `> WARNING:
 # MEMORY.md is ...` line. It preloads nothing with CLAUDE_MEMORY_STORES set, and
 # Vibe never does. This is a byte proxy for a character cap: `wc -c` is never
-# below the character count, so a count at or under 25,000 is always under the
-# cap, and above it the index may still fit when it holds multibyte characters.
+# below the character count, so a count at or under 25,000 is always within the
+# character cap, and above it the index may still fit when it holds multibyte
+# characters. The 200-line cut is not measured here.
 # Never a refusal threshold. Overridable so a test drives it.
 : "${GITLORE_INDEX_LOADER_CUTOFF_BYTES:=25000}"
 

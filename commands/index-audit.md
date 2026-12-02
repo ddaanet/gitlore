@@ -28,12 +28,19 @@ block, keeping the quotes around it, since the path can hold a space.
 
 ```
 mempath="<mempath>"
-wc -c "$mempath/MEMORY.md"
+wc -l -c "$mempath/MEMORY.md"
 awk '{ print length, $0 }' "$mempath/MEMORY.md" | sort -rn | head -10 | cut -c1-120
 ```
 
-Cost is bytes, not lines. The longest entries are where curation pays: five
-paragraph-length lines can be a fifth of the blob while every terse line
+`wc` prints lines, then bytes. The preload's 200-line cap applies to the first
+number. Its 25,000-character cap applies to the second as a conservative proxy:
+the byte count is never below the character count.
+
+Over 200 lines, the fix is fewer entries, not shorter ones: retire or relocate
+until the count is at or under 200, whatever the byte count says.
+
+Otherwise cost is bytes, not lines. The longest entries are where curation pays:
+five paragraph-length lines can be a fifth of the blob while every terse line
 together is a rounding error.
 
 Then read what sits ahead of the first pointer bullet:
@@ -167,5 +174,5 @@ index line, not the fact file.
 Editing the index rewrites the `description:` of every fact file a changed
 line points at, so a two-line index edit can produce a fifty-file diff. Review
 `git -C "<mempath>" status --short`
-and the frontmatter changes as part of the pass, then commit memory through the `gitlore:commit` skill; the next parent commit records the pointer. Report the before and after byte counts, the levers used, and the
+and the frontmatter changes as part of the pass, then commit memory through the `gitlore:commit` skill; the next parent commit records the pointer. Report the before and after line and byte counts, the levers used, and the
 auditors' confirmed findings with their repairs.

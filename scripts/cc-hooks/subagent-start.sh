@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# SubagentStart hook: a subagent gets neither the session's memory index nor the
-# SessionStart line naming the store, so it is told where the store is and that
-# its index must be read before a recall. The root is the launch repo
-# (CLAUDE_PROJECT_DIR), not the payload cwd, since a worktree subagent's cwd is
-# its worktree.
+# SubagentStart hook: a subagent does not get the SessionStart line naming the
+# store, so it is told where the store and its index are. Claude Code preloads
+# the index into a subagent by default, and not with CLAUDE_MEMORY_STORES set or
+# its server-side flag on. The hook cannot see the flag, so the line says to read
+# the index once before a recall unless the whole index is already in context.
+# The root is the launch repo (CLAUDE_PROJECT_DIR), not the payload cwd, since a
+# worktree subagent's cwd is its worktree.
 set -euo pipefail
 
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-}"

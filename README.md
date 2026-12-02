@@ -47,9 +47,9 @@ with `vibe -c` afterwards, which resumes it. On a clone made without
 `git submodule update --init` has checked the memory store out.
 
 Vibe has no session start and no launcher, so there post-batch index
-composition and the worktree-drift guard have no subject; as under Claude Code,
-the first `/gitlore:recall` in a session reads the memory index. No wiring
-briefs a Vibe subagent with the store path: a dispatch travels as
+composition and the worktree-drift guard have no subject. Vibe
+preloads no memory index: the first `/gitlore:recall` in a session reads it.
+No wiring briefs a Vibe subagent with the store path: a dispatch travels as
 `agents.spawn`, which hooks observe but cannot rewrite, and the child is its own
 session that reads the repository's `AGENTS.md` itself — the
 store line in `AGENTS.md` is the channel that reaches it, and a dispatch brief
