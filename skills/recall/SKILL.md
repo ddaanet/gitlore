@@ -16,8 +16,9 @@ with it loaded, as a `Contents of …/MEMORY.md` block, and others do not.
 - **It is not there**, or the loaded copy carries a `> WARNING: MEMORY.md is …`
   line saying only part of it was loaded: Read it once. Every later recall
   decides from that copy.
-- **It was edited since the copy you hold**: Read it again, once, not per
-  recall.
+- **The file changed after the copy you hold**, by your edit or by a command
+  that rewrites it, such as a memory merge or a tier mount: Read it again, once
+  per change, not per recall.
 
 In a subagent the line `gitlore: the memory store is at …` in your context
 names the store and its index. A subagent whose
