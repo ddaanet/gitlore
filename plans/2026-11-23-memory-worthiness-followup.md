@@ -38,6 +38,19 @@ its session carries `Forward value`; the text first shipped in 0.15.0
 | Exposed | 10, in 9 sessions | 10 | 1 |
 | Not exposed | 22 | 0 | 2 |
 
+How the 32 reviews were found, to repeat it: in each main transcript, join the
+assistant text between two human messages, the human ones being `type:"user"`
+entries with text and none of `isMeta`, `isCompactSummary` or a tool result.
+Keep the turns with a line that is only a `== <store> ==` header, and look for
+the labels before the first header. A turn that only refers back to a summary
+shown earlier counts once, with the labels of the turn that showed it
+(4ef55e2f). The skill body a session loaded is the `isMeta` entry opening with
+`Base directory for this skill:` and a path in gitlore's `skills/memory-writing`
+or `skills/commit`; its text, not the version in the path, says whether it
+carries `Forward value`. The `edify` and `claudeutils` directories hold the same
+sessions. The exposed sessions are 979879f0 (two reviews), 4ef55e2f, 7f02d4b7,
+efad0bef, 19950cdb, 2e53053f, 5df31c74, 0aefe802 and 85a67553.
+
 - The exposed challenge (cc-statusline 979879f0) is my human partner picking the
   owner's inbox after the `Owner:` line had named that owner and asked. No
   exposed reply raised a worth or owner question the lines had not.
@@ -46,6 +59,9 @@ its session carries `Forward value`; the text first shipped in 0.15.0
 - The labels meet the report's 90% target. The challenge rate is undecided: at
   the old 22.5%, 10 reviews give at most 1 challenge about 30% of the time, and
   the unexposed reviews of the same weeks are also below it (2 of 22).
+- The 22.5% includes 7 proposals made in prose, all challenged, which this count
+  leaves out. Without them the old rate is 45 of 224, 20%: compare the next
+  recount with that, or count the prose proposals too.
 
 ## Left to do
 

@@ -9,9 +9,8 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
-- Make the launcher shim stop breaking `claude plugin test`: it puts `--settings` before the subcommand, which `plugin test` refuses with exit 1 (reported on claude 2.1.332), so a gate that runs it fails from a terminal. Reproduce it, then choose the direction with my human partner. Brief: plans/2026-11-28-launcher-breaks-plugin-test.md.
+- After the launcher patch is applied: run the gate, have the commit reviewed, and update the status line of plans/2026-11-28-launcher-breaks-plugin-test.md, which still says not reproduced and not decided. Its claim that `plugin` subcommands start no session is wrong for `plugin eval`, which runs claude children. Other repos get the fix by re-running `/gitlore:install` after a release.
+
+- Dispatch the per-commit medium reviews still owed on the 2026-12-02 commits after 0757106f: the gate inputs fix, the MIT licence and the recount plan's method and baseline notes.
 
 - `claude remote-control` (`rc`) exits 1 through the launcher shim ("`--settings` before `remote-control` is not carried over", claude 2.1.334, 2026-12-02). It starts sessions, so a passthrough would run them without the memory redirect; its own `--settings <file>` goes after the verb. Choose the direction with my human partner, after the `claude plugin test` fix.
-
-- Decide whether to add an MIT LICENSE file, and under which copyright name: the plugin validator reported on 2026-12-02 that both manifests declare MIT and the repository root has no LICENSE (not checked since); `dist.include` would need to list it. Trigger: my human partner's answer.
-
