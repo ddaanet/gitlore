@@ -206,10 +206,10 @@ and both **report and never refuse**, the asymmetry the dangling-pointer report
 settled: `PostToolBatch` cannot undo the write, and a thin hook is a quality
 regression rather than corruption.
 
-The first is the **byte budget**. The index blob is loaded verbatim into every
-session, so cost is bytes, not lines, and the longest entries are where curation
-pays — measured here, the five longest lines are ~a fifth of the whole blob
-while every terse behavioural line together is a rounding error. Past
+The first is the **byte budget**. The index blob is loaded verbatim wherever it
+is loaded, so cost is bytes, not lines, and the longest entries are where
+curation pays — measured here, the five longest lines are ~a fifth of the whole
+blob while every terse behavioural line together is a rounding error. Past
 `GITLORE_INDEX_BUDGET_WARN_PCT` (80) of `GITLORE_INDEX_BUDGET_BYTES` (25600) the
 pass names the percentage. It is arithmetic, so it has no false positives.
 

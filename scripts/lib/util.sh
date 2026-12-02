@@ -170,7 +170,7 @@ gitlore_require_main_worktree() {
 # The line a subagent gets naming the memory store, which the Claude Code
 # SubagentStart hook emits. Args: $1 = the store's absolute path.
 gitlore_subagent_store_line() {
-  printf '%s\n' "gitlore: the memory store is at $1; its index, $1/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path."
+  printf '%s\n' "gitlore: the memory store is at $1; its index is $1/MEMORY.md: read it once before a recall, unless the whole index is already in your context. Skills and commands that open the store or run a command on it use this path."
 }
 
 # True when $1 is non-empty and its last byte is not a newline, so an append

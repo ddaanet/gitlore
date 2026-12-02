@@ -175,9 +175,9 @@ teardown() { teardown_tmp_repo; }
   # rationale line, a dropped clause and a reworded one alike, where refuting a
   # phrase production never had could only ever pass.
   run jq -r '.systemMessage' <<<"$json"
-  [ "$output" = "gitlore: MEMORY.md is at ${pct}% of the 200-byte always-loaded budget — a size notice, nothing to act on" ]
+  [ "$output" = "gitlore: MEMORY.md is at ${pct}% of the 200-byte budget — a size notice, nothing to act on" ]
   run jq -r '.hookSpecificOutput.additionalContext' <<<"$json"
-  [ "$output" = "MEMORY.md is at ${pct}% of the 200-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: past 24.4KB, Claude Code's own loader silently truncates the tail of this file, so entries beyond the cutoff never reach a session. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
+  [ "$output" = "MEMORY.md is at ${pct}% of the 200-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for." ]
 }
 
 @test "post: does NOT re-warn the SAME session on a later over-threshold batch" {

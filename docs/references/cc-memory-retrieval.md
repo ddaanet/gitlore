@@ -74,9 +74,10 @@ to an exact shape via transcript inspection:
   discovered by `Grep`/`Glob` first, also tool-gated, hence less reliable (75%).
 
 **Design implication (D17):** a `MEMORY.md` pointer is what makes recall
-reliable, so composing global/tier files into the always-loaded index is the
-correct and mode-independent lever. Only the index is ever always-loaded; bodies
-are pulled on demand via a tool-gated `Read`.
+reliable, so composing global/tier files into the index is the correct lever, in
+`--print` and interactive sessions alike. Only the index is ever preloaded;
+bodies are pulled on demand via a tool-gated `Read`. With `CLAUDE_MEMORY_STORES`
+set no index is preloaded, and the agent's recall Reads it (D92).
 
 ## CC 2.1.258: attachment delivery, off by default
 

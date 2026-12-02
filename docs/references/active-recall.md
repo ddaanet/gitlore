@@ -16,9 +16,10 @@ sit against is in
   starting a new task, writing a plan, implementing, writing tests, reviewing or
   dispatching, and on the user's request, with no hook and no state
 - Subagents — **D87** a `SubagentStart` hook tells every subagent except a fork
-  where the store is and that its index is not loaded there
-- The index once per session — **D92** the index reaches a session's context
-  once, by the first recall's Read: no harness preloads it
+  where the store and its index are, the index to be read once before a recall
+  unless already in context
+- The index once per session — **D92** a recall decides from the index copy in
+  context, and Reads the index once where no whole copy is
 
 ---
 
@@ -33,28 +34,28 @@ convention of a file about to be edited, an empty `$TMPDIR` under the sandbox �
 therefore has no path into context. Closing that gap is FR16. At 2.1.258 the
 native path is additionally gated behind `tengu_moth_copse` or
 `CLAUDE_MEMORY_STORES`, off by default, and delivers as a `relevant_memories`
-attachment rather than a Read (`cc-memory-retrieval.md`); at 2.1.332 the system
-prompt describes recalled memories arriving per turn in `<system-reminder>`
-blocks, and a main session's context holds no `MEMORY.md` (D92). The gap is the
-same either way.
+attachment rather than a Read (`cc-memory-retrieval.md`); the same switch
+decides whether Claude Code preloads `MEMORY.md` (D92). The gap is the same
+either way: a preloaded index holds trigger lines, not bodies.
 
 **Recall fires at moments the agent crosses in its own work**: before starting a
 new task, before writing a plan, before implementing, before writing tests,
 before reviewing and before dispatching. Each is a point where the task at hand
 is known and the next act would use what memory holds, and each is crossed
 whatever the context holds, so the agent can tell it has reached one without the
-index in front of it; the first recall at one reads the index (D92). The match
-is against what the task is about and what the session has shown — a tool
-result, a file, the user's words — so a symptom met before the moment still
+index in front of it; a recall with no whole index in context reads it (D92).
+The match is against what the task is about and what the session has shown — a
+tool result, a file, the user's words — so a symptom met before the moment still
 routes.
 
-**The whole mechanism is `skills/recall/SKILL.md`.** Decide from the index —
-Read once per session (D92) — with **no further tool calls**, matching the
-installed skills' descriptions — a second routing table, also in context — as
-well; select at most five entries; then `Read` those bodies, and load any
-matched skill, in a single batch. Nothing else — no request file, no hook, no
-ledger, no reset. The skill is invoked by the agent at one of the six moments —
-a skill whose flow crosses one may name it there — and by the user on request.
+**The whole mechanism is `skills/recall/SKILL.md`.** Decide from the index — the
+copy in context, or one Read where there is none (D92) — with
+**no further tool calls**, matching the installed skills' descriptions — a
+second routing table, also in context — as well; select at most five entries;
+then `Read` those bodies, and load any matched skill, in a single batch. Nothing
+else — no request file, no hook, no ledger, no reset. The skill is invoked by
+the agent at one of the six moments — a skill whose flow crosses one may name it
+there — and by the user on request.
 
 **Why the agent reads, rather than a hook reading for it.** No hook output field
 can inject a `tool_use` or force a `Read` — verified against the shipped binary
@@ -103,24 +104,28 @@ reaches it, along the file-path dimension.
 **D87 — A `SubagentStart` hook tells every subagent where the store is**
 
 A subagent's context holds the installed skills' descriptions and the `Skill`
-tool, and no `MEMORY.md`, no harness memory section and no SessionStart output,
-so the store path the first recall's Read needs, which a main session takes from
-the SessionStart line, is absent.
+tool, and no SessionStart output, so the store path every recall's Reads need,
+which a main session takes from the SessionStart line, is absent. Whether it
+holds `MEMORY.md` depends on the switch D92 describes: a `general-purpose`
+subagent gets its own preloaded copy by default, and none with
+`CLAUDE_MEMORY_STORES` set. The hook sees the variable but not the server-side
+flag that has the same effect, so its line states a condition the agent checks
+against its own context instead of asserting either case.
 
 `scripts/cc-hooks/subagent-start.sh` answers every `SubagentStart` with one
 `additionalContext` line:
-`gitlore: the memory store is at <store>; its index, <store>/MEMORY.md, is not loaded in this agent: read it once before a recall. Skills and commands that open the store or run a command on it use this path.`
-The skill reads the index once, then decides as in D18; the same line is the
-absolute path D85 asks for. A subagent whose context carries no store line,
-neither this one nor the SessionStart line a fork inherits, as where the hook
-did not fire, skips the recall rather than deriving the path, carries on with
-its task, and says in its report that the line was missing. The root is
-`CLAUDE_PROJECT_DIR`, not the payload's `cwd`, because a worktree subagent's
-`cwd` is its worktree. The hook emits nothing for `agent_type` `fork`, which
-inherits the parent's context, and nothing where gitlore is not enabled. A
-`SendMessage` resume fires the event again with the same `agent_id` and the hook
-emits the line again, doing no dedup of its own: Claude Code, as probed on
-2.1.329, keeps only the first injection in the resumed agent's context.
+`gitlore: the memory store is at <store>; its index is <store>/MEMORY.md: read it once before a recall, unless the whole index is already in your context. Skills and commands that open the store or run a command on it use this path.`
+The skill then decides as in D18; the same line is the absolute path D85 asks
+for. A subagent whose context carries no store line, neither this one nor the
+SessionStart line a fork inherits, as where the hook did not fire, skips the
+recall rather than deriving the path, carries on with its task, and says in its
+report that the line was missing. The root is `CLAUDE_PROJECT_DIR`, not the
+payload's `cwd`, because a worktree subagent's `cwd` is its worktree. The hook
+emits nothing for `agent_type` `fork`, which inherits the parent's context, and
+nothing where gitlore is not enabled. A `SendMessage` resume fires the event
+again with the same `agent_id` and the hook emits the line again, doing no dedup
+of its own: Claude Code, as probed on 2.1.329, keeps only the first injection in
+the resumed agent's context.
 
 Probed on CC 2.1.329 in a scratch project with a project-settings hook, under
 `claude -p`: a `SubagentStart` hook with no matcher fires for `general-purpose`,
@@ -141,22 +146,42 @@ so whether a fork inherits an index its parent has Read is unprobed.
 
 ---
 
-**D92 — The store index reaches a session's context once, by the first recall's
-Read**
+**D92 — A recall decides from the index copy in context, and Reads the index
+once where no whole copy is**
 
-No harness preloads the index. A Claude Code main session's context holds no
-`MEMORY.md`: verified on CC 2.1.332, where the launcher shim ran and Claude Code
-accepted `autoMemoryDirectory`, yet no index line reached context. A Claude Code
-subagent holds none either, and the `SubagentStart` line (D87) says so; a
-Mistral Vibe session has no session-start event, and a Vibe subagent gets no D87
-line (D93). The body therefore carries one harness-neutral rule: the first
-recall in a session reads `<mempath>/MEMORY.md`, and every later recall in the
-same session decides from that copy, so a session that crosses three moments
-pays for one Read. A compaction discards the copy and an index edited
-mid-session goes stale, so both are read again — once, not per recall. Otherwise
-the rule guards against the wrong hazard: a Read before every recall (rejected
-below) charges every selection a round trip against a once-per-session event,
-and D74's writers compose the index precisely when they change it.
+Whether the index is in context before any Read depends on the harness and on a
+switch gitlore does not set.
+
+- **Claude Code, by default,** preloads the root `MEMORY.md` as a
+  `Contents of <store>/MEMORY.md` block. Observed on 2.1.333 in the main
+  session, in a `general-purpose` subagent, and on a resume after a compaction.
+  The copy is cut at 200 lines, then at the last newline within 25,000
+  characters (UTF-16 code units, not bytes), and a cut copy ends with a
+  `> WARNING: MEMORY.md is …` line saying only part of it was loaded.
+- **Claude Code with `CLAUDE_MEMORY_STORES` non-empty,** or the server-side flag
+  `tengu_moth_copse` true, preloads no index, in the main session or a subagent.
+  It runs its own retrieval in the main session instead, which chooses by
+  filename and frontmatter `description:` and never reads the index
+  ([cc-memory-retrieval.md](cc-memory-retrieval.md)). The flag's value on other
+  accounts is unknown.
+- **Mistral Vibe** preloads no index and has no session-start event, and a Vibe
+  subagent gets no D87 line (D93).
+
+A Read of the index meets neither preload cap: a 180-line, 26.4 KB index arrived
+whole. Evidence, runs and binary quotes: `plans/2026-12-01-index-cap-probe.md`.
+Not probed: an interactive session, a compaction inside one process, a fork, and
+agent types other than `general-purpose`.
+
+The skill body therefore keys on what the agent can see, not on the harness or
+the switch. A recall decides from the whole index where the context holds it,
+preloaded or Read earlier; where it holds none, or a copy cut by the cap, the
+recall Reads `<mempath>/MEMORY.md` once and later recalls decide from that copy.
+So a session that crosses three moments pays for at most one Read. A compaction
+that discards the copy leaves none in context, and the same test covers it; an
+index edited since the copy was loaded is read again, once. A Read before every
+recall (rejected below) charges every selection a round trip against a
+once-per-session event, and D74's writers compose the index precisely when they
+change it.
 
 ## Rejected alternatives
 
@@ -191,7 +216,8 @@ a recall reads, and most subagents never recall: injecting it charges every
 dispatch for a lookup few make, and the injected copy sits in the context of
 every agent a fan-out starts. One line naming the store and the file costs the
 few tokens of the line, and an agent that needs a recall reads the index once
-(D87).
+(D87). Where Claude Code preloads the index into a subagent by itself, a second
+copy would only repeat it.
 
 **A Read of the index before every recall.** The inverted D92: re-reading guards
 against an index that changed since the last look, but the index's writers
@@ -201,9 +227,9 @@ trip on every recall.
 
 **Recall triggered by a token in a tool result.** The agent notices, mid-task, a
 string the index has a line for — an error, a flag, a symptom — and recalls
-then. Judging that needs the index in context while the token passes, which no
-harness provides: Claude Code's main session holds no `MEMORY.md` (D92), and
-reading the index to check each tool result would charge every call for it. The
-moments the agent crosses in its own work need no such judgement: each is
-crossed whatever the context holds, and the first recall at one reads the index
-(D18).
+then. Judging that needs the index in context while the token passes, which not
+every session has: Claude Code with `CLAUDE_MEMORY_STORES` set and Mistral Vibe
+preload none (D92), and reading the index to check each tool result would charge
+every call for it. The moments the agent crosses in its own work need no such
+judgement: each is crossed whatever the context holds, and a recall there reads
+the index if it has to (D18).

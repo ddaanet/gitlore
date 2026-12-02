@@ -213,9 +213,9 @@ The capability ledger for the Vibe install, present tense where the facts are
 standing. All skills run; four foreign hooks ship (D93, D94, D95); the gaps are
 the session-start and relay machinery Claude Code provides:
 
-- As under Claude Code, the store index is not preloaded; the first recall reads
-  it and later recalls in the session decide from that copy (D92), and the
-  repository's `AGENTS.md` names the store's path.
+- Vibe never preloads the store index; the first recall reads it and later
+  recalls in the session decide from that copy (D92), and the repository's
+  `AGENTS.md` names the store's path.
 - The D87 store line has no Vibe carrier (D93). The dispatch is `agents.spawn`:
   hooks observe it (`tool_input` `{name, message}`, 2026-11-26) but rewrites are
   inert on it — a spawned child's admitted first message stays what the parent

@@ -120,20 +120,25 @@ string a future session will arrive holding.
 
     /gitlore:index-audit
 
-The first recall in a session reads the root index whole, so its size is paid
-once per session. Run the audit when a gitlore size notice names it, or for a
-curation pass: it measures the index, walks the levers that
-buy real headroom — relocate, retire, merge for routing — and dispatches two
-adversarial auditors against the diff so a trim cannot quietly lose the tokens
-recall depends on.
+Claude Code preloads the root index by default, cut at 200 lines or 25,000
+characters, and says in the session's context when only part of it was loaded;
+where it preloads nothing, the first recall reads the index whole. Either way
+its size is paid once per session, and a cut loses the repo's own lines, which
+sit last. Run the audit when a gitlore size notice names it, when a session
+reports only part of `MEMORY.md` loaded, or for a curation pass: it measures the
+index, walks the levers that buy real headroom — relocate, retire, merge for
+routing — and dispatches two adversarial auditors against the diff so a trim
+cannot quietly lose the tokens recall depends on.
 
 ## Recalling a fact
 
     /gitlore:recall
 
-No session preloads the root index or the facts it points at. Recall fetches
-specific bodies into context on demand: Claude reads the index on its first
-recall in a session, selects from it and reads the bodies itself, in one batch.
+No session preloads the facts the root index points at, and Claude Code with
+`CLAUDE_MEMORY_STORES` set, like Mistral Vibe, preloads no index either. Recall
+fetches specific bodies into context on demand: Claude decides from the index
+in context, or reads it once on its first recall when none is, selects from it
+and reads the bodies itself, in one batch.
 It is a skill, so it fires without being asked at moments Claude crosses in its
 own work — before starting a task, writing a plan, implementing, writing tests,
 reviewing or dispatching; typing the command is for when you want a topic

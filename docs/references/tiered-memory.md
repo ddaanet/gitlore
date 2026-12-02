@@ -17,11 +17,11 @@ composition**
 
 FR15 calls for shared tiers (a truly-global `lore`, an org-scoped `ddaanet`, …)
 surfacing in *every* participating repo alongside its local memory, without a
-flat merge that would blow the always-loaded index budget. Across N sibling
-repos, `user`, CC-platform `reference` and portable `feedback` facts duplicate
-and drift, while `project` facts are correctly repo-local. The design keeps
-Anthropic's memory structure — index, files, agentic recall — and upgrades only
-gitlore's *composition* of the root index.
+flat merge that would blow the index budget. Across N sibling repos, `user`,
+CC-platform `reference` and portable `feedback` facts duplicate and drift, while
+`project` facts are correctly repo-local. The design keeps Anthropic's memory
+structure — index, files, agentic recall — and upgrades only gitlore's
+*composition* of the root index.
 
 **The pin model.** A tier is a nested submodule, so memory's tree records a
 gitlink for it: the commit root's block for the tier was last composed against.
@@ -52,7 +52,7 @@ node and ten siblings:
   [index-drift-fixes.md](index-drift-fixes.md)
 - What composition reports, in [composition-reports.md](composition-reports.md)
   — **D34** presence authority · **D35** the welded-line refusal · **D57** the
-  mount reports its composed size against the loader cutoff
+  mount reports its composed size against the preload cap
 - The authoring-time sync, in [index-authoring-sync.md](index-authoring-sync.md)
   — **D38** the one-way sync · **D39** the routing-key advisories · **D40**
   pre-existing drift
@@ -82,8 +82,8 @@ in `docs/references/cc-memory-retrieval.md`).* CC auto-recall was characterized
 in both `--print` and a real interactive (tmux PTY) session against a scratch
 `autoMemoryDirectory`:
 
-- Only the **root `MEMORY.md`** is always-loaded; a nested `team/MEMORY.md` is
-  **not** auto-loaded.
+- Only the **root `MEMORY.md`** is preloaded, by default; a nested
+  `team/MEMORY.md` is **not** auto-loaded.
 - Bodies are **not** bulk-loaded. Recall is a **tool-gated `Read`** of a
   selected file (surfaced interactively as "Recalled 1 memory"; an auto-issued,
   empty-thinking Read in the transcript), steered by the root index. Disable
@@ -95,7 +95,7 @@ in both `--print` and a real interactive (tmux PTY) session against a scratch
   unindexed/subdir-only file relies on the agent grepping to discover it (~75%).
 - **Both** the root one-liner **and** the per-file frontmatter `description`
   feed CC's selection classifier — each an independent lever (U1) — but only the
-  always-loaded index line is *reliably* recall-reachable.
+  index line is *reliably* recall-reachable.
 
 Consequence: a tier's facts become reliably recall-reachable
 **iff their pointers appear in the root `MEMORY.md`**, regardless of where the
@@ -112,8 +112,8 @@ frontmatter; `reference_git_hook_env_leak` was the reverse — corrected
 frontmatter/body, stale index line). Neither surface is a reliable single source
 of truth, and judging which of two divergent texts is fresher is a *semantic*
 call, not a string op. So the **root index one-liner is treated as canonical** —
-agent-curated, always-loaded, and the reliable retrieval lever; the frontmatter
-`description` is a secondary, weaker match-surface.
+agent-curated, preloaded by default, and the reliable retrieval lever; the
+frontmatter `description` is a secondary, weaker match-surface.
 **No mechanism derives the index text from frontmatter** — deriving it would
 clobber curated lines and re-inject stale text
 ([index-authoring-sync.md](index-authoring-sync.md)'s Rejected alternatives).
@@ -161,10 +161,10 @@ project tier — self-correctable, never corruption.
 ## Rejected alternatives
 
 **A flat merge-everything store** (one shared directory for all repos). Blows
-the always-loaded root-index budget and loads N irrelevant projects' facts every
-session. Recall is on-demand, so a large tier is free *if* it is surfaced by
-selection — tiered composition keeps bodies on-demand and splices only pointers
-into the root index (D29).
+the root-index budget and loads N irrelevant projects' facts every session.
+Recall is on-demand, so a large tier is free *if* it is surfaced by selection —
+tiered composition keeps bodies on-demand and splices only pointers into the
+root index (D29).
 
 **A content classifier routing each new fact to global-vs-project.** Puts model
 reasoning on the write path to inspect a fact's content. Where to file a fact

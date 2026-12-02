@@ -10,7 +10,7 @@ produce these reports are in
 
 - Reports — **D34** the index is authoritative over a pointer line's presence ·
   **D35** the welded-line refusal · **D57** the mount reports its composed size
-  against the loader cutoff
+  against the preload cap
 
 *Rejected:* recompose owning index-line presence · deleting a memory file when
 its pointer line is removed · the mount's size as a percentage of the advisory
@@ -92,18 +92,18 @@ check over the root *and* the carriers rather than in a preimage diff, because
 manifest — a carrier has none, and hand-editing a carrier is a documented
 requirement when a pointer arrives from upstream in a merge.
 
-**D57 — The mount reports its composed index size, measured against the loader
-cutoff and keyed by nothing**
+**D57 — The mount reports its composed index size, measured against the preload
+cap and keyed by nothing**
 
 Mounting is the only operation that adds tens of KB of index in a single step,
 and the only index-growing path that is not a `PostToolBatch` pass over an index
 the agent edited — so D39's byte-budget advisory, which keys on that pass's
 pre-image, never fires for it. Measured 2026-09-03: mounting `ddaanet` (91
 facts) into a repo whose own index was the 48-byte scaffold produced a
-25,846-byte `MEMORY.md`, past the loader cutoff, and the mount reported the
+25,846-byte `MEMORY.md`, past the 25,000-byte mark, and the mount reported the
 submodule, the tier's scopes, the import line, the activation and the
-recomposition with no size line at all — that session learned its index was
-truncating by measuring it by hand.
+recomposition with no size line at all — that session learned its index was over
+the cap by measuring it by hand.
 
 `gitlore_index_mount_size_line` closes it, and three things about it are the
 decision. The measurement is taken **after** `add-tier.sh`'s own compose, never
@@ -111,9 +111,10 @@ before it: the mount appends a submodule and a manifest line, and it is
 composition that splices the tier's pointer block into the root index, so a
 count taken any earlier describes a file the session never loads. The loud arm
 names the **cutoff, never the percentage** — the advisory budget (25,600) sits
-*above* the cutoff (~24,985), so 100% of budget is already truncating and 97% of
-it can be, which makes a percentage the reassuring number in the one case where
-the mount has cost the repo its most specific memory. And the line is
+*above* the cutoff (25,000 bytes, a proxy for Claude Code's 25,000-character
+preload cap), so 100% of budget is already past it and 97% of it can be, which
+makes a percentage the reassuring number in the one case where the mount may
+have cost the repo its most specific memory, which sits last. And the line is
 **keyed by nothing**: `add-tier.sh` reports a mount once, when it composes, and
 writing no `budget` marker leaves a later edit-time advisory in the same session
 free to fire.
@@ -142,7 +143,7 @@ lives. Unlisting a fact and destroying it are different acts (D34).
 `gitlore_index_budget_pct` as the edit-time advisory does. The budget is the
 wrong denominator on the one path that can cross the cutoff in a single step: it
 sits above the cutoff, so the arm that must be loudest would print a figure
-under 100% while the index truncates. The quiet arm keeps the percentage, where
+under 100% while the index is cut. The quiet arm keeps the percentage, where
 nothing is broken (D57).
 
 **Sharing D39's `budget` marker kind with the mount advisory,** or giving the

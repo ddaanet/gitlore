@@ -26,4 +26,4 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Skill(gitlore:memory-writing)"
 
    Invoke the `gitlore:memory-writing` skill and hold every migrated fact against it — whether it should exist at all, whether another artifact owns it, whether the body survives the strip, and whether its index line carries the literal a future session arrives holding, or for a HOW line the task condition — then apply what it finds. The edits sit uncommitted on top of the installer's `Initial memory` commit and reach the user through the FR11 approval gate when memory is next committed, which is the intended path.
 
-   Report what changed. If `wc -c <memory-path>/MEMORY.md` is past ~24,985 bytes the index is over Claude Code's loader cap; say so and name `/gitlore:index-audit`, which owns the store-wide pass.
+   Report what changed. If `wc -c <memory-path>/MEMORY.md` is past 25,000 bytes the index may be cut by Claude Code's preload cap (25,000 characters, a byte count is a conservative proxy); say so and name `/gitlore:index-audit`, which owns the store-wide pass.

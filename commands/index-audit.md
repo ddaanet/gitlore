@@ -1,5 +1,5 @@
 ---
-description: 'Curate the memory index store-wide: measure it against its byte budget, relocate, retire or merge entries, audit the diff for lost routing. Use when a gitlore size notice names /gitlore:index-audit, or for a curation pass.'
+description: 'Curate the memory index store-wide: measure it against its byte budget, relocate, retire or merge entries, audit the diff for lost routing. Use when a gitlore size notice names /gitlore:index-audit, when a session reports only part of MEMORY.md was loaded, or for a curation pass.'
 allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 ---
 
@@ -7,13 +7,18 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Agent"]
 
 A single fact is the `gitlore:memory-writing` skill's, not this pass's.
 
-No harness preloads the root `memory/MEMORY.md`: the first recall in a session
-reads it whole, so every session that recalls pays for every byte of it.
-gitlore's own check (`GITLORE_INDEX_BUDGET_BYTES`, 25,600, warning at 80%)
-reports and never refuses. Composition puts tier blocks first and the project's
-own lines last. The index is O(N) against a fixed budget — at a disciplined
-~180 B per line it binds near 139 facts — so this pass recurs; it is a decision
-about what the store should still contain, not a byte-shaving exercise.
+Claude Code preloads the root `memory/MEMORY.md` by default, cut at 200 lines,
+then at the last newline within 25,000 characters (UTF-16 code units, not
+bytes), and a `> WARNING: MEMORY.md is ...` line in the session's context says
+only part of it was loaded. With `CLAUDE_MEMORY_STORES` set, and under Mistral
+Vibe, nothing is preloaded and the first recall reads the index whole; a Read
+meets neither cap. Either way a session pays for every byte it holds. A cut
+loses the project's own lines, since composition puts tier blocks first and
+the project's own lines last. gitlore's own check
+(`GITLORE_INDEX_BUDGET_BYTES`, 25,600, warning at 80%) reports and never
+refuses. The index is O(N) against a fixed budget — at a disciplined ~180 B per
+line it binds near 139 facts — so this pass recurs; it is a decision about what
+the store should still contain, not a byte-shaving exercise.
 
 ## 1. Measure
 
@@ -40,7 +45,7 @@ awk '/^- \[/ { exit } { print NR": "$0 }' "$mempath/MEMORY.md"
 
 That span is preamble. Composition keeps it verbatim, never mirrors it into a
 tier carrier and never checks it for a dead path, so it routes nothing — while
-every recall's Read pays for every byte of it. Past the scaffold's `# Memory Index`
+every session that holds the index pays for every byte of it. Past the scaffold's `# Memory Index`
 heading it is waste; cut it. The costly case is a would-be entry that landed
 there — a bullet not opening with its link — which reads as an index line,
 spends its bytes, routes nothing, and is invisible to any pointer count such as

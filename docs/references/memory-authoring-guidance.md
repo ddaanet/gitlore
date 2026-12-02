@@ -28,7 +28,7 @@ plugin rather than held as memories**
 
 The rules for what a fact says, whether it should exist, which tier it lands in
 and whether its index line routes are `skills/memory-writing/SKILL.md`; the
-store-wide pass — the two budgets and the loader cap, before-and-after
+store-wide pass — the two budgets and the preload cap, before-and-after
 vocabulary counts, the two adversarial auditor briefs, the plain-word sweep and
 the whole-submodule frontmatter review — is `commands/index-audit.md`. Both were
 first written as memory facts in a shared tier and grew to 32 KB across two
@@ -120,7 +120,7 @@ nudge names rather than restates.
 `skills/memory-writing/references/gate-pass.md` (the node §9 of `SKILL.md`
 points at) carries it: discard and relocate first — a fact leaving the store
 needs no body or index work — then the survivors' bodies, then their index
-lines. An index over the loader cap is explicitly not the gate's business;
+lines. An index over the preload cap is explicitly not the gate's business;
 retirement across the store stays `/gitlore:index-audit`, taken as its own
 decision.
 
@@ -145,11 +145,11 @@ mounted shared tier, read by name: `<mempath>` from the line
 `gitlore: the memory store is at …` in the agent's context, the tiers from
 `<mempath>/.gitlore-tiers`, a tier without the file skipped. It has no index
 line, because the only moment that needs it is question 2, which the skill
-fires; an index line would spend capped bytes in every session to route to a
-fact one pass reads. A project the inventory does not list is asked about at the
-memory gate and nowhere else, and the answer is a row added to the inventory in
-the same memory change, so the question is asked once. The routing is in the
-tier's `owned-projects.md`; the skill's Q2 says how to locate it.
+fires; an index line would spend capped bytes where the index is loaded to route
+to a fact one pass reads. A project the inventory does not list is asked about
+at the memory gate and nowhere else, and the answer is a row added to the
+inventory in the same memory change, so the question is asked once. The routing
+is in the tier's `owned-projects.md`; the skill's Q2 says how to locate it.
 
 **The rejections came from questions the skill already asks.** The incident and
 the unaided-reach questions did not produce a verdict when stated as rules; they
@@ -204,9 +204,9 @@ which projects are owned leaves the agent to guess modifiability, which is the
 gap the measured redirections show (D69).
 
 **An index line for the inventory fact.** The index is capped and some stores
-already exceed the loader's truncation size; the fact is read by name at one
-moment, so a line would pay every session for a fetch the skill makes anyway
-(D69).
+already exceed Claude Code's preload cap; the fact is read by name at one
+moment, so a line would pay every session that holds the index for a fetch the
+skill makes anyway (D69).
 
 **A general memory reviewer.** A blind reviewer holding the written rules
 reproduced few redirections and almost no rejections; a second agent with the

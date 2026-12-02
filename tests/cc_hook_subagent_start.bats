@@ -76,14 +76,13 @@ assert_subagent_start_silent() {
   [[ "$stripped" == *"$TMP_REPO/memory"* ]]
 }
 
-@test "the line says the index is not loaded and to read it before a recall" {
+@test "the line says to read the index before a recall unless it is already in context" {
   make_parent_with_memory
   enable_gitlore
   run_subagent_start general-purpose "$PWD"
   [ "$status" -eq 0 ]
   line=$(printf '%s\n' "$output" | jq -r '.hookSpecificOutput.additionalContext')
-  [[ "$line" == *"not loaded"* ]] || false
-  [[ "$line" == *"before a recall"* ]]
+  [[ "$line" == *"read it once before a recall, unless the whole index is already in your context"* ]] || false
 }
 
 @test "the paths follow the registered memory path, not a fixed name" {

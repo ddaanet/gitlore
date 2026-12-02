@@ -29,18 +29,18 @@ active tier's mount dir (`ddaanet/…`) is that tier's line; a bare path
 prefix-stripped, so a locally-authored line travels with the tier submodule into
 every consuming repo; up, each carrier line lands in the root prefix-added
 (`- [T](foo.md)` in `memory/ddaanet/MEMORY.md` → `- [T](ddaanet/foo.md)` in the
-root, so the always-loaded Read resolves to `memory/ddaanet/foo.md`). The
-composed root index is `[tier blocks, in manifest order] → [project lines]`:
-tier blocks ordered by the manifest, each preserving its carrier's own line
-order; project bare-path lines last, in the order CC arranged them (composition
-never reorders or touches them). It is **idempotent** — an already-canonical
-index rewrites to identical bytes, so no spurious churn. The carrier is *not*
-consulted by CC for recall, only the root being always-loaded; it exists as the
-tier's canonical, travelling store, and composition is what surfaces it.
-Deactivating a tier drops its block from the root on the next compose; the lines
-persist in the carrier. The two writers of the root `MEMORY.md` are disjoint by
-*aspect*: the agent — and CC's native pointer-writing — owns each line's text
-and its creation and deletion, composition owns tier-block placement.
+root, so the recall's Read resolves to `memory/ddaanet/foo.md`). The composed
+root index is `[tier blocks, in manifest order] → [project lines]`: tier blocks
+ordered by the manifest, each preserving its carrier's own line order; project
+bare-path lines last, in the order CC arranged them (composition never reorders
+or touches them). It is **idempotent** — an already-canonical index rewrites to
+identical bytes, so no spurious churn. The carrier is *not* consulted by CC for
+recall, only the root being preloaded; it exists as the tier's canonical,
+travelling store, and composition is what surfaces it. Deactivating a tier drops
+its block from the root on the next compose; the lines persist in the carrier.
+The two writers of the root `MEMORY.md` are disjoint by *aspect*: the agent —
+and CC's native pointer-writing — owns each line's text and its creation and
+deletion, composition owns tier-block placement.
 
 **D30 — The tier manifest is the activation and precedence surface, never
 inferred from bare presence**

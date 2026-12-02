@@ -262,11 +262,12 @@ subagent is told so it can. [active-recall.md](references/active-recall.md)
   new task, writing a plan, implementing, writing tests, reviewing or
   dispatching, and on the user's request: no hook serves the bodies, no state
 - **D87** — a `SubagentStart` hook gives every subagent except a fork one line
-  naming the store and saying its index is not loaded there, to be read once
-  before a recall; a Mistral Vibe subagent gets no such hook line (D93)
-- **D92** — the store index reaches a session's context once, by the first
-  recall's Read: no harness preloads it; later recalls in the same session
-  decide from that copy, read again once after a compaction or an index edit
+  naming the store and its index, to be read once before a recall unless already
+  in context; a Mistral Vibe subagent gets no such hook line (D93)
+- **D92** — a recall decides from the index copy in context, and Reads the index
+  once where no whole copy is: Claude Code preloads it by default, cut at 200
+  lines or 25,000 characters, and not with `CLAUDE_MEMORY_STORES` set; Vibe
+  never does
 
 *Rejected:* hook-side injection of the bodies from a request file the agent
 writes · a `PreToolUse` deny on the first durable write of an episode · the
