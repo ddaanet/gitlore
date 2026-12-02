@@ -9,7 +9,7 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
-- After the launcher patch is applied: run the gate, have the commit reviewed, and update the status line of plans/2026-11-28-launcher-breaks-plugin-test.md, which still says not reproduced and not decided. Its claim that `plugin` subcommands start no session is wrong for `plugin eval`, which runs claude children. Other repos get the fix by re-running `/gitlore:install` after a release.
+- Once a release carries the launcher's verb passthrough, re-run `/gitlore:install` in the repos that commit their own shim, autodrive-handoff first: its `just precommit` runs `claude plugin test`. Record: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
 - Dispatch the per-commit medium reviews still owed on the 2026-12-02 commits after 0757106f: the gate inputs fix, the MIT licence and the recount plan's method and baseline notes.
 

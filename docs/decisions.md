@@ -192,7 +192,7 @@ merge dispatch (D96) in
 **Memory redirect** — [memory-redirect.md](references/memory-redirect.md)
 
 - **D10** — the redirect is a launch-time `--settings` shim, not a project
-  setting
+  setting; a verb that opens no session passes through
 - **D68** — the shim injects only the memory submodule's own path, refusing
   cheapest first: a control character (the path unshown); an absolute path; a
   `..` or `.` component; a `.git` or `.gitlore` component, or a `.claude`
@@ -205,12 +205,12 @@ merge dispatch (D96) in
 
 *Rejected:* `autoMemoryDirectory` in project settings · the same key in global
 `~/.claude/settings.json` · `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` via `.envrc` ·
-an explicit `gitlore` launch command instead of shadowing `claude` ·
-canonicalizing the memory directory alone · a `*..*` glob for traversal · a
-silent passthrough on refusal · patching a consumer's generated copy ·
-containment under the root as the whole test · refusing every `.claude`
-component · requiring exactly one index entry · reading the gitlink from `HEAD`
-instead of the index.
+an explicit `gitlore` launch command instead of shadowing `claude` · injecting
+after the subcommand · canonicalizing the memory directory alone · a `*..*` glob
+for traversal · a silent passthrough on refusal · patching a consumer's
+generated copy · containment under the root as the whole test · refusing every
+`.claude` component · requiring exactly one index entry · reading the gitlink
+from `HEAD` instead of the index.
 
 **The session** — what SessionStart says to whom, why it moves memory nowhere,
 and what it keeps every store from staging.

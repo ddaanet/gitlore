@@ -1,7 +1,10 @@
 # Note: the launcher shim breaks `claude plugin test`
 
-Status: open, scheduled by `TODO.md`. Received as an inbox brief; its claims are
-not yet reproduced here, and the direction is not decided.
+Status: done. Reproduced on claude 2.1.334; my human partner chose direction 1
+on 2026-12-02, for `plugin`, `plugins` and the background-session verbs. The
+mechanism is in `docs/references/memory-redirect.md`. Direction 1's claim that
+`plugin` subcommands start no session is wrong for `plugin eval`, which runs
+claude children; the shim leaves `GITLORE_LAUNCHED` unset for them.
 
 From a session in `ddaanet/autodrive-handoff`, 2026-11-28, claude 2.1.332,
 gitlore 0.14.0's `.gitlore/bin/claude`.

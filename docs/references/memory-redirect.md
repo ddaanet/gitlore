@@ -44,6 +44,11 @@ real=$(PATH="$newpath" command -v claude) || { echo "gitlore: real claude not fo
 # already injected upstream? pass through (composability, anti-double-inject, anti-recursion)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
+# a verb Claude Code dispatches only as its first argument, opening no session
+case "${1-}" in
+  plugin|plugins|attach|logs|stop|kill|rm|respawn|daemon) exec "$real" "$@" ;;
+esac
+
 # in a gitlore-enabled repo? cheap git checks first, so jq only runs for actual gitlore repos
 root=$(git rev-parse --show-toplevel 2>/dev/null)
 [ -n "$root" ] || exec "$real" "$@"                               # not in a repo → passthrough
@@ -71,6 +76,19 @@ exec "$real" --settings "$json" "$@"
   against any accidental recursion; (c) lets `SessionStart` detect a plain
   `claude` launch (sentinel unset) and warn loudly instead of silently stranding
   memory.
+- **Verbs passed through.** `claude plugin test` refuses any option before
+  `plugin`, and the background-session verbs (`attach`, `logs`, `stop`, `kill`,
+  `rm`, `respawn`, `daemon`) are dispatched in full only as the first argument
+  (CC 2.1.334). None opens a session in the launch directory for the user
+  (`plugin eval` runs its own test children), so the shim execs the real
+  `claude` with the arguments unchanged and `GITLORE_LAUNCHED` unset: the
+  sentinel says a launch was redirected, and a `claude` run below one of these
+  verbs still needs its own redirect. The match is on the whole first argument,
+  so a prompt that opens with such a word is injected, and so is a verb behind
+  an option. A verb not in the list is injected: a new one that refuses a
+  leading `--settings` fails visibly until it is added, where a list of session
+  launches would strand memory instead. `agents` stays injected, because it
+  applies `--settings` to the sessions it dispatches.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
   *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` is
@@ -215,6 +233,9 @@ memory-write auto-allow and can inject cowork guidelines into the system prompt.
 **An explicit `gitlore` launch command instead of shadowing `claude`.** Breaks
 the value proposition: users would have to remember a new command. The shim
 keeps them typing `claude`.
+
+**Injecting after the subcommand.** `claude plugin test --settings …` exits 1
+with `unknown option`, so the moved flag breaks the same command.
 
 **Containment by canonicalizing the memory directory alone.** `cd` fails before
 the submodule is initialised, so the shim would either pass through — silently

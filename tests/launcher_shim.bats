@@ -296,6 +296,40 @@ assert_injected() {
   assert_injected memory
 }
 
+# Claude Code dispatches these verbs only as its first argument: `claude
+# --settings … plugin test` exits 1, and the background-session verbs lose their
+# by-name form. The stub reports the sentinel too: none of these launches is
+# redirected, so none may carry it.
+@test "passes a verb that opens no session through untouched, sentinel unset" {
+  contain_repo memory
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  local verb p out
+  for verb in plugin plugins attach logs stop kill rm respawn daemon; do
+    run_both_placements "$verb" test "a b"
+    for p in repo global; do
+      eval "out=\$OUT_$p"
+      [ "$out" = "REAL:$verb test a b launched=unset" ] \
+        || { echo "$p: $verb forwarded [$out]"; return 1; }
+    done
+  done
+}
+
+# The verb is the whole first argument, as Claude Code reads it: a prompt that
+# only opens with the word, a word after `--`, and `agents`, whose dispatched
+# sessions take `--settings`, are session launches.
+@test "still injects where a verb's word does not make the launch session-free" {
+  contain_repo memory
+  local want
+  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p}')
+  run_both_placements "plugin test fails, why?"
+  [ "$OUT_repo" = "REAL:--settings $want plugin test fails, why?" ]
+  run_both_placements -- plugin
+  [ "$OUT_repo" = "REAL:--settings $want -- plugin" ]
+  run_both_placements agents
+  [ "$OUT_repo" = "REAL:--settings $want agents" ]
+}
+
 @test "outside any repo both placements pass through silently" {
   CROOT="$TMP_REPO/norepo"; mkdir -p "$CROOT"; cd "$CROOT" || return 1
   export GIT_CEILING_DIRECTORIES="$TMP_REPO"
