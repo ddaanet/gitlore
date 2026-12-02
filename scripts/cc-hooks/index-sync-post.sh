@@ -187,17 +187,25 @@ rm -f "$stashfile"
 # The agent gets the full replacement list: at the explicitness needed for
 # compliance, every clause there earns its place.
 
-# --- byte budget ------------------------------------------------------------
-# Bytes, not lines: the index blob is loaded verbatim where it is preloaded, so a
-# handful of paragraph-length lines cost more than fifty terse ones and that is
-# where curation pays. Computed on the post-edit index, so it needs no
-# pre-image; it reports only past the threshold, and only in a batch that
-# touched the index — an untouched index cannot have grown.
+# --- size budget ------------------------------------------------------------
+# Load cost is bytes: the index blob is loaded verbatim where it is preloaded,
+# so a handful of paragraph-length lines cost more than fifty terse ones and
+# that is where curation pays. Past a preload limit the percentage gives way to
+# that limit's own wording: the 200 lines first, which are exact, then the byte
+# mark, a proxy. All are computed on the post-edit index, so none needs a
+# pre-image; they report only past the threshold, and only in a batch that
+# touched the index — an untouched index cannot have grown. One `budget` marker
+# serves all: once it is set, no wording fires until nudge-reset.sh re-arms it.
 budget=""
-pct=$(gitlore_index_budget_pct "$index") || pct=""
 nudge_file=$(gitlore_index_budget_nudge_file "$mempath" "$session")
-if [ -n "$pct" ] && [ "$pct" -ge "$GITLORE_INDEX_BUDGET_WARN_PCT" ] && [ ! -f "$nudge_file" ]; then
-  budget=1
+if [ ! -f "$nudge_file" ]; then
+  # A failed measurement leaves no notice rather than aborting under set -e.
+  if state=$(gitlore_index_size_state "$index"); then
+    read -r budget lines bytes pct <<<"$state"
+    if [ "$budget" = ok ]; then budget=""; fi
+  fi
+fi
+if [ -n "$budget" ]; then
   # An unguarded failure here would abort the whole hook under set -e before
   # the `jq -n` report below runs — discarding it entirely, including the
   # unrelated `failed` list naming files whose frontmatter is now stale. If the
@@ -247,11 +255,26 @@ fi
 if [ -n "$budget" ]; then
   if [ -n "$sysmsg" ]; then sysmsg="$sysmsg
 "; fi
-  sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
   if [ -n "$ctx" ]; then ctx="$ctx
 
 "; fi
-  ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go. What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+  ambient="This is ambient information about the store, not a task: the fact just written stands, and nothing here asks for curation now or says any particular line should go."
+  curation="Curation is a deliberate store-wide pass — /gitlore:index-audit — run when it is asked for."
+  preload="Claude Code preloads this file by default, cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, then at 25,000 characters, so"
+  case "$budget" in
+    lines)
+      sysmsg="${sysmsg}gitlore: MEMORY.md is ${lines} lines; Claude Code's preload of the index is cut at ${GITLORE_INDEX_LOADER_CUTOFF_LINES} lines, then at 25,000 characters — /gitlore:index-audit curates it"
+      ctx="${ctx}MEMORY.md is ${lines} lines. $preload the entries past the cut do not reach a session that preloads it. $ambient $curation"
+      ;;
+    bytes)
+      sysmsg="${sysmsg}gitlore: MEMORY.md is ${bytes} bytes, past the ${GITLORE_INDEX_LOADER_CUTOFF_BYTES}-byte mark where Claude Code's preload of the index may cut its tail — /gitlore:index-audit curates it"
+      ctx="${ctx}MEMORY.md is ${bytes} bytes. $preload its last entries may not reach a session that preloads it. $ambient $curation"
+      ;;
+    pct)
+      sysmsg="${sysmsg}gitlore: MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget — a size notice, nothing to act on"
+      ctx="${ctx}MEMORY.md is at ${pct}% of the ${GITLORE_INDEX_BUDGET_BYTES}-byte budget. $ambient What the number is for: Claude Code preloads this file by default, cut at 200 lines or 25,000 characters, and a session that is cut reports it in a '> WARNING: MEMORY.md is ...' line, so entries beyond the cut may not reach it. $curation"
+      ;;
+  esac
 fi
 
 if [ -n "$failed" ]; then
