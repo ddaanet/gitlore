@@ -49,6 +49,9 @@ case "${1-}" in
   plugin|plugins|attach|logs|stop|kill|rm|respawn|daemon) exec "$real" "$@" ;;
 esac
 
+# Remote Control (remote-control|rc|remote|sync|bridge): rc=1, or exec "$real"
+# "$@" when the user passes a --settings of their own
+
 # in a gitlore-enabled repo? cheap git checks first, so jq only runs for actual gitlore repos
 root=$(git rev-parse --show-toplevel 2>/dev/null)
 [ -n "$root" ] || exec "$real" "$@"                               # not in a repo → passthrough
@@ -63,8 +66,10 @@ mempath=$(git config --file "$root/.gitmodules" submodule.gitlore-memory.path)
 
 # in the settings too: a background session's environment is the daemon's
 json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+# Remote Control: $json goes to a file, then set -- "$verb" --settings "$file" "$@"
+# every other launch: set -- --settings "$json" "$@"
 export GITLORE_LAUNCHED=1
-exec "$real" --settings "$json" "$@"
+exec "$real" "$@"
 ```
 
 - **Real-claude resolution.** The shim strips its own directory from `PATH`,
@@ -97,6 +102,24 @@ exec "$real" --settings "$json" "$@"
   refuses the leading `--settings`, or has its name read as a prompt, until it
   is added. A list of session launches would strand memory instead. `agents`
   stays injected, because it applies `--settings` to the sessions it dispatches.
+- **Remote Control takes a file after the verb.** `claude remote-control` and
+  its aliases `rc`, `remote`, `sync` and `bridge` refuse an option before the
+  verb and an inline JSON value after it, so the shim writes the same JSON to
+  `gitlore-launch-settings.json` in the worktree's own git directory and passes
+  `--settings <file>` right after the verb. The server records the file's path
+  and content hash at start, and a session refuses to start when they differ.
+  Both are therefore the same on every launch from one worktree, and the file is
+  put in place by a rename, so a second launch leaves a running server's
+  sessions able to start. A write that fails is one `gitlore:` line on stderr
+  and an unredirected launch. A `--settings` the user passes goes through
+  unchanged with no redirect and the sentinel unset, so `SessionStart` warns.
+  Costs of any `--settings` there: sessions started from a claude.ai project
+  lose auto-compact and the auto-mode default, and a session in a picked
+  sub-folder is refused when the shared folder has deny rules, ask rules or
+  sandbox settings to pass on. Residual: `--spawn=worktree` sessions get the
+  launch worktree's memory path. Run on CC 2.1.335: a session started from
+  claude.ai saved its memory to the repo and had the sentinel. The file check
+  and the costs are read in its help text and bundle.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
   *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` and
@@ -245,6 +268,15 @@ keeps them typing `claude`.
 
 **Injecting after the subcommand.** `claude plugin test --settings …` exits 1
 with `unknown option`, so the moved flag breaks the same command.
+
+**Remote Control's settings file in a temp directory or `~/.gitlore/`.** A
+cleaned temp directory stops a long-running server from starting sessions, and a
+home directory needs a name per worktree and a cleanup. The git directory is
+already per worktree and goes away with it.
+
+**Merging the user's `--settings` into Remote Control's file.** Keeps the
+redirect, but the shim would have to parse Remote Control's options and read the
+user's file.
 
 **Containment by canonicalizing the memory directory alone.** `cd` fails before
 the submodule is initialised, so the shim would either pass through — silently

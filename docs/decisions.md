@@ -192,7 +192,8 @@ merge dispatch (D96) in
 **Memory redirect** — [memory-redirect.md](references/memory-redirect.md)
 
 - **D10** — the redirect is a launch-time `--settings` shim, not a project
-  setting; a verb that opens no session passes through
+  setting; a verb that opens no session passes through, and Remote Control gets
+  the settings as a file after its verb
 - **D68** — the shim injects only the memory submodule's own path, refusing
   cheapest first: a control character (the path unshown); an absolute path; a
   `..` or `.` component; a `.git` or `.gitlore` component, or a `.claude`

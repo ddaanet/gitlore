@@ -330,6 +330,78 @@ assert_injected() {
   [ "$OUT_repo" = "REAL:--settings $want agents" ]
 }
 
+# Remote Control refuses an option ahead of its verb and an inline JSON value
+# after it, so the redirect goes in a file. A running server refuses to start
+# sessions once that file's path or content differs, so both must be the same on
+# every launch.
+@test "redirects remote-control through a settings file after the verb" {
+  contain_repo memory
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\nprintf "[%%s]" "$@"\necho " launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  local verb p out err file want
+  file="$(git rev-parse --absolute-git-dir)/gitlore-launch-settings.json"
+  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+  for verb in remote-control rc remote sync bridge; do
+    rm -f "$file"
+    run_both_placements "$verb" --name "a b"
+    for p in repo global; do
+      eval "out=\$OUT_$p err=\$ERR_$p"
+      [ "$out" = "[$verb][--settings][$file][--name][a b] launched=1" ] \
+        || { echo "$p: $verb forwarded [$out]"; return 1; }
+      [ -z "$err" ] || { echo "$p: stderr [$err]"; return 1; }
+    done
+    [ "$(cat "$file")" = "$want" ]
+  done
+  # nothing but the settings file is left behind
+  [ "$(find .git -name 'gitlore-launch-settings*' | wc -l)" -eq 1 ]
+}
+
+@test "each linked worktree gets a remote-control settings file of its own" {
+  contain_repo memory
+  git add .gitmodules .claude
+  git commit -qm init
+  git worktree add -q -b linked "$TMP_REPO/linked tree"
+  cd "$TMP_REPO/linked tree" || return 1
+  CROOT=$PWD
+  run_both_placements rc
+  local file
+  file="$(git rev-parse --absolute-git-dir)/gitlore-launch-settings.json"
+  [ "$OUT_repo" = "REAL:rc --settings $file" ]
+  [ "$(jq -r .autoMemoryDirectory "$file")" = "$CROOT/memory" ]
+  [ ! -e "$TMP_REPO/repo with space/.git/gitlore-launch-settings.json" ]
+}
+
+@test "remote-control with the user's own --settings passes through, sentinel unset" {
+  contain_repo memory
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  run_both_placements rc --name x --settings mine.json
+  [ "$OUT_repo" = "REAL:rc --name x --settings mine.json launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+  run_both_placements rc --settings=mine.json
+  [ "$OUT_repo" = "REAL:rc --settings=mine.json launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+  [ ! -e .git/gitlore-launch-settings.json ]
+}
+
+@test "remote-control launches unredirected, and says so, when its settings file cannot be written" {
+  contain_repo memory
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  # A failing mv rather than a read-only directory, which root writes to anyway.
+  printf '#!/bin/sh\necho "mv: refused" >&2\nexit 1\n' > "$STUBDIR/mv"; chmod 755 "$STUBDIR/mv"
+  run_both_placements rc --name x
+  [ "$OUT_repo" = "REAL:rc --name x launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+  [[ "$ERR_repo" == *"gitlore: "*"without the memory redirect"* ]]
+  [ -z "$(find .git -name 'gitlore-launch-settings*')" ]
+}
+
+@test "remote-control outside a gitlore repo passes through untouched" {
+  run "$SHIMDIR/claude" rc --name x
+  [ "$output" = "REAL:rc --name x" ]
+}
+
 @test "outside any repo both placements pass through silently" {
   CROOT="$TMP_REPO/norepo"; mkdir -p "$CROOT"; cd "$CROOT" || return 1
   export GIT_CEILING_DIRECTORIES="$TMP_REPO"
