@@ -61,7 +61,8 @@ mempath=$(git config --file "$root/.gitmodules" submodule.gitlore-memory.path)
 # scripts/install/launcher-shim): control characters, then lexical, then
 # physical, then the gitlink — any failure prints one line and execs "$real" "$@"
 
-json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p}')
+# in the settings too: a background session's environment is the daemon's
+json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
 export GITLORE_LAUNCHED=1
 exec "$real" --settings "$json" "$@"
 ```
@@ -75,7 +76,11 @@ exec "$real" --settings "$json" "$@"
   which sees the sentinel and passes through — no double injection; (b) guards
   against any accidental recursion; (c) lets `SessionStart` detect a plain
   `claude` launch (sentinel unset) and warn loudly instead of silently stranding
-  memory.
+  memory. It is also set through `env` in the injected settings, because a
+  background session takes its environment from the daemon, and a daemon started
+  by `respawn` or `attach` from a plain terminal has no sentinel. The session's
+  `--settings` persists across a respawn, so the sentinel travels with the
+  redirect it reports (run on CC 2.1.335).
 - **Verbs passed through.** `claude plugin test` refuses any option before
   `plugin`, and the background-session verbs (`attach`, `logs`, `stop`, `kill`,
   `rm`, `respawn`, `daemon`) are dispatched in full only as the first argument
@@ -91,8 +96,9 @@ exec "$real" --settings "$json" "$@"
   stays injected, because it applies `--settings` to the sessions it dispatches.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
-  *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` is
-  overridden; all other settings still resolve from their normal tiers.
+  *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` and
+  the sentinel's `env` entry are overridden; all other settings still resolve
+  from their normal tiers.
 - **Memory-path containment.** `mempath` and `gitlore.enabled` both come from
   files the checkout controls, and the redirect gives `mempath` the standing of
   a value the user typed — and Claude Code auto-allows writes under

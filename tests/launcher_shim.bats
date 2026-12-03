@@ -154,7 +154,7 @@ assert_refused() {
 # "$CROOT/<mempath>" ahead of the original args, and said nothing.
 assert_injected() {
   local p out err want
-  want=$(jq -nc --arg p "$CROOT/$1" '{autoMemoryDirectory:$p}')
+  want=$(jq -nc --arg p "$CROOT/$1" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
   for p in repo global; do
     eval "out=\$OUT_$p err=\$ERR_$p"
     [ "$out" = "REAL:--settings $want hi" ] || { echo "$p: forwarded [$out]"; return 1; }
@@ -321,7 +321,7 @@ assert_injected() {
 @test "still injects where a verb's word does not make the launch session-free" {
   contain_repo memory
   local want
-  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p}')
+  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
   run_both_placements "plugin test fails, why?"
   [ "$OUT_repo" = "REAL:--settings $want plugin test fails, why?" ]
   run_both_placements -- plugin

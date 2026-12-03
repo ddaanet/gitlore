@@ -125,6 +125,8 @@ $entry
 EOF
 [ -n "$gitlink" ] || refuse "is not a submodule gitlink in the index" "$@"
 
-json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p}')
+# The sentinel also rides the settings: a background session takes its
+# environment from the daemon, not from this launch, but keeps its `--settings`.
+json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
 export GITLORE_LAUNCHED=1
 exec "$real" --settings "$json" "$@"
