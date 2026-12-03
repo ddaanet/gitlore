@@ -106,36 +106,21 @@ stream, separate streams only when there is one (brief in
 plugin-craft/inbox/2026-11-07-brief-agent-output-channels.md). A sweep of the
 scripts and their tests, decided as a design change, not slice by slice.
 
-## Release design fork 1
+## Tier moves a take or resolve leaves unrecorded
 
-Release design fork 1, verified by probe at 35bfbb8 (report and probe paths in
-/tmp/claude/gitlore-release/fork1-verification.md, scratch, may be gone): all
-four producers reproduce and no one rule covers them.
-
-(1) Put to my human partner, awaiting their call, default option A: a dirty root
-whose HEAD forked from `live` plus a tier with upstream news loops forever
-between `/gitlore:merge` (tier fast-forwards, then "uncommitted changes and has
-diverged, commit them") and the commit (pin guard, "Run /gitlore:merge"); push,
-resolve and gitlore-compose refuse alike; `gitlore_merge_stores`
-(scripts/lib/resolve-merge-stores.sh:50) moves tiers before the root's dirty
-check, against docs/references/take-and-compose.md:209-213.
-
-Option A: refuse before any tier moves.
-
-Option B: stage the moved tiers on that exit; probed with the existing end
-compose, converges, but the gitlink and composed line ride the user's approved
-commit unmentioned.
-
-(2) Proposed as todo, not release blockers: a compose conflict reports "the tier
-moves are staged" while a dormant or blockless moved tier is not, costing one
-refused commit and a second `/gitlore:merge` (resolve-adopt-report.sh:41-44,
-index-compose-project.sh:339); standalone `/gitlore:resolve` merging a tier
-prints "state is healthy" with root not recording it, one `/gitlore:merge` fixes
-it; an uncomposed root merge (continuation.sh:155) records the tier and never
-composes its line, and the printed "edit MEMORY.md to retrigger" does nothing,
-reproduced only from a hand-built root line under an unmounted prefix. The rule
-"every exit of a take run records the tiers it moved" covers the first two only
-and, on a clean root behind `origin/live`, manufactures a divergence (observed).
+Verified by probe at 35bfbb8 (report in
+/tmp/claude/gitlore-release/fork1-verification.md, scratch, may be gone); not
+release blockers. Three cases, and no one rule covers them: a compose conflict
+reports "the tier moves are staged" while a dormant or blockless moved tier is
+not, costing one refused commit and a second `/gitlore:merge`
+(resolve-adopt-report.sh:41-44, index-compose-project.sh:339); standalone
+`/gitlore:resolve` merging a tier prints "state is healthy" with root not
+recording it, one `/gitlore:merge` fixes it; an uncomposed root merge
+(continuation.sh:155) records the tier and never composes its line, and the
+printed "edit MEMORY.md to retrigger" does nothing, reproduced only from a
+hand-built root line under an unmounted prefix. The rule "every exit of a take
+run records the tiers it moved" covers the first two only and, on a clean root
+behind `origin/live`, manufactures a divergence (observed).
 
 ## A push with one unreachable tier
 

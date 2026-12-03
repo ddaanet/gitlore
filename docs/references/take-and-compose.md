@@ -58,7 +58,8 @@ the same five things, in this order.
    reaches step 4: the tiers step 2 moved are recorded all the same, staged on a
    dirty root (D43) or committed on a clean one, and the refusal stands. The
    push's own take (`scripts/push-memory.sh`) is the exception: it exits on such
-   a tier before any compose, which `TODO.md` records.
+   a tier before any compose, an open question in
+   `plans/2026-11-23-design-questions.md`.
 4. **Compose and record once** (`gitlore_compose_moved_tiers`). Every mounted
    tier whose `HEAD` strictly descends the gitlink memory's *index* records is
    composed up into root's `MEMORY.md` in one write, the file and the moved
