@@ -11,4 +11,4 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Once a release carries the launcher's verb passthrough, re-run `/gitlore:install` in the repos that commit their own shim, autodrive-handoff first: its `just precommit` runs `claude plugin test`. Record: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
-- Release `dev` through `edify:release` once the `claude remote-control` commit has been reviewed: it carries that fix, the launcher's verb passthrough and the sentinel in the injected settings.
+- Release `dev` through `edify:release` (the `claude remote-control` fix is reviewed): it carries that fix, the launcher's verb passthrough and the sentinel in the injected settings.

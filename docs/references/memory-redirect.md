@@ -116,10 +116,13 @@ exec "$real" "$@"
   Costs of any `--settings` there: sessions started from a claude.ai project
   lose auto-compact and the auto-mode default, and a session in a picked
   sub-folder is refused when the shared folder has deny rules, ask rules or
-  sandbox settings to pass on. Residual: `--spawn=worktree` sessions get the
-  launch worktree's memory path. Run on CC 2.1.335: a session started from
-  claude.ai saved its memory to the repo and had the sentinel. The file check
-  and the costs are read in its help text and bundle.
+  sandbox settings to pass on. That refusal advises moving the file's content to
+  `~/.claude/settings.json`, which would redirect every project's memory here:
+  don't. Residual: `--spawn=worktree` sessions get the launch worktree's memory
+  path, and the sentinel with it, so `SessionStart` gives no launcher warning.
+  Run on CC 2.1.335: a session started from claude.ai saved its memory to the
+  repo and had the sentinel. The file check and the costs are read in its help
+  text and bundle.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
   *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` and
