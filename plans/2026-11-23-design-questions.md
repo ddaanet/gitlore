@@ -266,3 +266,15 @@ plans/2026-10-31-hub-keeps-conclusions.md: craft stopped recommending the split,
 but design.md + decisions.md = 34226 bytes vs the 20000 cap, so a fold needs a
 bullet audit moving 14226+ bytes of argument to nodes, then retargeting two
 tools. Decide whether, not how; default defer.
+
+## A `claude` run from inside a session is not redirected
+
+A session started through the launcher runs `claude -p …` from its Bash tool, in
+the same repository or another gitlore one. The shim sees `GITLORE_LAUNCHED` and
+passes the launch through, so that inner session writes auto-memory to Claude
+Code's default directory, and its session start stays quiet for the same reason.
+Found by the review of 93ac335b on 2026-12-03 with a stub `claude`; the
+foreground case is older than that commit, which made background sessions behave
+the same. The shim cannot tell this launch from its own second copy on `PATH`,
+which the variable also guards against. Open: whether inner sessions write
+memory often enough to matter, and if so what tells the two apart.

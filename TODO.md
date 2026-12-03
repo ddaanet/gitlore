@@ -11,4 +11,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Once a release carries the launcher's verb passthrough, re-run `/gitlore:install` in the repos that commit their own shim, autodrive-handoff first: its `just precommit` runs `claude plugin test`. Record: plans/2026-11-28-launcher-breaks-plugin-test.md.
 
-- `claude remote-control` (`rc`) exits 1 through the launcher shim ("`--settings` before `remote-control` is not carried over", claude 2.1.334, 2026-12-02). It starts sessions, so a passthrough would run them without the memory redirect; its own `--settings <file>` goes after the verb. Choose the direction with my human partner, after the `claude plugin test` fix.
+- Release `dev` through `edify:release` once the `claude remote-control` fix has landed and been reviewed: it carries the launcher's verb passthrough and the sentinel in the injected settings.
+
+- Make `claude remote-control` (`rc`; `remote`, `sync` and `bridge` print the same help) work through the launcher shim with the memory redirect. It refuses a `--settings` before the verb and documents `--settings <file>` after it (help text of claude 2.1.335, not run): the file is read once at start, no session starts if it changes, it belongs where sessions can't write, and with it sessions started from a claude.ai project lose auto-compact and the auto-mode default. Open: where the shim writes that file, and what happens to a `--settings` the user passes.

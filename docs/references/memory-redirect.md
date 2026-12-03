@@ -80,7 +80,10 @@ exec "$real" --settings "$json" "$@"
   background session takes its environment from the daemon, and a daemon started
   by `respawn` or `attach` from a plain terminal has no sentinel. The session's
   `--settings` persists across a respawn, so the sentinel travels with the
-  redirect it reports (run on CC 2.1.335).
+  redirect it reports (run on CC 2.1.335). Residual: a `claude` run from inside
+  a redirected session, foreground or background, inherits the sentinel, so the
+  shim passes it through with no redirect and its `SessionStart` gives no
+  warning.
 - **Verbs passed through.** `claude plugin test` refuses any option before
   `plugin`, and the background-session verbs (`attach`, `logs`, `stop`, `kill`,
   `rm`, `respawn`, `daemon`) are dispatched in full only as the first argument
