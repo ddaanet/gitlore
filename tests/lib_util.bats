@@ -199,6 +199,28 @@ EOF
   [ "$output" = "private" ]
 }
 
+# Claude Code keys the directory on the root with every UTF-16 code unit outside
+# [A-Za-z0-9] written as one `-`: a 2-byte or 3-byte character is one unit, a
+# 4-byte one (above U+FFFF) two. The encoding does not follow the locale.
+@test "gitlore_cc_memory_dir writes one dash per UTF-16 code unit, not per byte" {
+  export HOME=/h
+  two=$(printf '\303\251')           # U+00E9, 2 bytes
+  three=$(printf '\342\202\254')     # U+20AC, 3 bytes
+  four=$(printf '\360\237\230\200') # U+1F600, 4 bytes
+  [ "$(gitlore_cc_memory_dir "/home/jos${two}/p")" = "/h/.claude/projects/-home-jos--p/memory" ]
+  [ "$(gitlore_cc_memory_dir "/a${three}b")" = "/h/.claude/projects/-a-b/memory" ]
+  [ "$(gitlore_cc_memory_dir "/a${four}b")" = "/h/.claude/projects/-a--b/memory" ]
+  [ "$(gitlore_cc_memory_dir "/a b.c_d")" = "/h/.claude/projects/-a-b-c-d/memory" ]
+}
+
+@test "gitlore_cc_memory_dir encodes alike under a UTF-8 and the C locale" {
+  export HOME=/h
+  path=$(printf '/a\303\251\360\237\230\200\342\202\254b')
+  for loc in C C.UTF-8 en_US.UTF-8; do
+    [ "$(LC_ALL=$loc gitlore_cc_memory_dir "$path")" = "/h/.claude/projects/-a----b/memory" ]
+  done
+}
+
 @test "gitlore_is_migration_stub true for a dir holding only the migration breadcrumb" {
   local dir="$TMP_REPO/cc-mem"
   mkdir -p "$dir"

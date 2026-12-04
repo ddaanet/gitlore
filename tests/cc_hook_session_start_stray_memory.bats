@@ -2,7 +2,8 @@
 # SessionStart reports files left in Claude Code's default memory directory,
 # which are outside git memory, and changes nothing there.
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
-# shellcheck disable=SC2154
+# Each @test is its own subshell, so SC2030/SC2031 are false positives here.
+# shellcheck disable=SC2154,SC2030,SC2031
 bats_require_minimum_version 1.5.0
 
 load helpers/setup
@@ -128,4 +129,85 @@ NOTE
   cd "$WT"
   export CLAUDE_PROJECT_DIR="$WT"
   assert_stray_notice "1 file"
+}
+
+# The Claude Code key of an ASCII path.
+cc_key() { printf '%s' "$1" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g'; }
+
+# The directory under the key of root "$1", as `gitlore_cc_memory_dir` names it.
+cc_dir_of() { printf '%s/.claude/projects/%s/memory' "$HOME" "$(cc_key "$1")"; }
+
+# What `report_stray_memory` says from the current directory: the one-line user
+# report, empty when it reports nothing.
+stray_report_here() {
+  # shellcheck disable=SC2317  # called by report_stray_memory
+  add_report_each() { printf '%s\n' "$1"; }
+  report_stray_memory
+}
+
+# A linked worktree whose common dir is not named .git is keyed on the common
+# dir itself, physical path: a worktree of a bare repo.
+@test "a worktree of a bare repo is keyed on the bare repo" {
+  bare="$BATS_TEST_TMPDIR/store.git"
+  git clone -q --bare "$TMP_REPO" "$bare"
+  bare=$(cd "$bare" && pwd -P)
+  WT="$BATS_TEST_TMPDIR/bare wt"
+  git -C "$bare" worktree add -q --detach "$WT"
+  STRAY=$(cc_dir_of "$bare")
+  mkdir -p "$STRAY"
+  printf 'fact\n' > "$STRAY/a fact.md"
+  cd "$WT"
+  [ "$(stray_report_here)" = "gitlore: 1 file in $STRAY, outside git memory." ]
+}
+
+# A repo that is itself a submodule has a common dir named for its module, and
+# its own checkout, not a linked worktree, is keyed on its own root.
+@test "a submodule's own checkout is keyed on its root" {
+  root=$(cd "$TMP_REPO/memory" && pwd -P)
+  STRAY=$(cc_dir_of "$root")
+  mkdir -p "$STRAY"
+  printf 'fact\n' > "$STRAY/a fact.md"
+  cd "$TMP_REPO/memory"
+  [ "$(stray_report_here)" = "gitlore: 1 file in $STRAY, outside git memory." ]
+}
+
+# A linked worktree of a submodule keys on its common dir, a module under the
+# parent's, which is not named .git.
+@test "a linked worktree of a submodule is keyed on its module" {
+  common=$(cd "$TMP_REPO/.git/modules/gitlore-memory" && pwd -P)
+  WT="$BATS_TEST_TMPDIR/sub wt"
+  git -C "$TMP_REPO/memory" worktree add -q --detach "$WT"
+  STRAY=$(cc_dir_of "$common")
+  mkdir -p "$STRAY"
+  printf 'fact\n' > "$STRAY/a fact.md"
+  cd "$WT"
+  [ "$(stray_report_here)" = "gitlore: 1 file in $STRAY, outside git memory." ]
+}
+
+# The default directory, linked into the store, holds the store's own files.
+@test "a directory that is a link into the memory store is silent" {
+  ln -s "$TMP_REPO/memory" "$STRAY"
+  [ -e "$TMP_REPO/memory/MEMORY.md" ]
+  assert_no_stray_notice
+}
+
+@test "a link into the memory store is silent from a linked worktree" {
+  ln -s "$TMP_REPO/memory" "$STRAY"
+  WT="$TMP_REPO-wt"
+  git worktree add -q -b feat-y "$WT"
+  cd "$WT"
+  export CLAUDE_PROJECT_DIR="$WT"
+  assert_no_stray_notice
+}
+
+# A link into another repository, such as a dotfiles repo, is still outside.
+@test "a link into another git repository is reported" {
+  dots="$BATS_TEST_TMPDIR/dotfiles"
+  git init -q -b main "$dots"
+  printf 'fact\n' > "$dots/a fact.md"
+  git -C "$dots" add .
+  git -C "$dots" commit -q -m dots
+  ln -s "$dots" "$STRAY"
+  n=$(find "$STRAY/." ! -type d ! -name '.*' | grep -c .)
+  assert_stray_notice "$n files"
 }

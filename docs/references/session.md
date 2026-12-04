@@ -186,10 +186,19 @@ that pass into the store, and remove only the files the user agrees to remove. A
 directory that is missing, empty or holds only the untouched stub says nothing.
 The hook reads the directory and never writes to it.
 
-In a linked worktree the directory is the main worktree's. Claude Code keys the
-default on the main worktree's root, not on the worktree the session runs in
-(read in the 2.1.336 bundle), so a fact stranded from any worktree is in that
-one directory, and a session in any of them reports it.
+Claude Code (read in the 2.1.336 bundle) keys the default on a root that is not
+a linked worktree, a submodule's own checkout included, on that root itself. On
+a linked worktree it keys on the common dir's parent when the common dir is
+named `.git`, and on the common dir itself, physical path, when it has any other
+name (a worktree of a bare repo, or of a repo that is itself a submodule). A
+fact stranded from any worktree of a repo is therefore in one directory, and a
+session in any of them reports it.
+
+A directory that resolves into this repo's memory store, which is to say whose
+physical git common dir is the store's, `modules/gitlore-memory` under the
+parent's common dir, holds the store's own files and says nothing, from the main
+worktree and a linked one alike; a link into any other repository, a dotfiles
+repo for one, is still reported.
 
 > **Why not a status command the agent runs on its first turn.** Only Claude
 > Code has such a directory, and it has a `SessionStart` hook to report it.

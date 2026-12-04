@@ -50,6 +50,28 @@ teardown() { teardown_tmp_repo; }
   grep -q 'migrated in-tree by `/gitlore:install`' "$src/MEMORY.md"
 }
 
+@test "install migrates auto-memory from under the key of an accented path" {
+  # Claude Code keys é (U+00E9) and the emoji U+1F600 on one and two dashes.
+  repo="$BATS_TEST_TMPDIR/jos$(printf '\303\251') p$(printf '\360\237\230\200')"
+  fake_home="$BATS_TEST_TMPDIR/accent home"
+  git init -q -b main "$repo"
+  cd "$repo"
+  repo=$(pwd -P)
+  # The directory above the repo is ASCII; the key's tail is written out by hand.
+  expected="$(printf '%s' "${repo%/*}" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')-jos--p--"
+  src="$fake_home/.claude/projects/$expected/memory"
+  mkdir -p "$src"
+  printf '[user]\n\tname = Test\n\temail = test@example.com\n' > "$fake_home/.gitconfig"
+  printf 'User prefers terse answers.\n' > "$src/MEMORY.md"
+  printf 'fact\n' > "$src/user_role.md"
+
+  run env HOME="$fake_home" bash "$RUN_INSTALL" memory
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"migrated auto-memory from"* ]]
+  [ -f memory/user_role.md ]
+  grep -q "terse answers" memory/MEMORY.md
+}
+
 @test "install leaves no stub when there was no auto-memory to migrate" {
   fake_home="$TMP_REPO/.fake-home"
   encoded=$(printf '%s' "$TMP_REPO" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')

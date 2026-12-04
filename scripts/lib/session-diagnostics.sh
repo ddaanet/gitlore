@@ -118,15 +118,29 @@ EOF
 # Report files in Claude Code's default memory directory for this repo, which
 # are outside the store: a session without the launcher's redirect writes there.
 # The untouched migration note is not one of them. Reads the directory only.
-# Claude Code keys the directory on the main worktree, so a linked one reports
-# the main one's. A common dir not named .git is a repo that is itself a
-# submodule, keyed on its own root.
+# Claude Code (2.1.336) keys the directory on a root that is not a linked
+# worktree (a submodule's own checkout included), on the common dir's parent
+# for a linked worktree whose common dir is named .git, and on the common dir
+# itself, physical path, for a linked worktree of any other common dir (a bare
+# repo, or a repo that is itself a submodule). A directory that resolves into
+# this repo's memory store, which has the store's git common dir, is the
+# redirect's own and says nothing.
 report_stray_memory() {
-  local root dir file n=0 what
-  root=$(CDPATH='' cd -- "$(git rev-parse --git-common-dir)" && pwd -P)
-  case "$root" in */.git) root=${root%/.git} ;; *) root=$(pwd -P) ;; esac
+  local root common gitdir dir resolved dir_common store_common file n=0 what
+  common=$(CDPATH='' cd -- "$(git rev-parse --git-common-dir)" && pwd -P)
+  gitdir=$(CDPATH='' cd -- "$(git rev-parse --git-dir)" && pwd -P)
+  root=$(pwd -P)
+  if [ "$gitdir" != "$common" ]; then
+    case "$common" in */.git) root=${common%/.git} ;; *) root=$common ;; esac
+  fi
   dir=$(gitlore_cc_memory_dir "$root")
   [ -d "$dir" ] || return 0
+  # A directory outside any repository fails here, and its message is expected.
+  resolved=$(CDPATH='' cd -- "$dir" && pwd -P)
+  dir_common=$(cd -- "$resolved" && c=$(git rev-parse --git-common-dir 2>/dev/null) &&
+    CDPATH='' cd -- "$c" && pwd -P) || dir_common=""
+  store_common="$common/modules/$GITLORE_SUBMODULE_NAME"
+  [ -z "$dir_common" ] || [ "$dir_common" != "$store_common" ] || return 0
   # `/.` makes find enter a symlinked dir, and GNU and BSD print it alike.
   # Hidden files are Claude Code's own, such as `.consolidate-lock`.
   while IFS= read -r -d '' file; do

@@ -188,13 +188,17 @@ gitlore_file_ends_unterminated() {
 readonly GITLORE_PENDING_REF="refs/gitlore/pending"
 
 # Print the CC project-scoped auto-memory dir for a repo root.
-# CC encodes the project dir name by replacing every non-[A-Za-z0-9] byte with
-# `-` (verified empirically against ~/.claude/projects/ entries). The >200-char
+# CC runs `path.replace(/[^a-zA-Z0-9]/g, "-")` in JavaScript, so every UTF-16
+# code unit outside [A-Za-z0-9] becomes one `-`: a character of 1 to 3 UTF-8
+# bytes is one unit, a 4-byte one (above U+FFFF) is two. Byte-wise, in the C
+# locale so it does not follow the user's: drop the continuation bytes
+# (\200-\277), double each 4-byte lead (\360-\367), dash the rest. The >200-char
 # truncate+hash fallback is out of scope — repo abs paths that long are
 # vanishingly rare. Args: $1 = repo root abs path.
 gitlore_cc_memory_dir() {
   local root="$1" encoded
-  encoded=$(printf '%s' "$root" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')
+  encoded=$(printf '%s' "$root" | LC_ALL=C tr -d '\200-\277' \
+    | LC_ALL=C sed $'s/[\360-\367]/--/g' | LC_ALL=C tr -c 'A-Za-z0-9' '-')
   printf '%s\n' "$HOME/.claude/projects/$encoded/memory"
 }
 
