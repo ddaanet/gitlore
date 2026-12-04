@@ -57,7 +57,7 @@ gitlore_store_has_no_remote() {
 
 # Marker phrase in the in-tree migration breadcrumb. Single source of truth,
 # matched as a fixed string by gitlore_is_migration_stub and written into the
-# stub body by gitlore_mark_migrated.
+# stub body by gitlore_migration_note.
 # shellcheck disable=SC2016  # literal marker text; the backticks are not a command sub
 GITLORE_MIGRATION_MARKER='migrated in-tree by `/gitlore:install`'
 readonly GITLORE_MIGRATION_MARKER
@@ -188,13 +188,17 @@ gitlore_file_ends_unterminated() {
 readonly GITLORE_PENDING_REF="refs/gitlore/pending"
 
 # Print the CC project-scoped auto-memory dir for a repo root.
-# CC encodes the project dir name by replacing every non-[A-Za-z0-9] byte with
-# `-` (verified empirically against ~/.claude/projects/ entries). The >200-char
+# CC runs `path.replace(/[^a-zA-Z0-9]/g, "-")` in JavaScript, so every UTF-16
+# code unit outside [A-Za-z0-9] becomes one `-`: a character of 1 to 3 UTF-8
+# bytes is one unit, a 4-byte one (above U+FFFF) is two. Byte-wise, in the C
+# locale so it does not follow the user's: drop the continuation bytes
+# (\200-\277), double each 4-byte lead (\360-\367), dash the rest. The >200-char
 # truncate+hash fallback is out of scope — repo abs paths that long are
 # vanishingly rare. Args: $1 = repo root abs path.
 gitlore_cc_memory_dir() {
   local root="$1" encoded
-  encoded=$(printf '%s' "$root" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')
+  encoded=$(printf '%s' "$root" | LC_ALL=C tr -d '\200-\277' \
+    | LC_ALL=C sed $'s/[\360-\367]/--/g' | LC_ALL=C tr -c 'A-Za-z0-9' '-')
   printf '%s\n' "$HOME/.claude/projects/$encoded/memory"
 }
 
@@ -210,17 +214,28 @@ gitlore_is_migration_stub() {
   grep -qF "$GITLORE_MIGRATION_MARKER" "$dir/MEMORY.md"
 }
 
-# Replace a CC auto-memory dir with a stub MEMORY.md recording that gitlore
-# migrated memory in-tree. Idempotent: if the dir already holds only our stub,
-# leave it untouched. Args: $1 = the auto-memory dir.
+# Replace a CC auto-memory dir with one holding only the migration note. DELETES
+# whatever the dir holds: call it only once the content has been copied into the
+# store, or on an empty dir. Args: $1 = the auto-memory dir.
 gitlore_mark_migrated() {
-  local dir="$1" stub="$1/MEMORY.md"
-  if gitlore_is_migration_stub "$dir"; then
-    return 0
-  fi
-  rm -rf "$dir"
-  mkdir -p "$dir"
-  cat > "$stub" <<'EOF'
+  rm -rf "$1"
+  mkdir -p "$1"
+  gitlore_migration_note > "$1/MEMORY.md"
+}
+
+# Exit 0 if file $1 is the migration note with nothing added or changed, in its
+# present wording or the one releases up to 0.10.0 wrote.
+gitlore_is_untouched_migration_note() {
+  # shellcheck disable=SC2016  # literal note text; the backticks are not a command sub
+  local text note early='the `gitlore-memory` submodule'
+  text=$(cat "$1") || return 1
+  note=$(gitlore_migration_note)
+  [ "$text" = "$note" ] || [ "$text" = "${note/the memory submodule/$early}" ]
+}
+
+# Print the note gitlore_mark_migrated leaves as a dir's MEMORY.md.
+gitlore_migration_note() {
+  cat <<'EOF'
 # Memory migrated in-tree
 
 This project's auto-memory was migrated in-tree by `/gitlore:install`. It now

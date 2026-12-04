@@ -5,7 +5,6 @@ unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture
 # The invocation as typed, every argument shell-quoted, for the sandbox re-run line.
 rerun_args=$(printf ' %q' "$@")
 
-mempath="${1:-memory}"
 remote_mode="${2:-auto}"
 remote_url="${3:-}"
 
@@ -41,6 +40,17 @@ toplevel=$(git rev-parse --show-toplevel)
 # differs from the common git dir; the main worktree's matches.
 gitlore_require_main_worktree /gitlore:install || exit
 
+# The recorded path is the store's: a second one initialised elsewhere would
+# copy its git directory over the first one's module directory.
+recorded=$(gitlore_memory_path || true)
+mempath="${1:-${recorded:-memory}}"
+if [ -n "$recorded" ] && [ "$mempath" != "$recorded" ]; then
+  shift
+  set -- "$recorded" "$@"
+  echo "gitlore: nothing was installed: .gitmodules records the memory store at '$recorded', not '$mempath'. Run instead: bash $(printf '%q' "${BASH_SOURCE[0]}")$(printf ' %q' "$@")" >&2
+  exit 2
+fi
+
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the
 # Claude Code command sandbox these writes fail with a raw "Permission denied"
@@ -61,7 +71,7 @@ done
 bash "$PLUGIN_ROOT/scripts/install/preflight.sh"
 
 # Refuse non-empty existing path that isn't already our submodule.
-if [ -e "$mempath" ] && ! git config --file .gitmodules "submodule.gitlore-memory.path" | grep -qxF -- "$mempath"; then
+if [ -z "$recorded" ] && [ -e "$mempath" ]; then
   # Partial prior install: module store absorbed + gitfile in place, but .gitmodules not yet written.
   # init-submodule.sh repairs .gitmodules; fall through rather than refusing.
   _common_dir=$(git rev-parse --git-common-dir)
@@ -93,19 +103,16 @@ case "$manager" in
   multi:*)        bash "$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh" "${manager#multi:}" ;;
 esac
 
-# Catch-all for a stale Claude Code project-scoped auto-memory dir that
-# init-submodule.sh did NOT migrate (re-run, or a pre-registered submodule where
-# seeding was skipped). First-install migration is handled in init-submodule.sh,
-# which already leaves the stub. Only act on an existing dir — never create one
-# under the user's real ~/.claude when there was nothing to migrate. An empty
-# dir still gets the stub — a session launched without the shim would otherwise
-# write there silently — but nothing was migrated, so it is not announced.
+# Claude Code's project-scoped auto-memory dir, when init-submodule.sh copied
+# nothing from it. One with content is left alone: its facts exist nowhere else,
+# and SessionStart reports them. An empty one gets the note, since a session
+# launched without the shim would otherwise write there silently. A missing one
+# is not created under the user's real ~/.claude.
 _old_memory=$(gitlore_cc_memory_dir "$toplevel")
-if [ -d "$_old_memory" ]; then
-  if ! gitlore_is_migration_stub "$_old_memory" \
-     && [ -n "$(find "$_old_memory" -mindepth 1 -print -quit)" ]; then
-    echo "gitlore: migrated stale auto-memory at $_old_memory" >&2
-  fi
+# The trailing slash makes find enter a symlinked dir. A dir find cannot read is
+# not known to be empty.
+if [ -d "$_old_memory" ] && _held=$(find "$_old_memory/" -mindepth 1 -print -quit) \
+   && [ -z "$_held" ]; then
   gitlore_mark_migrated "$_old_memory"
 fi
 

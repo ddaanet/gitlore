@@ -6,12 +6,13 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Skill(gitlore:memory-writing)"
 
 # /gitlore:install
 
-1. **Gather inputs.** Use `$1` as the memory path if supplied, otherwise ask the user (default: `memory`).
+1. **Gather inputs.** Run `git config --file .gitmodules submodule.gitlore-memory.path` at the repo root. If it prints a path, that is the memory path: use it without asking, whatever `$1` says. Otherwise use `$1` if supplied, or ask the user (default: `memory`).
 
 2. **Choose the memory remote (D8 — explicit confirmation required).** Determine the proposed remote and confirm before any external action:
-   - Run `git config --get remote.origin.url` in the repo. If it returns a URL and `gh auth status` succeeds, the default is **auto-create on GitHub**. Compute the proposed name as `<parent-repo-base>-memory` (the parent origin's repo name with `-memory` appended) and the visibility to match the parent (public parent → public, else private). Show the user the full proposal — owner, repository name, visibility — plus this notice:
+   - Run `git config --get remote.origin.url` in the repo. If it returns a URL and `gh auth status` succeeds, the default is **auto-create on GitHub**. Compute the proposed name as `<parent-repo-base>-memory` (the parent origin's repo name with `-memory` appended) and the visibility to match the parent (public parent → public, else private). The owner is always the account `gh api user -q .login` prints, whoever owns the parent: run it and show what it prints. For a memory repository owned by an organisation, the user creates an empty one there and gives its URL: use **url mode**. Show the user the full proposal — owner, repository name, visibility — plus this notice:
      > Memory pushed to this remote may contain any context Claude has recorded — project details, decisions, or incidental session content. Each memory commit is reviewed and confirmed before it's pushed, so you control what goes up.
      Ask for explicit confirmation. Treat only a clear affirmative as approval.
+   - If `git config --get remote.origin.url` prints no URL, the parent has no remote: use **local-only mode**, unless the user gives a memory URL (**url mode**).
    - If the user prefers a different host or already has an empty remote, ask for the clone URL and use **url mode**.
    - If `gh` is unavailable/unauthed and the user has no URL, or the user declines remote creation, use **local-only mode** (memory works in-repo).
 

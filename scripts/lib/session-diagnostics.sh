@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The store-diagnostics stage of session-start.sh (D74). Sourced by
+# The store-diagnostics stage of session-start.sh (D74), and its report of files
+# left in Claude Code's default memory directory. Sourced by
 # session-start.sh only; reports through `add_report` and `add_report_each` (session-memory.sh), which
 # session-start.sh also sources, and reads its `$unresolvable_tiers` global.
 # Nothing here writes an index or moves a ref: the indexes are composed where
@@ -112,4 +113,44 @@ EOF
 $2
 EOF
   return 0
+}
+
+# Report files in Claude Code's default memory directory for this repo, which
+# are outside the store: a session without the launcher's redirect writes there.
+# The untouched migration note is not one of them. Reads the directory only.
+# Claude Code (2.1.336) keys the directory on a root that is not a linked
+# worktree (a submodule's own checkout included), on the common dir's parent
+# for a linked worktree whose common dir is named .git, and on the common dir
+# itself, physical path, for a linked worktree of any other common dir (a bare
+# repo, or a repo that is itself a submodule). A directory that resolves into
+# this repo's memory store or a tier mounted in it holds live facts and says
+# nothing: its git common dir is the store's or sits under it.
+report_stray_memory() {
+  local root common gitdir dir dir_common store_common file n=0 what
+  common=$(CDPATH='' cd -- "$(git rev-parse --git-common-dir)" && pwd -P)
+  gitdir=$(CDPATH='' cd -- "$(git rev-parse --git-dir)" && pwd -P)
+  root=$(pwd -P)
+  if [ "$gitdir" != "$common" ]; then
+    case "$common" in */.git) root=${common%/.git} ;; *) root=$common ;; esac
+  fi
+  dir=$(gitlore_cc_memory_dir "$root")
+  [ -d "$dir" ] || return 0
+  # Fails for a directory that cannot be entered or is outside any repository;
+  # git's message for the second is expected.
+  dir_common=$(CDPATH='' cd -P -- "$dir" && c=$(git rev-parse --git-common-dir 2>/dev/null) &&
+    CDPATH='' cd -P -- "$c" && pwd -P) || dir_common=""
+  store_common="$common/modules/$GITLORE_SUBMODULE_NAME"
+  case "$dir_common" in "$store_common" | "$store_common"/*) return 0 ;; esac
+  # `/.` makes find enter a symlinked dir, and GNU and BSD print it alike.
+  # Hidden files are Claude Code's own, such as `.consolidate-lock`.
+  while IFS= read -r -d '' file; do
+    if [ "$file" = "$dir/./MEMORY.md" ] && gitlore_is_untouched_migration_note "$file"; then
+      continue
+    fi
+    n=$((n + 1))
+  done < <(find "$dir/." ! -type d ! -name '.*' -print0)
+  [ "$n" -gt 0 ] || return 0
+  if [ "$n" -eq 1 ]; then what="1 file"; else what="$n files"; fi
+  add_report_each "gitlore: $what in $dir, outside git memory." \
+    "gitlore: Claude Code's default memory directory, $dir, holds $what outside the memory store. Offer the user to review them. If they accept, hold each fact against gitlore:memory-writing and write the ones that pass into the memory store. Then list the files you propose to remove from that directory, and remove only those the user agrees to. Accepting the review approves no removal and no memory commit."
 }
