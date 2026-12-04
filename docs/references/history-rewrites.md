@@ -16,6 +16,12 @@ fix).
   hand: the record branch is deleted on the remote and each commit-map is
   recorded again, oldest rewrite first; nothing salvages it in place
 
+*Rejected:* no guard · an automatic crossing at the yield · matching commits
+without a map · a path-keyed map · an external cache · a record force-pushed as
+a single commit · the old tip as a parent of the record · guarding the parent
+repository · an in-place salvage of a damaged record · a leased replacement of a
+damaged record.
+
 ---
 
 ## The failure being closed

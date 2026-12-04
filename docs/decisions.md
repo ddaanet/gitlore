@@ -9,11 +9,12 @@ lives in the `docs/references/` node its group names, one hop away, and
 `tools/check-docs-links.py` gates that every conclusion here has an argument
 there and every argument there a conclusion here.
 
-Two clusters are delegated, because each is read only while changing its own
+Three clusters are delegated, because each is read only while changing its own
 subsystem. The index keeps one entry naming the decisions and their nodes; for
-the install-time and platform surfaces each node opens with the conclusion lines
-and the rejected alternatives by name, in this file's form; for tiered memory
-each node concludes in its opening and names its rejected alternatives there.
+history rewrites and the install-time and platform surfaces each node opens with
+the conclusion lines and the rejected alternatives by name, in this file's form;
+for tiered memory each node concludes in its opening and names its rejected
+alternatives there.
 
 ---
 
@@ -72,24 +73,11 @@ forked from local `live` · a fallback base for the compose · a reset of memory
 line · a command or a url change for the parent's pin · a healthy report over an
 unresolvable pin · a hand-rolled keep, drop or refuse list for the abort.
 
-**History rewrites** — what a rewritten store publishes, and what a clone on the
-old history does. [history-rewrites.md](references/history-rewrites.md)
-
-- **D61** — a rewritten store publishes a rewrite record: an append-only
-  `gitlore/rewrites` branch whose tree is a format version and one flat map of
-  every commit id the rewrites changed; the old history stays on an archive
-  branch gitlore never fetches
-- **D62** — a divergence whose local side holds a recorded old commit is
-  refused, naming the crossing script; nothing repairs it automatically
-- **D63** — a damaged record is rebuilt from scratch from the commit-maps at
-  hand: the record branch is deleted on the remote and each commit-map is
-  recorded again, oldest rewrite first; nothing salvages it in place
-
-*Rejected:* no guard · an automatic crossing at the yield · matching commits
-without a map · a path-keyed map · an external cache · a record force-pushed as
-a single commit · the old tip as a parent of the record · guarding the parent
-repository · an in-place salvage of a damaged record · a leased replacement of a
-damaged record.
+**History rewrites** — read while changing what a rewritten store publishes, or
+what a clone on the old history does. The node opens with its conclusions and
+names its rejected alternatives: the rewrite record, the crossing and the
+rebuild (D61, D62, D63) in
+[history-rewrites.md](references/history-rewrites.md).
 
 **Approval wording and repo gates** — the one approval wording, and the repo's
 own gate and tooling. [commit-gate.md](references/commit-gate.md)
@@ -330,7 +318,7 @@ check.
 ## Rejected Alternatives
 
 Each is named on the *Rejected* line of its decision group above, or of its
-delegated node's opening for the install-time and platform surfaces and for
-tiered memory, and argued in the node. A decision that is later inverted or
-retired is deleted from the index and its node, with its why in the deleting
-commit (D72).
+delegated node's opening for history rewrites, the install-time and platform
+surfaces and tiered memory, and argued in the node. A decision that is later
+inverted or retired is deleted from the index and its node, with its why in the
+deleting commit (D72).
