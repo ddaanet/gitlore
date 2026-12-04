@@ -234,6 +234,9 @@ and what it keeps every store from staging.
   dot-entries (`/.*`) except `.gitlore-tiers`, `.gitmodules`, `.gitignore` and
   `.gitattributes`, so the command sandbox's masks at a store root are never
   staged; the commit path keeps its `add -A`
+- **D98** — SessionStart reports the files in Claude Code's default memory
+  directory, which a session without the redirect writes to, and never writes
+  there; an install re-run leaves a directory with content alone
 
 *Rejected:* a `WorktreeCreate` hook · the clean-only fast-forward at session
 start · moving a tier at `SessionStart` · composing at `SessionStart` ·
@@ -243,7 +246,8 @@ a hook · one position line per store · hint wording that tells a `HEAD` diverg
 from `live` from a divergence from the remote · a diagnostics paragraph naming
 `/gitlore:merge` for a tier whose `live` is ahead of `HEAD` · a status word
 carrying more than a position · explicit-path staging in the commit · a refusal
-of zero-byte entries at the store root.
+of zero-byte entries at the store root · a status command the agent runs on its
+first turn.
 
 **Active recall** — why recall is a skill the agent runs itself, and what a
 subagent is told so it can. [active-recall.md](references/active-recall.md)

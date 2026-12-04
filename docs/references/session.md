@@ -1,12 +1,13 @@
 # Session and hook wiring
 
 What every `SessionStart` does. The decisions that argue for that shape (D14,
-D59, D74, D83, D84, D89) are in [session-decisions.md](session-decisions.md).
-The hook wrapper files gitlore writes into the git common dir, and the decisions
-about where they live and how they are anchored (D5, D11), are in
-[hook-wrappers.md](hook-wrappers.md). The mid-session plugin-upgrade notice
-(D21) has its own node, [plugin-upgrade-notice.md](plugin-upgrade-notice.md).
-The install command that wires them is in
+D59, D74, D83, D84, D89, D98) are in
+[session-decisions.md](session-decisions.md). The hook wrapper files gitlore
+writes into the git common dir, and the decisions about where they live and how
+they are anchored (D5, D11), are in [hook-wrappers.md](hook-wrappers.md). The
+mid-session plugin-upgrade notice (D21) has its own node,
+[plugin-upgrade-notice.md](plugin-upgrade-notice.md). The install command that
+wires them is in
 [installation.md](installation.md).
 
 ---
@@ -184,7 +185,8 @@ or more, the user gets the count and the path, and the agent gets the path and
 the acts: offer a review, hold each fact against `memory-writing`, write those
 that pass into the store, and remove only the files the user agrees to remove. A
 directory that is missing, empty or holds only the untouched stub says nothing.
-The hook reads the directory and never writes to it.
+The hook reads the directory and never writes to it (D98,
+[session-decisions.md](session-decisions.md)).
 
 Claude Code (read in the 2.1.336 bundle) keys the default on a root that is not
 a linked worktree, a submodule's own checkout included, on that root itself. On
@@ -199,9 +201,6 @@ holds live facts and says nothing, from the main worktree and a linked one
 alike: its physical git common dir is the store's, `modules/gitlore-memory`
 under the parent's common dir, or sits under that. A link into any other
 repository, a dotfiles repo for one, is still reported.
-
-> **Why not a status command the agent runs on its first turn.** Only Claude
-> Code has such a directory, and it has a `SessionStart` hook to report it.
 
 ## What a module reports
 

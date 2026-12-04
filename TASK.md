@@ -1,3 +1,3 @@
 ## Current task
 
-No work is in flight: gitlore 0.17.0 carries the launcher fixes, the install re-run that keeps unmigrated facts, and the SessionStart report of files in Claude Code's default memory directory. The next item is the split of the decisions index, which sits at its size cap and blocks recording the decisions behind that report. Updating the launcher copies in the sibling repos stays on hold until my human partner lifts it. First action: read the decisions index whole and propose the seam to split it on.
+No work is in flight: the decisions index is split, with history rewrites delegated to their node, and D98 records the SessionStart report of files in Claude Code's default memory directory. The rollout of the 0.17.0 launcher to the sibling repos and the global copy is finished. First action: propose the next item from `TODO.md`.

@@ -1,8 +1,9 @@
-# Session decisions — D14, D59, D74, D83, D84, D89
+# Session decisions — D14, D59, D74, D83, D84, D89, D98
 
 The decisions behind what every `SessionStart` does — D14, D59, D74, D83, D84,
-D89. The wiring they argue for, step by step, is in [session.md](session.md).
-The table of what a module reports, which D84 reads, is in
+D89, D98. The wiring they argue for, step by step, is in
+[session.md](session.md). The table of what a module reports, which D84 reads,
+is in
 [session.md](session.md).
 
 - The session — **D14** user-facing SessionStart output goes on `systemMessage`
@@ -11,15 +12,18 @@ The table of what a module reports, which D84 reads, is in
   writes no index · **D83** SessionStart bounds every fetch it makes, and the
   `PostToolBatch` pass makes none · **D84** SessionStart reports every store's
   position in one line · **D89** SessionStart, install and `add-tier` write each
-  store's local exclude, so a sandbox mask at a store root is never staged
+  store's local exclude, so a sandbox mask at a store root is never staged ·
+  **D98** SessionStart reports the files in Claude Code's default memory
+  directory and never writes there
 
 ---
 
-## Decisions — D14, D59, D74, D83, D84, D89
+## Decisions — D14, D59, D74, D83, D84, D89, D98
 
 Why the wiring in [session.md](session.md) has this shape: what SessionStart
 says to whom, why it moves memory nowhere, writes no index and bounds its
-fetches, and what it keeps every store from staging.
+fetches, what it keeps every store from staging, and what it reports outside the
+stores.
 
 **D14 — User-facing SessionStart output on `systemMessage`**
 
@@ -243,7 +247,29 @@ commits in the tier. Both use `scripts/lib/mask-exclude.sh`: the one-store
 `gitlore_exclude_store_masks`, and for install's every-run pass the
 memory-and-tiers `gitlore_exclude_masks`.
 
+**D98 — SessionStart reports files in Claude Code's default memory directory**
+
+A session that runs without the redirect (D10) writes its facts to
+`~/.claude/projects/<encoded>/memory/`, where no store versions or shares them.
+`SessionStart` counts them and names the directory, to the user and to the
+agent, at every start until they are gone. What counts, and which directory it
+is, are in [session.md](session.md#files-in-the-default-directory).
+
+**The hook writes nothing there.** Whether a file is a fact worth keeping is a
+judgement, which a script does not make (D7): the agent offers a review, holds
+each fact against `memory-writing` and writes those that pass into the store.
+The directory is outside the repository and gitlore keeps no history of it, so
+the agent removes only the files the user agrees to remove.
+
+**Install leaves a directory with content alone.** Only a first install migrates
+what it finds. A re-run that replaced the directory with the migration stub
+would delete facts no store holds, and the report already covers whatever it
+leaves ([installation.md](installation.md)).
+
 ## Rejected alternatives
+
+**A status command the agent runs on its first turn.** Only Claude Code has such
+a directory, and it has a `SessionStart` hook to report it (D98).
 
 **Deciding from last-fetched state only, at `SessionStart`.** The merge or push
 hint is the report's value, and it is a function of the remote's `live`; refs
