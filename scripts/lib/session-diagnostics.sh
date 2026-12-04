@@ -123,10 +123,10 @@ EOF
 # for a linked worktree whose common dir is named .git, and on the common dir
 # itself, physical path, for a linked worktree of any other common dir (a bare
 # repo, or a repo that is itself a submodule). A directory that resolves into
-# this repo's memory store, which has the store's git common dir, is the
-# redirect's own and says nothing.
+# this repo's memory store or a tier mounted in it holds live facts and says
+# nothing: its git common dir is the store's or sits under it.
 report_stray_memory() {
-  local root common gitdir dir resolved dir_common store_common file n=0 what
+  local root common gitdir dir dir_common store_common file n=0 what
   common=$(CDPATH='' cd -- "$(git rev-parse --git-common-dir)" && pwd -P)
   gitdir=$(CDPATH='' cd -- "$(git rev-parse --git-dir)" && pwd -P)
   root=$(pwd -P)
@@ -135,12 +135,12 @@ report_stray_memory() {
   fi
   dir=$(gitlore_cc_memory_dir "$root")
   [ -d "$dir" ] || return 0
-  # A directory outside any repository fails here, and its message is expected.
-  resolved=$(CDPATH='' cd -- "$dir" && pwd -P)
-  dir_common=$(cd -- "$resolved" && c=$(git rev-parse --git-common-dir 2>/dev/null) &&
-    CDPATH='' cd -- "$c" && pwd -P) || dir_common=""
+  # Fails for a directory that cannot be entered or is outside any repository;
+  # git's message for the second is expected.
+  dir_common=$(CDPATH='' cd -P -- "$dir" && c=$(git rev-parse --git-common-dir 2>/dev/null) &&
+    CDPATH='' cd -P -- "$c" && pwd -P) || dir_common=""
   store_common="$common/modules/$GITLORE_SUBMODULE_NAME"
-  [ -z "$dir_common" ] || [ "$dir_common" != "$store_common" ] || return 0
+  case "$dir_common" in "$store_common" | "$store_common"/*) return 0 ;; esac
   # `/.` makes find enter a symlinked dir, and GNU and BSD print it alike.
   # Hidden files are Claude Code's own, such as `.consolidate-lock`.
   while IFS= read -r -d '' file; do

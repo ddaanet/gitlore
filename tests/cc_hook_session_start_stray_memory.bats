@@ -9,6 +9,7 @@ bats_require_minimum_version 1.5.0
 load helpers/setup
 load helpers/fixtures
 load helpers/divergence-fixtures
+load helpers/tier-fixtures
 load helpers/cc-hook-session-start
 
 setup() {
@@ -198,6 +199,39 @@ stray_report_here() {
   cd "$WT"
   export CLAUDE_PROJECT_DIR="$WT"
   assert_no_stray_notice
+}
+
+# A tier's git directory is under the store's.
+@test "a link into a mounted tier is silent" {
+  mount_tier_at_live ddaanet
+  ln -s "$TMP_REPO/memory/ddaanet" "$STRAY"
+  [ -e "$STRAY/MEMORY.md" ]
+  assert_no_stray_notice
+}
+
+# A linked worktree has its own clone of the tier, under the store's `worktrees/`.
+@test "a link into a linked worktree's tier is silent" {
+  export GIT_ALLOW_PROTOCOL=file   # the hook clones the tier from a local path
+  mount_tier_at_live ddaanet
+  git add memory
+  git commit -q -m "record the tier"
+  WT="$TMP_REPO-wt"
+  git worktree add -q -b feat-z "$WT"
+  cd "$WT"
+  export CLAUDE_PROJECT_DIR="$WT"
+  start_session
+  [ -e "$WT/memory/ddaanet/MEMORY.md" ]
+  ln -s "$WT/memory/ddaanet" "$STRAY"
+  assert_no_stray_notice
+}
+
+@test "a directory that cannot be entered does not end the session start" {
+  [ "$(id -u)" -ne 0 ] || skip "root ignores permission bits"
+  mkdir "$STRAY"
+  chmod 000 "$STRAY"
+  start_session
+  chmod 700 "$STRAY"
+  assert_memory_in_sync "$output"
 }
 
 # A link into another repository, such as a dotfiles repo, is still outside.

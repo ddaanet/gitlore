@@ -194,11 +194,11 @@ name (a worktree of a bare repo, or of a repo that is itself a submodule). A
 fact stranded from any worktree of a repo is therefore in one directory, and a
 session in any of them reports it.
 
-A directory that resolves into this repo's memory store, which is to say whose
-physical git common dir is the store's, `modules/gitlore-memory` under the
-parent's common dir, holds the store's own files and says nothing, from the main
-worktree and a linked one alike; a link into any other repository, a dotfiles
-repo for one, is still reported.
+A directory that resolves into this repo's memory store or a tier mounted in it
+holds live facts and says nothing, from the main worktree and a linked one
+alike: its physical git common dir is the store's, `modules/gitlore-memory`
+under the parent's common dir, or sits under that. A link into any other
+repository, a dotfiles repo for one, is still reported.
 
 > **Why not a status command the agent runs on its first turn.** Only Claude
 > Code has such a directory, and it has a `SessionStart` hook to report it.
