@@ -19,9 +19,8 @@ setup_launcher_shim() {
   export PATH="$SHIMDIR:$STUBDIR:$PATH"
 }
 
-# A shim that takes a launcher for the real claude re-execs forever, so every
-# launch here is bounded: an unbounded one would take the suite down with it
-# instead of failing.
+# A launch that comes back to the shim re-execs forever, so every launch here is
+# bounded: an unbounded one would take the suite down with it instead of failing.
 bounded() {
   local secs="$1" pid dog st
   shift

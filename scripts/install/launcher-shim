@@ -3,34 +3,42 @@
 # native auto-memory lands in the gitlore submodule. Identical in both placements;
 # see docs/references/memory-redirect.md in the gitlore repository.
 
-# real claude = first executable file `claude` on PATH that is not a gitlore
-# launcher, so neither this copy nor another is ever handed the launch, wherever
-# each sits on PATH. A launcher is known by how its second line opens,
-# `# gitlore launcher shim`, which every copy ever installed carries: keep those
-# words on line two of this file, or the copies stop recognising each other.
-# An empty entry names `/claude` here, not the launch directory a shell would
-# search, because a checkout controls that one.
+# real claude = next `claude` on PATH once my own directory is off it. The
+# shortened PATH is exported, so whatever runs next, another copy of this shim or
+# any other `claude` wrapper, cannot hand the launch back to this copy.
+# Entries are compared in physical form: a `//`, a trailing `/`, a `..`, a symlink
+# or a relative entry spells one directory two ways, and an entry left on PATH
+# brings the launch back here forever. An exported CDPATH would add a line to what
+# the subshell prints for a relative entry.
+physical() { (unset CDPATH; cd -- "$1" && pwd -P); }
+case "$0" in */*) self=$(physical "${0%/*}/") ;; *) self=$(physical .) ;; esac
 real=
+path=
 rest=$PATH:
 while [ -n "$rest" ]; do
-  c=${rest%%:*}/claude
+  d=${rest%%:*}
   rest=${rest#*:}
-  if [ ! -f "$c" ] || [ ! -x "$c" ]; then continue; fi
-  header=
-  { IFS= read -r header; IFS= read -r header; } < "$c"
-  case "$header" in '# gitlore launcher shim'*) ;; *) real=$c; break ;; esac
+  # `-x …/.` is true only of a directory `cd` can enter; an empty entry is `.`
+  if [ -x "${d:-.}/." ] && [ "$(physical "${d:-.}/.")" = "$self" ]; then continue; fi
+  path=$path:$d
+  # An empty entry stays on PATH but names `/claude` here, not the launch
+  # directory a shell would search, because a checkout controls that one.
+  if [ -z "$real" ] && [ -f "$d/claude" ] && [ -x "$d/claude" ]; then real=$d/claude; fi
 done
 [ -n "$real" ] || { echo "gitlore: real claude not found" >&2; exit 127; }
+export PATH="${path#:}"
 
-# already injected upstream? pass through (composability, anti-double-inject)
+# already injected upstream, by another copy in this launch or by the launch of
+# the session this one runs in? pass through (anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
 rc=   # the Remote Control verb, when this launch is one
 case "${1-}" in
   # A verb Claude Code dispatches only as its first argument, opening no session
   # to redirect: a `--settings` ahead of it breaks it (`plugin test` exits 1). The
-  # sentinel stays unset, so a claude run below it is still redirected. `agents`
-  # is not here: it applies `--settings` to the sessions it dispatches.
+  # sentinel stays unset: it says a launch was redirected, and `SessionStart` warns
+  # without it. `agents` is not here: it applies `--settings` to the sessions it
+  # dispatches.
   plugin|plugins|attach|logs|stop|kill|rm|respawn|daemon) exec "$real" "$@" ;;
   # Remote Control takes `--settings` only after its verb and only as a file. One
   # the user passes is left alone, with no redirect and so no sentinel.

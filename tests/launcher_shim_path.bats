@@ -11,11 +11,13 @@ teardown() { teardown_tmp_repo; }
 
 # make_tools: TOOLS, a directory holding the utilities the shim needs and no
 # claude. A PATH that ends in it cannot reach the machine's own claude, whatever
-# a broken shim does.
+# a broken shim does. The stub claude then also prints the PATH it was given.
 make_tools() {
   local t
   TOOLS="$TMP_REPO/.tool dir"; mkdir -p "$TOOLS"
   for t in sh git jq env tr; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\necho "REAL:$*"\necho "PATH:$PATH"\n' > "$STUBDIR/claude"
 }
 
 # run_on_path <PATH> <command>…: run it, bounded, on exactly that PATH.
@@ -25,47 +27,81 @@ run_on_path() {
   run bounded 5 env PATH="$path" "$@"
 }
 
-# make_old_launcher: OLDDIR, a launcher from before launchers recognised each
-# other. It has their header, strips only its own directory from PATH and execs
-# the next `claude`, so it hands back to a launcher ahead of it. One "old" line
-# in OLDLOG per run.
-make_old_launcher() {
-  OLDDIR="$TMP_REPO/.old copy"; OLDLOG="$TMP_REPO/.old log"
-  export OLDDIR OLDLOG
-  mkdir -p "$OLDDIR"
-  cat > "$OLDDIR/claude" <<'OLD'
-#!/usr/bin/env sh
-# gitlore launcher shim. Injects --settings '{"autoMemoryDirectory":…}' so CC's
-echo old >> "$OLDLOG"
-kept= rest=$PATH:
-while [ -n "$rest" ]; do
-  d=${rest%%:*} rest=${rest#*:}
-  [ "$d" = "$OLDDIR" ] || kept="${kept:+$kept:}$d"
-done
-real=$(PATH="$kept" command -v claude) || exit 127
-exec "$real" "$@"
-OLD
-  chmod 755 "$OLDDIR/claude"
+# assert_launched <PATH>: the real claude ran once, with the argument `hello`
+# and exactly that PATH.
+assert_launched() {
+  [ "$status" -eq 0 ] || { echo "status $status"; return 1; }
+  [ "$output" = "REAL:hello
+PATH:$1" ] || { echo "got [$output]"; echo "want PATH [$1]"; return 1; }
 }
 
-# Installed copies look for these words on this line, so a reworded header makes
-# every later copy look like the real claude to them.
-@test "the second line of the shim is the header launchers recognise each other by" {
-  [[ "$(sed -n 2p "$SHIM_SRC")" == "# gitlore launcher shim"* ]]
+# make_wrapper <kind>: WRAPDIR, another `claude` wrapper, which adds a line to
+# WRAPLOG each time it runs. It looks for the next claude
+#   old        as the launcher of 0.16.2 does: anywhere on PATH but its own
+#              directory, then runs it on the full PATH
+#   naive      after its own directory, then runs it on the full PATH
+#   exporting  as the shim does: on a PATH without its own directory, which it
+#              passes on
+# shellcheck disable=SC2016 # the wrapper expands them
+make_wrapper() {
+  WRAPDIR="$TMP_REPO/.wrapper dir"; WRAPLOG="$TMP_REPO/.wrapper log"
+  export WRAPDIR WRAPLOG
+  mkdir -p "$WRAPDIR"
+  {
+    cat <<'HEAD'
+#!/usr/bin/env sh
+echo ran >> "$WRAPLOG"
+all=:$PATH:
+after=${all#*":$WRAPDIR:"}
+before=${all%%":$WRAPDIR:"*}
+before=${before#:}
+others=${before:+$before:}$after
+HEAD
+    case "$1" in
+      old)       echo 'real=$(PATH="${others%:}" command -v claude) || exit 127' ;;
+      naive)     echo 'real=$(PATH="${after%:}" command -v claude) || exit 127' ;;
+      exporting) echo 'export PATH="${others%:}"; real=claude' ;;
+    esac
+    echo 'exec "$real" "$@"'
+  } > "$WRAPDIR/claude"
+  chmod 755 "$WRAPDIR/claude"
 }
 
 # Only the odd spelling is on PATH here: a plain one beside it would hide a
 # search that depends on how the directory is spelled.
-@test "finds the real claude however PATH spells the shim's own directory" {
+@test "takes its own directory off PATH however PATH spells it" {
   local spelling
   make_tools
   ln -s "$SHIMDIR" "$TMP_REPO/.shim link"
-  for spelling in "$SHIMDIR/" "${SHIMDIR%/*}//${SHIMDIR##*/}" \
+  for spelling in "$SHIMDIR" "$SHIMDIR/" "${SHIMDIR%/*}//${SHIMDIR##*/}" \
     "$STUBDIR/../${SHIMDIR##*/}" "$TMP_REPO/.shim link"; do
     run_on_path "$spelling:$STUBDIR:$TOOLS" claude hello
-    [ "$status" -eq 0 ]
-    [ "$output" = "REAL:hello" ]
+    assert_launched "$STUBDIR:$TOOLS"
   done
+}
+
+# Run from the shim's own directory, where `.` and an empty entry both name it.
+@test "takes its own directory off PATH when the entry is relative" {
+  local spelling
+  make_tools
+  cd "$SHIMDIR" || return 1
+  for spelling in . ""; do
+    run_on_path "$spelling:$STUBDIR:$TOOLS" claude hello
+    assert_launched "$STUBDIR:$TOOLS"
+  done
+}
+
+# An exported CDPATH makes `cd` print its target for a relative entry.
+@test "an exported CDPATH does not hide a relative entry, and is passed on" {
+  make_tools
+  # shellcheck disable=SC2016 # the stub expands it
+  echo 'echo "CDPATH:$CDPATH"' >> "$STUBDIR/claude"
+  cd "$TMP_REPO" || return 1
+  CDPATH="$TMP_REPO" run_on_path "$STUBDIR:.shimdir:$TOOLS" "$SHIMDIR/claude" hello
+  [ "$status" -eq 0 ]
+  [ "$output" = "REAL:hello
+PATH:$STUBDIR:$TOOLS
+CDPATH:$TMP_REPO" ]
 }
 
 # fish with `set -gx PATH ~/.gitlore/bin $PATH` in config.fish and the real
@@ -73,31 +109,64 @@ OLD
 @test "finds the real claude between two entries for the shim's own directory" {
   make_tools
   run_on_path "$SHIMDIR:$STUBDIR:$SHIMDIR:$TOOLS" claude hello
-  [ "$status" -eq 0 ]
-  [ "$output" = "REAL:hello" ]
+  assert_launched "$STUBDIR:$TOOLS"
 }
 
 @test "finds the real claude ahead of the shim's directory when run by absolute path" {
   make_tools
   run_on_path "$STUBDIR:$SHIMDIR:$TOOLS" "$SHIMDIR/claude" hello
-  [ "$status" -eq 0 ]
-  [ "$output" = "REAL:hello" ]
+  assert_launched "$STUBDIR:$TOOLS"
 }
 
-@test "skips an older launcher later on PATH" {
-  make_tools; make_old_launcher
-  run_on_path "$SHIMDIR:$OLDDIR:$STUBDIR:$TOOLS" claude hello
-  [ "$status" -eq 0 ]
-  [ "$output" = "REAL:hello" ]
-  [ ! -e "$OLDLOG" ]
+@test "passes every other entry on as it is, in order" {
+  local others
+  make_tools
+  # A glob that would match, a directory that does not exist, an empty entry, a
+  # relative one and a repeated one.
+  mkdir -p "$TMP_REPO/.glob a" "$TMP_REPO/.glob b"
+  others=":$TMP_REPO/.glob*:$TMP_REPO/.no such dir::some dir:$STUBDIR:$TOOLS:$STUBDIR"
+  run_on_path "${others%:"$TOOLS"*}:$SHIMDIR:$TOOLS:$STUBDIR" "$SHIMDIR/claude" hello
+  assert_launched "$others"
 }
 
-@test "ends the chain when an older launcher is first on PATH" {
-  make_tools; make_old_launcher
-  run_on_path "$OLDDIR:$SHIMDIR:$STUBDIR:$TOOLS" claude hello
-  [ "$status" -eq 0 ]
-  [ "$output" = "REAL:hello" ]
-  [ "$(cat "$OLDLOG")" = old ]
+@test "two copies on PATH launch once, on a PATH without either" {
+  local second="$TMP_REPO/.second copy"
+  make_tools
+  mkdir "$second"; cp "$SHIMDIR/claude" "$second/claude"
+  run_on_path "$SHIMDIR:$second:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$STUBDIR:$TOOLS"
+}
+
+# A wrapper that leaves PATH alone can be run again by the shim behind it, so how
+# often it runs is not asserted; the launch ending in one real claude is.
+@test "a launcher from 0.16.2 on either side of the shim launches once" {
+  make_tools; make_wrapper old
+  run_on_path "$WRAPDIR:$SHIMDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$WRAPDIR:$STUBDIR:$TOOLS"
+  rm "$WRAPLOG"
+  run_on_path "$SHIMDIR:$WRAPDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$WRAPDIR:$STUBDIR:$TOOLS"
+  [ -s "$WRAPLOG" ]
+}
+
+@test "a wrapper that leaves PATH alone, on either side of the shim, launches once" {
+  make_tools; make_wrapper naive
+  run_on_path "$WRAPDIR:$SHIMDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$WRAPDIR:$STUBDIR:$TOOLS"
+  rm "$WRAPLOG"
+  run_on_path "$SHIMDIR:$WRAPDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$WRAPDIR:$STUBDIR:$TOOLS"
+  [ -s "$WRAPLOG" ]
+}
+
+@test "a wrapper that shortens PATH, on either side of the shim, launches once" {
+  make_tools; make_wrapper exporting
+  run_on_path "$WRAPDIR:$SHIMDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$STUBDIR:$TOOLS"
+  rm "$WRAPLOG"
+  run_on_path "$SHIMDIR:$WRAPDIR:$STUBDIR:$TOOLS" claude hello
+  assert_launched "$STUBDIR:$TOOLS"
+  [ -s "$WRAPLOG" ]
 }
 
 @test "skips a claude directory and a claude that is not executable" {
@@ -106,9 +175,9 @@ OLD
   printf '#!/bin/sh\necho WRONG\n' > "$TMP_REPO/.no exec/claude"
   chmod 644 "$TMP_REPO/.no exec/claude"
   run_on_path "$SHIMDIR:$TMP_REPO/.a dir:$STUBDIR:$TOOLS" claude hello
-  [ "$output" = "REAL:hello" ]
+  assert_launched "$TMP_REPO/.a dir:$STUBDIR:$TOOLS"
   run_on_path "$SHIMDIR:$TMP_REPO/.no exec:$STUBDIR:$TOOLS" claude hello
-  [ "$output" = "REAL:hello" ]
+  assert_launched "$TMP_REPO/.no exec:$STUBDIR:$TOOLS"
 }
 
 @test "exit 127 when no real claude is reachable" {

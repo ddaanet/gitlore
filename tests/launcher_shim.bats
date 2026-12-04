@@ -14,10 +14,10 @@ teardown() { teardown_tmp_repo; }
   [ "$output" = "REAL:hello" ]
 }
 
-# Both placements on PATH is a supported setup, and a copy that took the other
-# for the real claude would hand the launch back and forth, forever. The stub
-# brackets each argument and adds a newline per call, so a second call or a split
-# argument changes the output.
+# Both placements on PATH is a supported setup: the first copy runs the second,
+# and a first one still on the PATH it passes on would be run again by the
+# second, forever. The stub brackets each argument and adds a newline per call,
+# so a second call or a split argument changes the output.
 
 # assert_through_two_copies <expected stub output> <args>…: with two copies of
 # the shim ahead of the stub, a launch through either one prints exactly that.
@@ -57,17 +57,22 @@ assert_through_two_copies() {
   assert_through_two_copies "[--settings][$want][hi][a b]" hi "a b"
 }
 
-# One launch runs one copy, so what the shim says is said once.
-@test "two copies on PATH print a refusal once" {
+# An unredirected launch leaves the sentinel unset, so the second copy decides
+# again and says the same.
+@test "two copies on PATH each print a refusal, and launch once" {
   contain_repo ../x
-  assert_through_two_copies "gitlore: memory path '../x' in .gitmodules has a '..' component; launching claude without the memory redirect
+  local line="gitlore: memory path '../x' in .gitmodules has a '..' component; launching claude without the memory redirect"
+  assert_through_two_copies "$line
+$line
 [hi]" hi
 }
 
-@test "two copies on PATH report a failed settings write once" {
+@test "two copies on PATH each report a failed settings write, and launch once" {
   contain_repo memory
   printf '#!/bin/sh\nexit 1\n' > "$STUBDIR/mv"; chmod 755 "$STUBDIR/mv"
-  assert_through_two_copies "gitlore: cannot write the settings file Remote Control needs; launching claude without the memory redirect
+  local line="gitlore: cannot write the settings file Remote Control needs; launching claude without the memory redirect"
+  assert_through_two_copies "$line
+$line
 [rc][--name][x]" rc --name x
 }
 

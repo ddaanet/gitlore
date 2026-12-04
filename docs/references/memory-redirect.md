@@ -25,11 +25,10 @@ it lands on `PATH` differs. It is `#!/usr/bin/env sh`:
 
 ```sh
 #!/usr/bin/env sh
-# gitlore launcher shim. …   (how copies recognise each other)
-# real = first executable file `claude` on PATH that is not a gitlore launcher, or
+# export PATH without my own directory; real = the next `claude` on it, or
 # exit 127 (see "Real-claude resolution" below)
 
-# already injected upstream? pass through (composability, anti-double-inject)
+# already injected upstream? pass through (anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
 # a verb that opens no session: exec "$real" "$@" (see "Verbs passed through" below)
@@ -57,42 +56,45 @@ export GITLORE_LAUNCHED=1
 exec "$real" "$@"
 ```
 
-- **Real-claude resolution.** The shim takes the first executable file `claude`
-  on `PATH` that is not a gitlore launcher, wherever its own directory sits and
-  however often. That is normally Claude Code's own version-selector launcher
-  (`~/.local/bin/claude`), so version selection is preserved. A launcher is
-  known by its second line opening with `# gitlore launcher shim`, which every
-  shim ever committed carries, so those words stay on that line. With both
-  placements on `PATH`, one launch runs one copy. An empty `PATH` entry never
-  means the launch directory, which a checkout controls. Residual: a copy from
-  before this rule strips only its own directory. One ahead of a current copy
-  hands over to it and the chain ends, but two such copies ahead of the real
-  `claude` hand the launch back and forth forever.
-- **`GITLORE_LAUNCHED` sentinel.** Set before exec. Does double duty: (a) a shim
-  entered again in one launch, from a copy before the rule above or from another
-  `claude` wrapper, passes through, so nothing is injected twice; (b) lets
-  `SessionStart` detect a plain `claude` launch (sentinel unset) and warn loudly
-  instead of silently stranding memory. It is also set through `env` in the
-  injected settings, because a background session takes its environment from the
-  daemon, and a daemon started by `respawn` or `attach` from a plain terminal
-  has no sentinel. The session's `--settings` persists across a respawn, so the
-  sentinel travels with the redirect it reports (run on CC 2.1.335). Residual: a
-  `claude` run from inside a redirected session, foreground or background,
-  inherits the sentinel, so the shim passes it through with no redirect and its
-  `SessionStart` gives no warning.
+- **Real-claude resolution.** The shim removes every entry that is its own
+  directory from `PATH`, exports the rest as it was, and runs the next `claude`
+  on it, redirected or not. That is normally Claude Code's own version-selector
+  launcher (`~/.local/bin/claude`), so version selection is preserved. Each
+  entry is compared in physical form, since a raw comparison misses a `//` or a
+  symlink. A second copy, or another `claude` wrapper, is run in its turn and
+  cannot find this copy again, so the chain ends. An empty entry never means the
+  launch directory, which a checkout controls. Residual: copies up to 0.16.2 run
+  the next `claude` on the full `PATH`, so two of them ahead of the real one
+  loop forever, wherever a current copy sits.
+- **Nested launches.** A session and everything below it inherits the `PATH`
+  without the shim, so a `claude` run there reaches the shim only if a shell rc
+  or direnv puts it back. Below an unredirected launch (a verb that opens no
+  session, a session outside a gitlore repo) the sentinel is unset, so
+  `SessionStart` warns. Below a redirected one the sentinel is inherited,
+  foreground or background: no redirect even with the shim on `PATH`, and no
+  warning.
+- **`GITLORE_LAUNCHED` sentinel.** Set before exec, for two uses: (a) with both
+  placements on `PATH`, the first copy runs the second, which sees the sentinel
+  and passes through; (b) lets `SessionStart` detect a plain `claude` launch
+  (sentinel unset) and warn loudly instead of silently stranding memory. It is
+  also set through `env` in the injected settings, because a background session
+  takes its environment from the daemon, and a daemon started by `respawn` or
+  `attach` from a plain terminal has no sentinel. The session's `--settings`
+  persists across a respawn, so the sentinel travels with the redirect it
+  reports (run on CC 2.1.335).
 - **Verbs passed through.** `claude plugin test` refuses any option before
   `plugin`, and the background-session verbs (`attach`, `logs`, `stop`, `kill`,
   `rm`, `respawn`, `daemon`) are dispatched in full only as the first argument
   (CC 2.1.334). None opens a session in the launch directory for the user
   (`plugin eval` runs its own test children), so the shim execs the real
-  `claude` with the arguments unchanged and `GITLORE_LAUNCHED` unset: the
-  sentinel says a launch was redirected, and a `claude` run below one of these
-  verbs still needs its own redirect. The match is on the whole first argument,
-  so a prompt that opens with such a word is injected, and so is a verb behind
-  an option. A verb not in the list is injected: one that must come first then
-  refuses the leading `--settings`, or has its name read as a prompt, until it
-  is added. A list of session launches would strand memory instead. `agents`
-  stays injected, because it applies `--settings` to the sessions it dispatches.
+  `claude` with the arguments unchanged and `GITLORE_LAUNCHED` unset, since the
+  sentinel says a launch was redirected. The match is on the whole first
+  argument, so a prompt that opens with such a word is injected, and so is a
+  verb behind an option. A verb not in the list is injected: one that must come
+  first then refuses the leading `--settings`, or has its name read as a prompt,
+  until it is added. A list of session launches would strand memory instead.
+  `agents` stays injected, because it applies `--settings` to the sessions it
+  dispatches.
 - **Remote Control takes a file after the verb.** `claude remote-control` and
   its aliases `rc`, `remote`, `sync` and `bridge` refuse an option before the
   verb and an inline JSON value after it, so the shim writes the same JSON to
@@ -160,7 +162,8 @@ exec "$real" "$@"
   one non-silent passthrough: one `gitlore:` line on stderr names the path and
   the reason, then the real `claude` runs with the original arguments, no
   `--settings` and `GITLORE_LAUNCHED` unset — so the `SessionStart` guard also
-  reports the unredirected launch.
+  reports the unredirected launch. With both placements on `PATH`, each prints
+  the line.
 
 **Placement A — repo-local, direnv (default).** `/gitlore:install` emits two
 **committed** files: `.gitlore/bin/claude` (the shim) and `.envrc`. The `.envrc`
@@ -186,13 +189,12 @@ without direnv, and launches from outside an allowed directory.
 
 **Refreshing a placed shim.** Both placements are copies of
 `scripts/install/launcher-shim`, and nothing rewrites them on a plugin update or
-at session start, so a copy from before launchers recognised each other keeps
-the residual above until it is refreshed. Re-running `/gitlore:install` from the
-main worktree root is the refresh path: the install is idempotent,
-`emit-launcher.sh` overwrites `.gitlore/bin/claude` and stages it for the user
-to commit, and on a machine without direnv `global-shim.sh` overwrites
-`~/.gitlore/bin/claude`. A global shim on a machine that has since gained direnv
-is not rewritten by the install;
+at session start, so an old copy keeps the residual above. Re-running
+`/gitlore:install` from the main worktree root is the refresh path: the install
+is idempotent, `emit-launcher.sh` overwrites `.gitlore/bin/claude` and stages it
+for the user to commit, and on a machine without direnv `global-shim.sh`
+overwrites `~/.gitlore/bin/claude`. A global shim on a machine that has since
+gained direnv is not rewritten by the install;
 `CLAUDE_PLUGIN_ROOT=<plugin dir> bash <plugin dir>/scripts/install/global-shim.sh`
 rewrites it directly.
 
@@ -263,9 +265,11 @@ keeps them typing `claude`.
 **Injecting after the subcommand.** `claude plugin test --settings …` exits 1
 with `unknown option`, so the moved flag breaks the same command.
 
-**Finding the real `claude` by stripping the shim's own directory from `PATH`.**
-A second copy sits in another directory, so each takes the other for the real
-`claude` and the launch never ends.
+**Stripping the shim's own directory for the lookup only.** With the full `PATH`
+passed on, a second copy finds the first again and the launch never ends.
+
+**Recognising a launcher by its header line, to skip it.** Another wrapper ahead
+of the shim has no such header, so the two loop.
 
 **Searching only after the shim's own last `PATH` entry.** Ends that chain, but
 misses a real `claude` ahead of that entry: a nested fish shell that prepends

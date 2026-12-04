@@ -255,22 +255,28 @@ tools. Decide whether, not how; default defer.
 ## A `claude` run from inside a session is not redirected
 
 A session started through the launcher runs `claude -p …` from its Bash tool, in
-the same repository or another gitlore one. The shim sees `GITLORE_LAUNCHED` and
-passes the launch through, so that inner session writes auto-memory to Claude
-Code's default directory, and its session start stays quiet for the same reason.
-Found by the review of 93ac335b on 2026-12-03 with a stub `claude`; the
-foreground case is older than that commit, which made background sessions behave
-the same. The variable tells a shim entered again in one launch that the first
-has injected, and it reads the same in an inner launch. A second current copy on
-`PATH` does not need it: copies recognise and skip each other. It is needed only
-when an older copy, or another `claude` wrapper, hands the launch back to a
-shim.
+the same repository or another gitlore one. The launcher took its own directory
+off the `PATH` it passed on, so the inner launch reaches a shim only when a
+shell rc or direnv puts one back. A shim it does reach sees `GITLORE_LAUNCHED`
+and passes the launch through. Either way the inner session writes auto-memory
+to Claude Code's default directory, and its session start stays quiet because
+the variable is inherited. Found by the review of 93ac335b on 2026-12-03 with a
+stub `claude`; the foreground case is older than that commit, which made
+background sessions behave the same. The variable tells the second of two copies
+on `PATH` that the first has injected, and it reads the same in an inner launch.
+
+Below an unredirected launch, such as a session outside a gitlore repository,
+the inner launch misses the shim the same way, but the variable is unset and
+session start warns.
 
 Option, not prototyped: arguments, unlike the environment, are not inherited by
-child processes, so the shim could recognise its own re-entry by its own
-`--settings` value already being in the arguments, and redirect every other
-launch whatever the variable says. Its price: every unredirected exec would have
-to unset an inherited `GITLORE_LAUNCHED`, or session start stays silent wrongly.
+child processes, so the shim could recognise a launch another copy has already
+redirected by its own `--settings` value being in the arguments, and redirect
+every other launch whatever the variable says. Its price: every unredirected
+exec would have to unset an inherited `GITLORE_LAUNCHED`, or session start stays
+silent wrongly. It also needs the shim on `PATH` in the inner launch, which the
+shortened `PATH` does not give: something in the session, such as a
+`SessionStart` hook, would have to put it back.
 
 Open: whether inner sessions write memory often enough to matter, and if so
 whether that option is the way to tell the two apart.
