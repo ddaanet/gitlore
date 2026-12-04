@@ -25,23 +25,23 @@ it lands on `PATH` differs. It is `#!/usr/bin/env sh`:
 
 ```sh
 #!/usr/bin/env sh
-# real claude = next `claude` on PATH after stripping my own dir. Each entry is
+# real claude = first `claude` on PATH after my own last entry. Each entry is
 # resolved to the physical form $self is already in: a `//`, a trailing `/`, a
-# `..` or a symlink spells one directory two ways, a strip matching raw
-# spellings leaves the shim on PATH, and the exec below then re-enters it with
-# no exit. macOS `$TMPDIR` ends in `/`, so paths built from it carry the first.
+# `..` or a symlink spells one directory two ways, and a comparison of raw
+# spellings misses my entry, so the exec below re-enters the shim with no exit.
 self=$(cd "$(dirname "$0")" && pwd -P)
 newpath=
 oldifs=$IFS
 IFS=:
 for d in $PATH; do
   if [ -d "$d" ]; then n=$(cd "$d" && pwd -P); else n=$d; fi
-  [ "$n" = "$self" ] || newpath="${newpath:+$newpath:}$d"
+  if [ "$n" = "$self" ]; then newpath=; else newpath="${newpath:+$newpath:}$d"; fi
 done
 IFS=$oldifs
-real=$(PATH="$newpath" command -v claude) || { echo "gitlore: real claude not found" >&2; exit 127; }
+real=$([ -n "$newpath" ] && PATH="$newpath" command -v claude) \
+  || { echo "gitlore: real claude not found" >&2; exit 127; }
 
-# already injected upstream? pass through (composability, anti-double-inject, anti-recursion)
+# already injected upstream? pass through (composability, anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
 # a verb Claude Code dispatches only as its first argument, opening no session
@@ -72,23 +72,26 @@ export GITLORE_LAUNCHED=1
 exec "$real" "$@"
 ```
 
-- **Real-claude resolution.** The shim strips its own directory from `PATH`,
-  then takes the next `claude`. That next entry is normally Claude Code's own
-  version-selector launcher (`~/.local/bin/claude`), so version selection is
-  preserved — the shim chains to it rather than pinning a version.
-- **`GITLORE_LAUNCHED` sentinel.** Set before exec. Does triple duty: (a) when
+- **Real-claude resolution.** The shim takes the first `claude` in the `PATH`
+  entries after its own last one, or in all of `PATH` when its directory is not
+  on it. That is normally Claude Code's own version-selector launcher
+  (`~/.local/bin/claude`), so version selection is preserved. With both
+  placements on `PATH`, each copy hands over to a later entry, so the chain ends
+  whether or not the launch is redirected. Residual: a copy from before this
+  rule strips only its own directory, so one placed after a current copy hands
+  back to it forever.
+- **`GITLORE_LAUNCHED` sentinel.** Set before exec. Does double duty: (a) when
   both shims are on `PATH`, the repo-local one runs first, execs the global one
-  which sees the sentinel and passes through — no double injection; (b) guards
-  against any accidental recursion; (c) lets `SessionStart` detect a plain
-  `claude` launch (sentinel unset) and warn loudly instead of silently stranding
-  memory. It is also set through `env` in the injected settings, because a
-  background session takes its environment from the daemon, and a daemon started
-  by `respawn` or `attach` from a plain terminal has no sentinel. The session's
-  `--settings` persists across a respawn, so the sentinel travels with the
-  redirect it reports (run on CC 2.1.335). Residual: a `claude` run from inside
-  a redirected session, foreground or background, inherits the sentinel, so the
-  shim passes it through with no redirect and its `SessionStart` gives no
-  warning.
+  which sees the sentinel and passes through — no double injection; (b) lets
+  `SessionStart` detect a plain `claude` launch (sentinel unset) and warn loudly
+  instead of silently stranding memory. It is also set through `env` in the
+  injected settings, because a background session takes its environment from the
+  daemon, and a daemon started by `respawn` or `attach` from a plain terminal
+  has no sentinel. The session's `--settings` persists across a respawn, so the
+  sentinel travels with the redirect it reports (run on CC 2.1.335). Residual: a
+  `claude` run from inside a redirected session, foreground or background,
+  inherits the sentinel, so the shim passes it through with no redirect and its
+  `SessionStart` gives no warning.
 - **Verbs passed through.** `claude plugin test` refuses any option before
   `plugin`, and the background-session verbs (`attach`, `logs`, `stop`, `kill`,
   `rm`, `respawn`, `daemon`) are dispatched in full only as the first argument

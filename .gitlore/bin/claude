@@ -3,12 +3,15 @@
 # native auto-memory lands in the gitlore submodule. Identical in both placements;
 # see docs/references/memory-redirect.md in the gitlore repository.
 
-# real claude = next `claude` on PATH after stripping my own dir
+# real claude = first `claude` on PATH after my own last entry. Looking only
+# forward is what ends the chain when a second copy of this shim (the global one
+# beside a repo-local one) is on PATH: each copy hands over to a later entry, so
+# none is entered twice. With my directory not on PATH, all of it is searched.
 unset CDPATH   # else `cd` may echo the target, corrupting the capture below
 self=$(cd "$(dirname "$0")" && pwd -P)
 # Every entry is resolved to the same physical form as $self before the
-# comparison, because a strip that matches raw spellings leaves my own
-# directory on PATH and the exec below then re-enters this script with no exit.
+# comparison, because one that matches raw spellings misses my own entry, and
+# the search then finds this script and the exec below re-enters it with no exit.
 # A `//`, a trailing `/`, a `..` and a symlinked duplicate all spell one
 # directory two ways, and macOS `$TMPDIR` ends in `/`, so every path built from
 # it carries the first of those. `[ -d ]` first: a PATH entry naming a
@@ -18,17 +21,16 @@ oldifs=$IFS
 IFS=:
 for d in $PATH; do
   if [ -d "$d" ]; then n=$(cd "$d" && pwd -P); else n=$d; fi
-  [ "$n" = "$self" ] || newpath="${newpath:+$newpath:}$d"
+  if [ "$n" = "$self" ]; then newpath=; else newpath="${newpath:+$newpath:}$d"; fi
 done
 IFS=$oldifs
-# Residual: a SECOND copy of this shim, in a directory of its own, is not
-# something the strip can see, and exec'ing it loops forever. The installer
-# places one, and no sentinel distinguishes that re-entry from an ordinary
-# nested `claude` inside a session, so it is left uncovered rather than
-# half-covered.
-real=$(PATH="$newpath" command -v claude) || { echo "gitlore: real claude not found" >&2; exit 127; }
+# Nothing after my own entry is "not found": an empty PATH would search the
+# launch directory instead. Residual: a copy from before the forward-only search,
+# placed after this one on PATH, still hands back to it, forever.
+real=$([ -n "$newpath" ] && PATH="$newpath" command -v claude) \
+  || { echo "gitlore: real claude not found" >&2; exit 127; }
 
-# already injected upstream? pass through (composability, anti-double-inject, anti-recursion)
+# already injected upstream? pass through (composability, anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
 # A verb Claude Code dispatches only as its first argument, opening no session

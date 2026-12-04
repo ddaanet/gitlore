@@ -64,8 +64,8 @@ and the scripts under test report the physical `/private/var/…` form, so
 `setup_tmp_repo` resolves `$TMP_REPO` with `pwd -P` rather than letting every
 assertion compare two spellings of one directory. That `$TMPDIR` also ends in
 `/`, so anything built from it carries a `//`; `scripts/install/launcher-shim`
-resolves each `PATH` entry before stripping its own directory, since a strip
-that matches raw spellings leaves the shim on `PATH` and its `exec` then
+resolves each `PATH` entry before comparing it with its own directory, since a
+comparison of raw spellings misses the shim's entry and its `exec` then
 re-enters it with no exit.
 
 ## The gate's cost (NFR10)

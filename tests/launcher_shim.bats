@@ -28,8 +28,8 @@ teardown() { teardown_tmp_repo; }
   [ "$output" = "REAL:hello" ]
 }
 
-# The shim strips its own directory from PATH to find the real claude, and a
-# strip that misses re-execs the shim forever. A `//` is how that arrives in
+# The shim finds its own directory on PATH to look for the real claude after it,
+# and a comparison that misses re-execs the shim forever. A `//` is how that arrives in
 # practice: macOS `$TMPDIR` ends in `/`, so every path built from it carries
 # one. The call is bounded because the regression is a hang — an unbounded
 # `run` would take the suite down with it instead of failing here.
@@ -39,7 +39,9 @@ bounded() {
   "$@" &
   pid=$!
   # The kill is expected to find nothing on the happy path; that is the point.
-  ( sleep "$secs"; kill -9 "$pid" 2>/dev/null ) &
+  # Its output is closed off because the `sleep` outlives the kill below and
+  # would hold `run`'s pipe, and bats' own fd 3, open for the whole delay.
+  ( sleep "$secs"; kill -9 "$pid" 2>/dev/null ) >/dev/null 2>&1 3>&- &
   dog=$!
   wait "$pid"; st=$?
   kill "$dog" 2>/dev/null
@@ -53,6 +55,48 @@ bounded() {
     [ "$status" -eq 0 ]
     [ "$output" = "REAL:hello" ]
   done
+}
+
+# Both placements on PATH is a supported setup. A copy that searched the entries
+# before its own would find the other one, which would find it back, forever. The stub brackets each argument and adds a newline
+# per call, so a second call or a split argument changes the output.
+
+# assert_through_two_copies <expected stub output> <args>…: with two copies of
+# the shim ahead of the stub, a launch through either one prints exactly that.
+assert_through_two_copies() {
+  local want="$1" second="$TMP_REPO/.second copy" dir out st
+  shift
+  mkdir -p "$second"
+  cp "$SHIM_SRC" "$second/claude"; chmod 755 "$second/claude"
+  printf '#!/bin/sh\nprintf "[%%s]" "$@"\necho\n' > "$STUBDIR/claude"
+  for dir in "$SHIMDIR" "$second"; do
+    st=0
+    out=$(PATH="$SHIMDIR:$second:${PATH#"$SHIMDIR:"}" bounded 5 "$dir/claude" "$@" 2>&1) || st=$?
+    [ "$st" -eq 0 ] || { echo "$dir: status $st, output [$out]"; return 1; }
+    [ "$out" = "$want" ] || { echo "$dir: forwarded [$out]"; return 1; }
+  done
+}
+
+@test "two copies on PATH reach the real claude outside a repo" {
+  mkdir "$TMP_REPO/norepo"; cd "$TMP_REPO/norepo" || return 1
+  GIT_CEILING_DIRECTORIES="$TMP_REPO" assert_through_two_copies "[hi][a b]" hi "a b"
+}
+
+@test "two copies on PATH reach the real claude on a session-free verb" {
+  contain_repo memory
+  assert_through_two_copies "[plugin][test][a b]" plugin test "a b"
+}
+
+@test "two copies on PATH reach the real claude on remote-control with the user's --settings" {
+  contain_repo memory
+  assert_through_two_copies "[rc][--settings][my file.json]" rc --settings "my file.json"
+}
+
+@test "two copies on PATH inject the redirect once" {
+  contain_repo memory
+  local want
+  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+  assert_through_two_copies "[--settings][$want][hi][a b]" hi "a b"
 }
 
 @test "passthrough when GITLORE_LAUNCHED already set (anti-double-inject)" {
@@ -86,6 +130,16 @@ bounded() {
   for t in sh git jq dirname env; do ln -s "$(command -v "$t")" "$tools/$t"; done
   run -127 env -i HOME="$HOME" PATH="$SHIMDIR:$tools" "$SHIMDIR/claude"
   [ "$status" -eq 127 ]
+}
+
+# Nothing is left to search when the shim's entry is the last one, and an empty
+# PATH makes the shell look in the launch directory, which a checkout controls.
+@test "exit 127, never ./claude, when the shim's own entry is last on PATH" {
+  printf '#!/bin/sh\necho "LOCAL:$*"\n' > claude; chmod 755 claude
+  # The stub stays ahead of the machine's own PATH, so that a shim that gets
+  # this wrong never launches the real Claude Code.
+  PATH="${PATH#"$SHIMDIR:"}:$SHIMDIR" run -127 bounded 5 "$SHIMDIR/claude" hi
+  [ "$output" = "gitlore: real claude not found" ]
 }
 
 # --- Memory-path containment -------------------------------------------------
