@@ -95,7 +95,7 @@ assert_through_two_copies() {
 @test "two copies on PATH inject the redirect once" {
   contain_repo memory
   local want
-  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+  want=$(settings_json memory)
   assert_through_two_copies "[--settings][$want][hi][a b]" hi "a b"
 }
 
@@ -204,14 +204,28 @@ assert_refused() {
   done
 }
 
-# assert_injected <mempath>: both placements forwarded exactly the redirect to
-# "$CROOT/<mempath>" ahead of the original args, and said nothing.
+# stub_reports_sentinel: the recording stub also prints the sentinel it was given.
+stub_reports_sentinel() {
+  # shellcheck disable=SC2016 # the stub expands them
+  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+}
+
+# settings_json <mempath>: the settings the shim injects for "$CROOT/<mempath>".
+settings_json() {
+  jq -nc --arg p "$CROOT/$1" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}'
+}
+
+# assert_injected <mempath> [<args>…]: both placements forwarded exactly the
+# redirect to "$CROOT/<mempath>" ahead of the original args (default: hi), and
+# said nothing.
 assert_injected() {
   local p out err want
-  want=$(jq -nc --arg p "$CROOT/$1" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+  want=$(settings_json "$1")
+  shift
+  [ "$#" -gt 0 ] || set -- hi
   for p in repo global; do
     eval "out=\$OUT_$p err=\$ERR_$p"
-    [ "$out" = "REAL:--settings $want hi" ] || { echo "$p: forwarded [$out]"; return 1; }
+    [ "$out" = "REAL:--settings $want $*" ] || { echo "$p: forwarded [$out]"; return 1; }
     [ -z "$err" ] || { echo "$p: stderr [$err]"; return 1; }
   done
 }
@@ -356,8 +370,7 @@ assert_injected() {
 # redirected, so none may carry it.
 @test "passes a verb that opens no session through untouched, sentinel unset" {
   contain_repo memory
-  # shellcheck disable=SC2016 # the stub expands them
-  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  stub_reports_sentinel
   local verb p out
   for verb in plugin plugins attach logs stop kill rm respawn daemon; do
     run_both_placements "$verb" test "a b"
@@ -374,14 +387,12 @@ assert_injected() {
 # sessions take `--settings`, are session launches.
 @test "still injects where a verb's word does not make the launch session-free" {
   contain_repo memory
-  local want
-  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
   run_both_placements "plugin test fails, why?"
-  [ "$OUT_repo" = "REAL:--settings $want plugin test fails, why?" ]
+  assert_injected memory "plugin test fails, why?"
   run_both_placements -- plugin
-  [ "$OUT_repo" = "REAL:--settings $want -- plugin" ]
+  assert_injected memory -- plugin
   run_both_placements agents
-  [ "$OUT_repo" = "REAL:--settings $want agents" ]
+  assert_injected memory agents
 }
 
 # Remote Control refuses an option ahead of its verb and an inline JSON value
@@ -394,7 +405,7 @@ assert_injected() {
   printf '#!/bin/sh\nprintf "[%%s]" "$@"\necho " launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
   local verb p out err file want
   file="$(git rev-parse --absolute-git-dir)/gitlore-launch-settings.json"
-  want=$(jq -nc --arg p "$CROOT/memory" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
+  want=$(settings_json memory)
   for verb in remote-control rc remote sync bridge; do
     rm -f "$file"
     run_both_placements "$verb" --name "a b"
@@ -427,8 +438,7 @@ assert_injected() {
 
 @test "remote-control with the user's own --settings passes through, sentinel unset" {
   contain_repo memory
-  # shellcheck disable=SC2016 # the stub expands them
-  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  stub_reports_sentinel
   run_both_placements rc --name x --settings mine.json
   [ "$OUT_repo" = "REAL:rc --name x --settings mine.json launched=unset" ]
   [ "$OUT_global" = "$OUT_repo" ]
@@ -440,8 +450,7 @@ assert_injected() {
 
 @test "remote-control launches unredirected, and says so, when its settings file cannot be written" {
   contain_repo memory
-  # shellcheck disable=SC2016 # the stub expands them
-  printf '#!/bin/sh\necho "REAL:$* launched=${GITLORE_LAUNCHED-unset}"\n' > "$STUBDIR/claude"
+  stub_reports_sentinel
   # A failing mv rather than a read-only directory, which root writes to anyway.
   printf '#!/bin/sh\necho "mv: refused" >&2\nexit 1\n' > "$STUBDIR/mv"; chmod 755 "$STUBDIR/mv"
   run_both_placements rc --name x

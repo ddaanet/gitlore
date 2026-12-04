@@ -44,12 +44,9 @@ real=$([ -n "$newpath" ] && PATH="$newpath" command -v claude) \
 # already injected upstream? pass through (composability, anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
-# a verb Claude Code dispatches only as its first argument, opening no session
-case "${1-}" in
-  plugin|plugins|attach|logs|stop|kill|rm|respawn|daemon) exec "$real" "$@" ;;
-esac
+# a verb that opens no session: exec "$real" "$@" (see "Verbs passed through" below)
 
-# Remote Control (remote-control|rc|remote|sync|bridge): rc=1, or exec "$real"
+# Remote Control (remote-control|rc|remote|sync|bridge): rc=$1, or exec "$real"
 # "$@" when the user passes a --settings of their own
 
 # in a gitlore-enabled repo? cheap git checks first, so jq only runs for actual gitlore repos
@@ -66,7 +63,7 @@ mempath=$(git config --file "$root/.gitmodules" submodule.gitlore-memory.path)
 
 # in the settings too: a background session's environment is the daemon's
 json=$(jq -nc --arg p "$root/$mempath" '{autoMemoryDirectory:$p,env:{GITLORE_LAUNCHED:"1"}}')
-# Remote Control: $json goes to a file, then set -- "$verb" --settings "$file" "$@"
+# Remote Control: $json goes to a file, then set -- "$rc" --settings "$file" "$@"
 # every other launch: set -- --settings "$json" "$@"
 export GITLORE_LAUNCHED=1
 exec "$real" "$@"

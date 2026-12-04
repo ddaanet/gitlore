@@ -96,10 +96,10 @@ teardown_file() {
 
 @test "the test recipes discover by glob, never by a hand-written list" {
   # A list is what drifts. Any literal suite name in the justfile is one --
-  # except two that name suites on purpose and cannot drift silently.
-  # check-distribution gates a fixed set of assertions rather than a discovered
-  # set, and `distribution_inputs` declares the same path, so
-  # justfile_gate_inputs.bats fails the moment it stops existing.
+  # except three that name suites on purpose and cannot drift silently.
+  # `distribution_suites` is the fixed set check-distribution runs rather than a
+  # discovered one, and `distribution_inputs` includes it, so
+  # justfile_gate_inputs.bats fails the moment a suite on it stops existing.
   # `reads_all_suites` is an exception list no glob can produce; the
   # globs-siblings test below fails when a suite belongs on it and is missing,
   # and checks that every name on it is a suite that exists. The third is
@@ -108,7 +108,7 @@ teardown_file() {
   # `run-bats.sh` fails the recipe if the file or the test is renamed.
   literals="$(grep -n '[A-Za-z_]\.bats' "$PLUGIN_ROOT/justfile" || true)"
   stray="$(printf '%s\n' "$literals" \
-    | grep -v 'tests/plugin_distribution\(_commands\)\?\.bats' \
+    | grep -v '^[0-9]*:distribution_suites :=' \
     | grep -v '^[0-9]*:reads_all_suites :=' \
     | grep -v 'plugin-dev/run-bats.sh tests/justfile_gate_inputs\.bats --filter' || true)"
   [ -z "$stray" ]

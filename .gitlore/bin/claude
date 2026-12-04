@@ -33,20 +33,17 @@ real=$([ -n "$newpath" ] && PATH="$newpath" command -v claude) \
 # already injected upstream? pass through (composability, anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"
 
-# A verb Claude Code dispatches only as its first argument, opening no session
-# to redirect: a `--settings` ahead of it breaks it (`plugin test` exits 1). The
-# sentinel stays unset, so a claude run below it is still redirected. `agents` is
-# not here: it applies `--settings` to the sessions it dispatches.
+rc=   # the Remote Control verb, when this launch is one
 case "${1-}" in
+  # A verb Claude Code dispatches only as its first argument, opening no session
+  # to redirect: a `--settings` ahead of it breaks it (`plugin test` exits 1). The
+  # sentinel stays unset, so a claude run below it is still redirected. `agents`
+  # is not here: it applies `--settings` to the sessions it dispatches.
   plugin|plugins|attach|logs|stop|kill|rm|respawn|daemon) exec "$real" "$@" ;;
-esac
-
-# Remote Control takes `--settings` only after its verb and only as a file. One
-# the user passes is left alone, with no redirect and so no sentinel.
-rc=
-case "${1-}" in
+  # Remote Control takes `--settings` only after its verb and only as a file. One
+  # the user passes is left alone, with no redirect and so no sentinel.
   remote-control|rc|remote|sync|bridge)
-    rc=1
+    rc=$1
     for a in "$@"; do
       case "$a" in --settings|--settings=*) exec "$real" "$@" ;; esac
     done ;;
@@ -151,9 +148,8 @@ if [ -n "$rc" ]; then
     printf 'gitlore: cannot write the settings file Remote Control needs; launching claude without the memory redirect\n' >&2
     exec "$real" "$@"
   fi
-  verb=$1
   shift
-  set -- "$verb" --settings "$file" "$@"
+  set -- "$rc" --settings "$file" "$@"
 else
   set -- --settings "$json" "$@"
 fi

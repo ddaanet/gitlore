@@ -260,6 +260,16 @@ passes the launch through, so that inner session writes auto-memory to Claude
 Code's default directory, and its session start stays quiet for the same reason.
 Found by the review of 93ac335b on 2026-12-03 with a stub `claude`; the
 foreground case is older than that commit, which made background sessions behave
-the same. The shim cannot tell this launch from its own second copy on `PATH`,
-which the variable also guards against. Open: whether inner sessions write
-memory often enough to matter, and if so what tells the two apart.
+the same. The variable tells a second copy of the shim on `PATH` that the first
+one has injected, and it reads the same in an inner launch. It is not needed
+against recursion: each copy looks for the real `claude` only after its own
+`PATH` entry.
+
+Option, not prototyped: arguments, unlike the environment, are not inherited by
+child processes, so the shim could recognise its own second copy by its own
+`--settings` value already being in the arguments, and redirect every other
+launch whatever the variable says. Its price: every unredirected exec would have
+to unset an inherited `GITLORE_LAUNCHED`, or session start stays silent wrongly.
+
+Open: whether inner sessions write memory often enough to matter, and if so
+whether that option is the way to tell the two apart.

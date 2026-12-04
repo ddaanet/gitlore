@@ -48,11 +48,15 @@ precommit_inputs := ".claude-plugin .gitignore .gitlore .gitmodules .rumdl.toml 
 # ~2s on the commit path, and so on the release path.
 evals_inputs := precommit_inputs + " agents commands skills"
 
-# Everything the distribution suites and the resolve route suite read, so the gate is a pure function of
-# its own inputs. The overlap with `precommit_inputs` (hooks/scripts/tests)
-# costs a redundant 2s run and buys independence: narrowing `precommit_inputs`
-# later cannot silently uncover these suites' assertions.
-distribution_inputs := ".gitlore .gitmodules agents bin commands hooks scripts skills tests/helpers tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats"
+# The suites `check-distribution` runs: the distribution suites and the resolve
+# route suite. Also part of its inputs below, so a suite is never run unhashed.
+distribution_suites := "tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats"
+
+# Everything those suites read, so the gate is a pure function of its own
+# inputs. The overlap with `precommit_inputs` (hooks/scripts/tests) costs a
+# redundant 2s run and buys independence: narrowing `precommit_inputs` later
+# cannot silently uncover these suites' assertions.
+distribution_inputs := ".gitlore .gitmodules agents bin commands hooks scripts skills tests/helpers " + distribution_suites
 
 # Suites that read other suites' contents — one that greps or sources a
 # sibling `.bats` file, rather than merely listing names. Its per-suite key in
@@ -99,7 +103,7 @@ precommit: format-docs check-distribution check-refs check-size check-frontmatte
 check-distribution:
     #!{{ bash_prolog }}
     sentinel-guard check-distribution {{ distribution_inputs }}
-    plugin-dev/run-bats.sh tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats
+    plugin-dev/run-bats.sh {{ distribution_suites }}
     record-sentinel
 
 # Hard-wraps prose in docs/ and plans/. No

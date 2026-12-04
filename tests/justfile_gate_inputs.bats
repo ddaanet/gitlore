@@ -75,7 +75,7 @@ load helpers/justfile-gates
   # Hashing the files is not running the suite that reads them.
   run just_here --show check-distribution
   [ "$status" -eq 0 ]
-  grep -qF 'run-bats.sh tests/plugin_distribution.bats tests/plugin_distribution_commands.bats tests/resolve_vibe_route.bats' <<<"$output"
+  grep -qF 'run-bats.sh {{ distribution_suites }}' <<<"$output"
 }
 
 @test "the lint gate's inputs cover the shell scripts under plans/, and only those" {
