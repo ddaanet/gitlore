@@ -3,63 +3,21 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/fixtures
+load helpers/launcher-shim
 
-SHIM_SRC="$PLUGIN_ROOT/scripts/install/launcher-shim"
-
-setup() {
-  setup_tmp_repo
-  # Clean baseline: the suite may be run from inside a gitlore-launched session
-  # (GITLORE_LAUNCHED=1 in the ambient env), which would make the inject tests
-  # see the anti-double-inject sentinel and pass through. The one test that
-  # needs the sentinel sets it inline.
-  unset GITLORE_LAUNCHED
-  SHIMDIR="$TMP_REPO/.shimdir"; STUBDIR="$TMP_REPO/.stubdir"
-  mkdir -p "$SHIMDIR" "$STUBDIR"
-  cp "$SHIM_SRC" "$SHIMDIR/claude"; chmod 755 "$SHIMDIR/claude"
-  # Recording stub: prints its args so we can assert what the shim forwarded.
-  printf '#!/bin/sh\necho "REAL:$*"\n' > "$STUBDIR/claude"; chmod 755 "$STUBDIR/claude"
-  export PATH="$SHIMDIR:$STUBDIR:$PATH"
-}
+setup() { setup_launcher_shim; }
 teardown() { teardown_tmp_repo; }
 
 @test "passthrough when not in a gitlore repo" {
-  run "$SHIMDIR/claude" hello
+  run bounded 5 "$SHIMDIR/claude" hello
   [ "$status" -eq 0 ]
   [ "$output" = "REAL:hello" ]
 }
 
-# The shim finds its own directory on PATH to look for the real claude after it,
-# and a comparison that misses re-execs the shim forever. A `//` is how that arrives in
-# practice: macOS `$TMPDIR` ends in `/`, so every path built from it carries
-# one. The call is bounded because the regression is a hang — an unbounded
-# `run` would take the suite down with it instead of failing here.
-bounded() {
-  local secs="$1" pid dog st
-  shift
-  "$@" &
-  pid=$!
-  # The kill is expected to find nothing on the happy path; that is the point.
-  # Its output is closed off because the `sleep` outlives the kill below and
-  # would hold `run`'s pipe, and bats' own fd 3, open for the whole delay.
-  ( sleep "$secs"; kill -9 "$pid" 2>/dev/null ) >/dev/null 2>&1 3>&- &
-  dog=$!
-  wait "$pid"; st=$?
-  kill "$dog" 2>/dev/null
-  return "$st"
-}
-
-@test "finds the real claude however PATH spells the shim's own directory" {
-  local spelling
-  for spelling in "$SHIMDIR/" "${SHIMDIR%/*}//${SHIMDIR##*/}"; do
-    PATH="$spelling:$STUBDIR:$PATH" run bounded 10 "$SHIMDIR/claude" hello
-    [ "$status" -eq 0 ]
-    [ "$output" = "REAL:hello" ]
-  done
-}
-
-# Both placements on PATH is a supported setup. A copy that searched the entries
-# before its own would find the other one, which would find it back, forever. The stub brackets each argument and adds a newline
-# per call, so a second call or a split argument changes the output.
+# Both placements on PATH is a supported setup, and a copy that took the other
+# for the real claude would hand the launch back and forth, forever. The stub
+# brackets each argument and adds a newline per call, so a second call or a split
+# argument changes the output.
 
 # assert_through_two_copies <expected stub output> <args>…: with two copies of
 # the shim ahead of the stub, a launch through either one prints exactly that.
@@ -99,47 +57,43 @@ assert_through_two_copies() {
   assert_through_two_copies "[--settings][$want][hi][a b]" hi "a b"
 }
 
+# One launch runs one copy, so what the shim says is said once.
+@test "two copies on PATH print a refusal once" {
+  contain_repo ../x
+  assert_through_two_copies "gitlore: memory path '../x' in .gitmodules has a '..' component; launching claude without the memory redirect
+[hi]" hi
+}
+
+@test "two copies on PATH report a failed settings write once" {
+  contain_repo memory
+  printf '#!/bin/sh\nexit 1\n' > "$STUBDIR/mv"; chmod 755 "$STUBDIR/mv"
+  assert_through_two_copies "gitlore: cannot write the settings file Remote Control needs; launching claude without the memory redirect
+[rc][--name][x]" rc --name x
+}
+
 @test "passthrough when GITLORE_LAUNCHED already set (anti-double-inject)" {
   make_parent_with_memory
   mkdir -p .claude; printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
-  GITLORE_LAUNCHED=1 run "$SHIMDIR/claude" hi
+  GITLORE_LAUNCHED=1 run bounded 5 "$SHIMDIR/claude" hi
   [ "$output" = "REAL:hi" ]
 }
 
 @test "passthrough when submodule present but gitlore disabled" {
   make_parent_with_memory
   mkdir -p .claude; printf '{"gitlore":{"enabled":false}}\n' > .claude/settings.json
-  run "$SHIMDIR/claude" hi
+  run bounded 5 "$SHIMDIR/claude" hi
   [ "$output" = "REAL:hi" ]
 }
 
 @test "injects --settings autoMemoryDirectory in an enabled gitlore repo" {
   make_parent_with_memory
   mkdir -p .claude; printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
-  run "$SHIMDIR/claude" hi
+  run bounded 5 "$SHIMDIR/claude" hi
   [ "$status" -eq 0 ]
   [[ "$output" == *"--settings"* ]]
   [[ "$output" == *"autoMemoryDirectory"* ]]
   [[ "$output" == *"$TMP_REPO/memory"* ]]
   [[ "$output" == *"hi"* ]]
-}
-
-@test "exit 127 when no real claude is reachable" {
-  # PATH = shim dir + a minimal toolbox (the utilities the shim needs) but no claude.
-  tools="$TMP_REPO/.tools"; mkdir -p "$tools"
-  for t in sh git jq dirname env; do ln -s "$(command -v "$t")" "$tools/$t"; done
-  run -127 env -i HOME="$HOME" PATH="$SHIMDIR:$tools" "$SHIMDIR/claude"
-  [ "$status" -eq 127 ]
-}
-
-# Nothing is left to search when the shim's entry is the last one, and an empty
-# PATH makes the shell look in the launch directory, which a checkout controls.
-@test "exit 127, never ./claude, when the shim's own entry is last on PATH" {
-  printf '#!/bin/sh\necho "LOCAL:$*"\n' > claude; chmod 755 claude
-  # The stub stays ahead of the machine's own PATH, so that a shim that gets
-  # this wrong never launches the real Claude Code.
-  PATH="${PATH#"$SHIMDIR:"}:$SHIMDIR" run -127 bounded 5 "$SHIMDIR/claude" hi
-  [ "$output" = "gitlore: real claude not found" ]
 }
 
 # --- Memory-path containment -------------------------------------------------
@@ -183,10 +137,10 @@ run_both_placements() {
   CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" GITLORE_HOME="$TMP_REPO/.gitlore-home" SHELL=/bin/sh \
     bash "$PLUGIN_ROOT/scripts/install/global-shim.sh" 2>/dev/null
   ST_repo=0 ST_global=0
-  OUT_repo=$(PATH="$CROOT/.gitlore/bin:$STUBDIR:$base" claude "$@" 2>"$TMP_REPO/.err") \
+  OUT_repo=$(PATH="$CROOT/.gitlore/bin:$STUBDIR:$base" bounded 5 claude "$@" 2>"$TMP_REPO/.err") \
     || ST_repo=$?
   ERR_repo=$(cat "$TMP_REPO/.err")
-  OUT_global=$(PATH="$TMP_REPO/.gitlore-home/bin:$STUBDIR:$base" claude "$@" 2>"$TMP_REPO/.err") \
+  OUT_global=$(PATH="$TMP_REPO/.gitlore-home/bin:$STUBDIR:$base" bounded 5 claude "$@" 2>"$TMP_REPO/.err") \
     || ST_global=$?
   ERR_global=$(cat "$TMP_REPO/.err")
 }
@@ -461,7 +415,7 @@ assert_injected() {
 }
 
 @test "remote-control outside a gitlore repo passes through untouched" {
-  run "$SHIMDIR/claude" rc --name x
+  run bounded 5 "$SHIMDIR/claude" rc --name x
   [ "$output" = "REAL:rc --name x" ]
 }
 

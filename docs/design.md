@@ -209,7 +209,7 @@ flag by a thin `claude` shim (D10) — the user keeps typing `claude`, and memor
 lands in the submodule. The shim redirects only to the memory submodule's own
 path and launches unredirected, with one stderr line saying why, when
 `.gitmodules` names anything else (D68). Shim body, its two placements and the
-`GITLORE_LAUNCHED` sentinel that stops them double-injecting:
+`GITLORE_LAUNCHED` sentinel that marks a redirected launch:
 [memory-redirect.md](references/memory-redirect.md).
 
 ### Components

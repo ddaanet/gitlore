@@ -3,32 +3,24 @@
 # native auto-memory lands in the gitlore submodule. Identical in both placements;
 # see docs/references/memory-redirect.md in the gitlore repository.
 
-# real claude = first `claude` on PATH after my own last entry. Looking only
-# forward is what ends the chain when a second copy of this shim (the global one
-# beside a repo-local one) is on PATH: each copy hands over to a later entry, so
-# none is entered twice. With my directory not on PATH, all of it is searched.
-unset CDPATH   # else `cd` may echo the target, corrupting the capture below
-self=$(cd "$(dirname "$0")" && pwd -P)
-# Every entry is resolved to the same physical form as $self before the
-# comparison, because one that matches raw spellings misses my own entry, and
-# the search then finds this script and the exec below re-enters it with no exit.
-# A `//`, a trailing `/`, a `..` and a symlinked duplicate all spell one
-# directory two ways, and macOS `$TMPDIR` ends in `/`, so every path built from
-# it carries the first of those. `[ -d ]` first: a PATH entry naming a
-# directory that does not exist is ordinary, and `cd` would report it.
-newpath=
-oldifs=$IFS
-IFS=:
-for d in $PATH; do
-  if [ -d "$d" ]; then n=$(cd "$d" && pwd -P); else n=$d; fi
-  if [ "$n" = "$self" ]; then newpath=; else newpath="${newpath:+$newpath:}$d"; fi
+# real claude = first executable file `claude` on PATH that is not a gitlore
+# launcher, so neither this copy nor another is ever handed the launch, wherever
+# each sits on PATH. A launcher is known by how its second line opens,
+# `# gitlore launcher shim`, which every copy ever installed carries: keep those
+# words on line two of this file, or the copies stop recognising each other.
+# An empty entry names `/claude` here, not the launch directory a shell would
+# search, because a checkout controls that one.
+real=
+rest=$PATH:
+while [ -n "$rest" ]; do
+  c=${rest%%:*}/claude
+  rest=${rest#*:}
+  if [ ! -f "$c" ] || [ ! -x "$c" ]; then continue; fi
+  header=
+  { IFS= read -r header; IFS= read -r header; } < "$c"
+  case "$header" in '# gitlore launcher shim'*) ;; *) real=$c; break ;; esac
 done
-IFS=$oldifs
-# Nothing after my own entry is "not found": an empty PATH would search the
-# launch directory instead. Residual: a copy from before the forward-only search,
-# placed after this one on PATH, still hands back to it, forever.
-real=$([ -n "$newpath" ] && PATH="$newpath" command -v claude) \
-  || { echo "gitlore: real claude not found" >&2; exit 127; }
+[ -n "$real" ] || { echo "gitlore: real claude not found" >&2; exit 127; }
 
 # already injected upstream? pass through (composability, anti-double-inject)
 [ -n "$GITLORE_LAUNCHED" ] && exec "$real" "$@"

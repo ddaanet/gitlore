@@ -63,10 +63,9 @@ macOS `$TMPDIR` is a `/var/folders/…` path reached through a symlink, and git
 and the scripts under test report the physical `/private/var/…` form, so
 `setup_tmp_repo` resolves `$TMP_REPO` with `pwd -P` rather than letting every
 assertion compare two spellings of one directory. That `$TMPDIR` also ends in
-`/`, so anything built from it carries a `//`; `scripts/install/launcher-shim`
-resolves each `PATH` entry before comparing it with its own directory, since a
-comparison of raw spellings misses the shim's entry and its `exec` then
-re-enters it with no exit.
+`/`, so anything built from it carries a `//`, and a comparison of raw spellings
+misses; `scripts/install/launcher-shim` compares none, because it recognises a
+launcher on `PATH` by the file's second line.
 
 ## The gate's cost (NFR10)
 
