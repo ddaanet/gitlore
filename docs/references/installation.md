@@ -24,7 +24,8 @@ launcher shim and its two placements are in
 running the three installers at session start · a hardcoded `memory/` in a step
 that opens the store · deriving the path from `.gitmodules` in each call that
 uses it · taking the path from the directory the harness memory instructions
-name · deriving the path in prose that only names the store.
+name · deriving the path in prose that only names the store · moving Claude
+Code's auto-memory directory aside on a re-run.
 
 ---
 
@@ -42,22 +43,28 @@ has no `.git` (registered but not checked out).
 
 1. Check `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`; if unset, warn and offer to
    enable it (required for sub-agent-based resolve).
-2. Prompt for memory path (default: `memory`). If the path exists with unrelated
-   content, refuse and prompt for an alternative.
-3. Display install-time disclosure: proposed memory remote name, owner,
-   visibility (inherited from parent), and notice that memory may contain
-   session context. Await acknowledgement (informational, not a hard gate).
+2. Take the memory path `.gitmodules` records, without asking; otherwise prompt
+   for it (default: `memory`). If the path exists with unrelated content, refuse
+   and prompt for an alternative. `run.sh` given no path takes the recorded one,
+   and refuses any other before writing anything, with the command to run
+   instead: a second store's git directory would be copied over the first one's
+   in `.git/modules/gitlore-memory`.
+3. Display install-time disclosure: proposed memory remote name, owner (the
+   account `gh` is logged in as, so an organisation's repository goes through
+   url mode), visibility (inherited from parent), and notice that memory may
+   contain session context. Await acknowledgement (informational, not a hard
+   gate).
 4. Create the memory remote with explicit D8 confirmation — see
    [memory-remote.md](memory-remote.md). `gh repo create` (or
-   provider-appropriate method) runs. If the parent has no remote, skip; memory
-   stays local-only.
+   provider-appropriate method) runs. If the parent has no remote and the user
+   gives no url, the command picks local-only mode.
 5. `git init <path>` — a plain repository at the memory path, not a clone and
    not `git submodule add`. The remote of step 4 is not used here.
 6. Seed memory content inside the submodule worktree:
    - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
      holds anything, copy it in. No dir, an empty one, or a migration stub
      copies nothing, the last because the stub's own text says not to add memory
-     where it sits.
+     where it sits. After a copy the directory holds the stub alone.
    - Then scaffold a `MEMORY.md` index file if the store has none — as owed to a
      migration that carried facts but no index as to a store with nothing to
      migrate. A store with no root index composes nothing, no index check guards
@@ -100,11 +107,15 @@ has no `.git` (registered but not checked out).
 Idempotency rules for re-runs: existing submodule → verify and skip creation,
 and write the sandbox-mask exclude block into memory and its tiers when their
 exclude lacks it (D89); existing settings keys → overwrite only if value
-differs; migration → detect prior migration (by presence of migrated files or a
-done-marker) and skip; existing hook-manager wiring with our marker → skip;
-existing remote → skip creation, and repair a placeholder `.gitmodules` url
-under a real origin by recording origin's https form and staging it. A partial
-install (user aborted mid-flow) is recovered by re-running.
+differs; migration → only a first install copies, and a re-run leaves Claude
+Code's auto-memory directory as it is when it holds anything, saying nothing
+about it, writes the stub into an empty one and creates no missing one —
+`SessionStart` is what reports files left there
+([session.md](session.md#files-in-the-default-directory)); existing hook-manager
+wiring with our marker → skip; existing remote → skip creation, and repair a
+placeholder `.gitmodules` url under a real origin by recording origin's https
+form and staging it. A partial install (user aborted mid-flow) is recovered by
+re-running.
 
 ## Hook Manager Support
 
@@ -301,6 +312,11 @@ controls, without the person who cloned asking for it; the notice replaces it.
 `--allow-empty` as a safety net: the commit normally carries migrated
 auto-memory or a `MEMORY.md` scaffold, but a prior failed install can leave the
 migration source a stub, and a hard failure there helps nobody.
+
+**Moving Claude Code's auto-memory directory aside on a re-run.** A
+`memory.set-aside-<n>` sibling only renames the files: they still wait for a
+review, and install sees them only when someone re-runs it. Every `SessionStart`
+looks, so install leaves the directory alone.
 
 **A separate `gitlore.memoryPath` config key.** `.gitmodules` plus the fixed
 submodule name `gitlore-memory` is already canonical; a second source is a

@@ -25,7 +25,10 @@ has no memory submodule entry, no-op.
    default directory. Say so on `systemMessage`, naming the fix (`direnv allow`,
    or the global shim on a machine without direnv). Nothing is written to any
    settings file; a value written there would not redirect until the next launch
-   (D10).
+   (D10). Redirected or not, `report_stray_memory`
+   (`scripts/lib/session-diagnostics.sh`) then looks at the default directory
+   itself: see
+   [Files in the default directory](#files-in-the-default-directory).
 2. **Re-pin the plugin-path key** `gitlore.hooksDir`, so a plugin upgrade heals
    itself.
 3. **Emit the wrapper** `gitlore-pre-push` into the git common dir, and delete
@@ -168,6 +171,28 @@ own matcher group of `hooks.json`, so the script never runs on `resume` or
 **`PostToolUse(EnterWorktree|ExitWorktree)` — the drift guard.**
 `worktree-drift.sh` warns when an in-process worktree switch has moved the
 session's cwd away from the repo whose memory is redirected. See D15.
+
+## Files in the default directory
+
+Claude Code's default memory directory, `~/.claude/projects/<encoded>/memory/`,
+collects facts whenever a session runs without the redirect, and install leaves
+its migration stub there ([installation.md](installation.md)). `SessionStart`
+counts the files in it, at any depth, other than hidden ones and an untouched
+stub: facts with no stub, files beside one, and a stub whose text was added to
+or changed. Either wording releases have written counts as untouched. With one
+or more, the user gets the count and the path, and the agent gets the path and
+the acts: offer a review, hold each fact against `memory-writing`, write those
+that pass into the store, and remove only the files the user agrees to remove. A
+directory that is missing, empty or holds only the untouched stub says nothing.
+The hook reads the directory and never writes to it.
+
+In a linked worktree the directory is the main worktree's. Claude Code keys the
+default on the main worktree's root, not on the worktree the session runs in
+(read in the 2.1.336 bundle), so a fact stranded from any worktree is in that
+one directory, and a session in any of them reports it.
+
+> **Why not a status command the agent runs on its first turn.** Only Claude
+> Code has such a directory, and it has a `SessionStart` hook to report it.
 
 ## What a module reports
 

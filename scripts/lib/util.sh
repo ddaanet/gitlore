@@ -57,7 +57,7 @@ gitlore_store_has_no_remote() {
 
 # Marker phrase in the in-tree migration breadcrumb. Single source of truth,
 # matched as a fixed string by gitlore_is_migration_stub and written into the
-# stub body by gitlore_mark_migrated.
+# stub body by gitlore_migration_note.
 # shellcheck disable=SC2016  # literal marker text; the backticks are not a command sub
 GITLORE_MIGRATION_MARKER='migrated in-tree by `/gitlore:install`'
 readonly GITLORE_MIGRATION_MARKER
@@ -210,17 +210,28 @@ gitlore_is_migration_stub() {
   grep -qF "$GITLORE_MIGRATION_MARKER" "$dir/MEMORY.md"
 }
 
-# Replace a CC auto-memory dir with a stub MEMORY.md recording that gitlore
-# migrated memory in-tree. Idempotent: if the dir already holds only our stub,
-# leave it untouched. Args: $1 = the auto-memory dir.
+# Replace a CC auto-memory dir with one holding only the migration note. DELETES
+# whatever the dir holds: call it only once the content has been copied into the
+# store, or on an empty dir. Args: $1 = the auto-memory dir.
 gitlore_mark_migrated() {
-  local dir="$1" stub="$1/MEMORY.md"
-  if gitlore_is_migration_stub "$dir"; then
-    return 0
-  fi
-  rm -rf "$dir"
-  mkdir -p "$dir"
-  cat > "$stub" <<'EOF'
+  rm -rf "$1"
+  mkdir -p "$1"
+  gitlore_migration_note > "$1/MEMORY.md"
+}
+
+# Exit 0 if file $1 is the migration note with nothing added or changed, in its
+# present wording or the one releases up to 0.10.0 wrote.
+gitlore_is_untouched_migration_note() {
+  # shellcheck disable=SC2016  # literal note text; the backticks are not a command sub
+  local text note early='the `gitlore-memory` submodule'
+  text=$(cat "$1") || return 1
+  note=$(gitlore_migration_note)
+  [ "$text" = "$note" ] || [ "$text" = "${note/the memory submodule/$early}" ]
+}
+
+# Print the note gitlore_mark_migrated leaves as a dir's MEMORY.md.
+gitlore_migration_note() {
+  cat <<'EOF'
 # Memory migrated in-tree
 
 This project's auto-memory was migrated in-tree by `/gitlore:install`. It now

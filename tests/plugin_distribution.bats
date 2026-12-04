@@ -111,6 +111,19 @@ load helpers/setup
   grep -qF 'Skill(gitlore:memory-writing)' "$PLUGIN_ROOT/commands/add-tier.md"
 }
 
+# commands/install.md describes what the install scripts do, so each claim is
+# held against the script's own words.
+@test "distribution: the install command's steps match what the install scripts do" {
+  local cmd="$PLUGIN_ROOT/commands/install.md" scripts="$PLUGIN_ROOT/scripts/install"
+  # Step 1 reads the recorded path rather than asking for one run.sh refuses.
+  grep -qF 'git config --file .gitmodules submodule.gitlore-memory.path' "$cmd"
+  # Step 2: the owner shown is the one create-remote.sh uses.
+  grep -qF 'gh api user -q .login' "$scripts/create-remote.sh"
+  grep -qF 'gh api user -q .login' "$cmd"
+  # Step 2: a parent with no origin goes local-only, never to auto-create.
+  grep -F 'prints no URL' "$cmd" | grep -qF 'local-only mode'
+}
+
 # Regression: resolve is a SELF-TRIGGERING skill, not a command (the Skills bullet
 # of design.md's Architecture has said so since it gained its commit-triggered entry mode; only the file location
 # lagged). A command is invoked deliberately by

@@ -38,7 +38,7 @@ credential from git's relayed words · keeping a mounted url's credential.
 ## Remote Repository
 
 The memory submodule is pushed to a dedicated remote, matching the parent repo's
-provider, ownership, and visibility where possible.
+provider and visibility where possible.
 
 **Naming**
 
@@ -49,8 +49,10 @@ provider, ownership, and visibility where possible.
 
 **Ownership**
 
-- Default: same owner as parent `origin` (user account or org).
-- Overridable at creation time.
+- Auto mode creates the repository under the account `gh` is logged in as
+  (`gh api user -q .login`), whoever owns the parent `origin`.
+- A memory repository under an organisation is created by hand and given to
+  install as a url.
 
 **Visibility**
 
@@ -62,8 +64,8 @@ provider, ownership, and visibility where possible.
 
 **Install-time disclosure (informational)**
 
-Before creating the remote, display proposed name, owner, and visibility
-(inherited from parent), along with:
+Before creating the remote, display the proposed name, the owner, and the
+visibility inherited from the parent, along with:
 
 > Memory pushed to this remote may contain any context Claude has recorded —
 > project details, decisions, or incidental session content. Each memory commit

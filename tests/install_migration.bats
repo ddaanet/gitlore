@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
-# shellcheck disable=SC2154
+# Each @test is its own subshell, so SC2030/SC2031 are false positives here.
+# shellcheck disable=SC2154,SC2030,SC2031
 bats_require_minimum_version 1.5.0
 
 # The install's migration of a pre-existing Claude Code auto-memory dir, split
@@ -146,6 +147,42 @@ teardown() { teardown_tmp_repo; }
   mtime2=$(stat -c '%Y' "$stub" 2>/dev/null || stat -f '%m' "$stub")
   # second run recognizes the existing stub and leaves it untouched
   [ "$mtime1" = "$mtime2" ]
+}
+
+@test "a re-run leaves auto-memory that has content byte-identical and claims nothing about it" {
+  export HOME="$BATS_TEST_TMPDIR/fake home"
+  mkdir -p "$HOME"
+  printf '[user]\n\tname = Test\n\temail = test@example.com\n' > "$HOME/.gitconfig"
+  encoded=$(printf '%s' "$TMP_REPO" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')
+  project="$HOME/.claude/projects/$encoded"
+  src="$project/memory"
+  bash "$RUN_INSTALL" memory local
+  [ ! -e "$src" ]
+
+  # Facts with no note, then facts beside one.
+  mkdir -p "$src/sub dir"
+  printf 'index\n' > "$src/MEMORY.md"
+  printf 'fact\n' > "$src/sub dir/a fact.md"
+  for note in without with; do
+    if [ "$note" = with ]; then gitlore_migration_note > "$src/MEMORY.md"; fi
+    before=$(cd "$project" && find . -type f -exec cksum {} + | LC_ALL=C sort)
+    run bash "$RUN_INSTALL" memory local
+    [ "$status" -eq 0 ]
+    [ "$(cd "$project" && find . -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
+    [[ "$output" == *"install complete"* ]] || false
+    [[ "$output" != *"$src"* ]] || false
+    [ ! -e "memory/sub dir" ]
+  done
+}
+
+@test "a re-run leaves the note in an empty auto-memory dir" {
+  encoded=$(printf '%s' "$TMP_REPO" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')
+  src="$HOME/.claude/projects/$encoded/memory"
+  bash "$RUN_INSTALL" memory local
+  mkdir -p "$src"
+  run bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 0 ]
+  [ "$(cat "$src/MEMORY.md")" = "$(gitlore_migration_note)" ]
 }
 
 @test "install seeds the scaffold, not the migration stub, when the source is an already-migrated stub" {

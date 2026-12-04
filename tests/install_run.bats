@@ -98,18 +98,39 @@ teardown() { teardown_tmp_repo; }
   [ "$status" -ne 0 ]
 }
 
-@test "the already-registered check treats mempath as a literal, not a regex" {
-  # `grep -qx "$mempath"` (no -F) reads mempath as a pattern: a `.` matches any
-  # character, so once "memory" is registered, a DIFFERENT, unrelated,
-  # non-empty path like "mem.ry" is misread as "already our submodule" and the
-  # non-empty-path refusal is skipped — the confusing "not checked out here"
-  # error fires instead of the correct one.
+@test "install refuses a path other than the recorded one, writing nothing" {
+  bash "$RUN_INSTALL" "my notes" local
+  git commit -q --no-verify -m "install gitlore"
+  live=$(git -C "my notes" rev-parse live)
+  before=$(find . -type f -exec cksum {} + | LC_ALL=C sort)
+  run bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 2 ]
+  [ ! -e memory ]
+  [ "$(git -C "my notes" rev-parse live)" = "$live" ]
+  [ "$(find . -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
+  prefix="gitlore: nothing was installed: .gitmodules records the memory store at 'my notes', not 'memory'. Run instead: "
+  [ "$output" = "${prefix}bash $(printf '%q' "$RUN_INSTALL") my\\ notes local" ]
+  # The command it names runs as printed.
+  run bash -c "${output#"$prefix"}"
+  [ "$status" -eq 0 ]
+  [ ! -e memory ]
+}
+
+@test "install with no path argument uses the recorded path" {
+  bash "$RUN_INSTALL" .claude/memory local
+  run bash "$RUN_INSTALL"
+  [ "$status" -eq 0 ]
+  [ ! -e memory ]
+  [ "$(git config --file .gitmodules submodule.gitlore-memory.path)" = .claude/memory ]
+}
+
+@test "the recorded-path check treats mempath as a literal, not a pattern" {
   bash "$RUN_INSTALL" memory
-  mkdir -p "mem.ry" && echo unrelated > "mem.ry/file.txt"
-  run bash "$RUN_INSTALL" "mem.ry"
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"exists and is not empty"* ]]
-  [[ "$output" != *"not checked out here"* ]]
+  for other in mem.ry 'mem*'; do
+    run bash "$RUN_INSTALL" "$other"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"records the memory store at 'memory', not '$other'"* ]] || false
+  done
 }
 
 @test "install resumes cleanly after partial prior run (module store absorbed, .gitmodules missing)" {

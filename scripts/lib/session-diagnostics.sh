@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The store-diagnostics stage of session-start.sh (D74). Sourced by
+# The store-diagnostics stage of session-start.sh (D74), and its report of files
+# left in Claude Code's default memory directory. Sourced by
 # session-start.sh only; reports through `add_report` and `add_report_each` (session-memory.sh), which
 # session-start.sh also sources, and reads its `$unresolvable_tiers` global.
 # Nothing here writes an index or moves a ref: the indexes are composed where
@@ -112,4 +113,30 @@ EOF
 $2
 EOF
   return 0
+}
+
+# Report files in Claude Code's default memory directory for this repo, which
+# are outside the store: a session without the launcher's redirect writes there.
+# The untouched migration note is not one of them. Reads the directory only.
+# Claude Code keys the directory on the main worktree, so a linked one reports
+# the main one's. A common dir not named .git is a repo that is itself a
+# submodule, keyed on its own root.
+report_stray_memory() {
+  local root dir file n=0 what
+  root=$(CDPATH='' cd -- "$(git rev-parse --git-common-dir)" && pwd -P)
+  case "$root" in */.git) root=${root%/.git} ;; *) root=$(pwd -P) ;; esac
+  dir=$(gitlore_cc_memory_dir "$root")
+  [ -d "$dir" ] || return 0
+  # `/.` makes find enter a symlinked dir, and GNU and BSD print it alike.
+  # Hidden files are Claude Code's own, such as `.consolidate-lock`.
+  while IFS= read -r -d '' file; do
+    if [ "$file" = "$dir/./MEMORY.md" ] && gitlore_is_untouched_migration_note "$file"; then
+      continue
+    fi
+    n=$((n + 1))
+  done < <(find "$dir/." ! -type d ! -name '.*' -print0)
+  [ "$n" -gt 0 ] || return 0
+  if [ "$n" -eq 1 ]; then what="1 file"; else what="$n files"; fi
+  add_report_each "gitlore: $what in $dir, outside git memory." \
+    "gitlore: Claude Code's default memory directory, $dir, holds $what outside the memory store. Offer the user to review them. If they accept, hold each fact against gitlore:memory-writing and write the ones that pass into the memory store. Then list the files you propose to remove from that directory, and remove only those the user agrees to. Accepting the review approves no removal and no memory commit."
 }

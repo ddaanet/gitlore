@@ -27,7 +27,7 @@ source "$PLUGIN_ROOT/scripts/lib/session-tiers.sh"
 # report_memory_position, the "where memory stands" stage below.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/session-memory.sh"
-# report_store_diagnostics, the "Store diagnostics" stage below.
+# report_store_diagnostics and report_stray_memory, stages below.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/session-diagnostics.sh"
 # gitlore_retire_store_gates, the retired-gate cleanup stage below.
@@ -113,12 +113,14 @@ emit_session_json() {
   exec 3>&- 1>&2
 }
 
-# Launcher guard (D10): without the shim, GITLORE_LAUNCHED is unset and CC's
+# Launcher guard (D10): without the shim's redirect, GITLORE_LAUNCHED is unset and CC's
 # native auto-memory strands in ~/.claude/projects/<cwd>/memory instead of the submodule.
+# The shim passes a Remote Control launch with the user's own --settings through unredirected.
 if [ -z "${GITLORE_LAUNCHED:-}" ]; then
-  add_report_each "gitlore: memory is NOT redirected — this session was started with a plain 'claude', so auto-memory will strand in the default directory, not the submodule. Fix: run 'direnv allow' in this repo (or '/gitlore:install' if you don't use direnv, which installs the launcher shim globally), then restart Claude Code." \
-    "gitlore: GITLORE_LAUNCHED is unset — the launcher shim did not run, so CC auto-memory is writing to the default ~/.claude/projects/<cwd>/memory dir, NOT the gitlore submodule. Tell the user to run 'direnv allow' (Placement A) or, without direnv, '/gitlore:install', which installs the global launcher shim (Placement B), and restart. Do NOT write autoMemoryDirectory to any settings file — that tier is ignored (D10)."
+  add_report_each "gitlore: memory is NOT redirected — this session was started with a plain 'claude', or with 'claude remote-control' and a --settings of your own, so auto-memory will strand in the default directory, not the submodule. Fix: for a plain 'claude', run 'direnv allow' in this repo (or '/gitlore:install' if you don't use direnv, which installs the launcher shim globally), then restart Claude Code; for Remote Control, restart 'claude remote-control' without --settings." \
+    "gitlore: GITLORE_LAUNCHED is unset — the launcher shim did not run, or passed through a 'claude remote-control' given the user's own --settings, so CC auto-memory is writing to the default ~/.claude/projects/<cwd>/memory dir, NOT the gitlore submodule. Tell the user to run 'direnv allow' (Placement A) or, without direnv, '/gitlore:install', which installs the global launcher shim (Placement B), and restart; or, for Remote Control, to restart 'claude remote-control' without --settings. Do NOT write autoMemoryDirectory to any settings file — it takes an absolute path, fixed at launch: it cannot redirect this session or fit another clone, and the global file would redirect every project."
 fi
+report_stray_memory
 
 # Hook dir + wrappers.
 git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
