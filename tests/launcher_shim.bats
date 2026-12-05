@@ -407,6 +407,24 @@ assert_injected() {
   [ ! -e .git/gitlore-launch-settings.json ]
 }
 
+# Claude Code keeps only the last `--settings` and drops earlier ones whole, so
+# the shim's own would not survive the user's: the launch is left alone.
+@test "a plain claude with the user's own --settings passes through, sentinel unset" {
+  contain_repo memory
+  stub_reports_sentinel
+  run_both_placements --settings mine.json hi
+  [ "$OUT_repo" = "REAL:--settings mine.json hi launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+}
+
+@test "a plain claude with the user's own --settings=value passes through, sentinel unset" {
+  contain_repo memory
+  stub_reports_sentinel
+  run_both_placements hi --settings=mine.json
+  [ "$OUT_repo" = "REAL:hi --settings=mine.json launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+}
+
 @test "remote-control launches unredirected, and says so, when its settings file cannot be written" {
   contain_repo memory
   stub_reports_sentinel

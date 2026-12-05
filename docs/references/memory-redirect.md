@@ -14,11 +14,12 @@ launch mechanism in [installation.md](installation.md).
 ## Memory Redirect Launcher
 
 Claude Code's native auto-memory writes to
-`~/.claude/projects/<sanitized-cwd>/memory/` unless `autoMemoryDirectory` is set
-in an honored settings tier. Project settings honor only an absolute value,
-fixed at launch, so the redirect is injected at launch through the `--settings`
-flag (D10). The launcher is a thin `claude` shim that injects it transparently —
-the user keeps typing `claude`, and memory lands in the submodule.
+`${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<sanitized-cwd>/memory/` unless
+`autoMemoryDirectory` is set in an honored settings tier. Project settings honor
+only an absolute value, fixed at launch, so the redirect is injected at launch
+through the `--settings` flag (D10). The launcher is a thin `claude` shim that
+injects it transparently — the user keeps typing `claude`, and memory lands in
+the submodule.
 
 **One shim, two placements.** The shim body is identical in both modes; only how
 it lands on `PATH` differs. It is `#!/usr/bin/env sh`:
@@ -33,8 +34,9 @@ it lands on `PATH` differs. It is `#!/usr/bin/env sh`:
 
 # a verb that opens no session: exec "$real" "$@" (see "Verbs passed through" below)
 
-# Remote Control (remote-control|rc|remote|sync|bridge): rc=$1, or exec "$real"
-# "$@" when the user passes a --settings of their own
+# Remote Control (remote-control|rc|remote|sync|bridge): rc=$1
+# any launch with a --settings of the user's own: exec "$real" "$@" (see
+# "Remote Control takes a file after the verb" below)
 
 # in a gitlore-enabled repo? cheap git checks first, so jq only runs for actual gitlore repos
 root=$(git rev-parse --show-toplevel 2>/dev/null)
@@ -95,6 +97,13 @@ exec "$real" "$@"
   until it is added. A list of session launches would strand memory instead.
   `agents` stays injected, because it applies `--settings` to the sessions it
   dispatches.
+- **A `--settings` of the user's own passes the launch through.** Claude Code
+  keeps only the last `--settings` and drops earlier ones whole, a path or
+  inline JSON, `--settings x` or `--settings=x` alike (verified against Claude
+  Code 2.1.337), so the shim's would not survive. Any launch carrying one,
+  Remote Control included, execs the real `claude` with the user's arguments
+  unchanged, no redirect and the sentinel unset, so `SessionStart` warns and the
+  cure is to restart without `--settings`.
 - **Remote Control takes a file after the verb.** `claude remote-control` and
   its aliases `rc`, `remote`, `sync` and `bridge` refuse an option before the
   verb and an inline JSON value after it, so the shim writes the same JSON to
@@ -104,18 +113,16 @@ exec "$real" "$@"
   Both are therefore the same on every launch from one worktree, and the file is
   put in place by a rename, so a second launch leaves a running server's
   sessions able to start. A write that fails is one `gitlore:` line on stderr
-  and an unredirected launch. A `--settings` the user passes goes through
-  unchanged with no redirect and the sentinel unset, so `SessionStart` warns.
-  Costs of any `--settings` there: sessions started from a claude.ai project
-  lose auto-compact and the auto-mode default, and a session in a picked
-  sub-folder is refused when the shared folder has deny rules, ask rules or
-  sandbox settings to pass on. That refusal advises moving the file's content to
-  `~/.claude/settings.json`, which would redirect every project's memory here:
-  don't. Residual: `--spawn=worktree` sessions get the launch worktree's memory
-  path, and the sentinel with it, so `SessionStart` gives no launcher warning.
-  Run on CC 2.1.335: a session started from claude.ai saved its memory to the
-  repo and had the sentinel. The file check and the costs are read in its help
-  text and bundle.
+  and an unredirected launch. Costs of any `--settings` there: sessions started
+  from a claude.ai project lose auto-compact and the auto-mode default, and a
+  session in a picked sub-folder is refused when the shared folder has deny
+  rules, ask rules or sandbox settings to pass on. That refusal advises moving
+  the file's content to `~/.claude/settings.json`, which would redirect every
+  project's memory here: don't. Residual: `--spawn=worktree` sessions get the
+  launch worktree's memory path, and the sentinel with it, so `SessionStart`
+  gives no launcher warning. Run on CC 2.1.335: a session started from claude.ai
+  saved its memory to the repo and had the sentinel. The file check and the
+  costs are read in its help text and bundle.
 - **Path built with `jq`.** Handles spaces/quoting safely; computed at runtime
   so committed shims stay portable across clones. `--settings` loads an
   *additional* settings tier (`flagSettings`), so only `autoMemoryDirectory` and

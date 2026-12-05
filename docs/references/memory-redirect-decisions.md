@@ -13,11 +13,12 @@ settings**
 Verified against CC 2.1.310, an absolute `autoMemoryDirectory` in
 `.claude/settings.json` or `.claude/settings.local.json` is honored; a relative
 value (`mem`, `./mem`) is silently discarded, with no diagnostic, and memory
-lands in the default `~/.claude/projects/<sanitized-cwd>/memory/` dir. The value
-is fixed at launch: one written during a session (by a `SessionStart` hook, say)
-redirects the next launch, not that session. CC applies no containment to a
-project-set path and auto-allows writes there; the trust dialog is the boundary,
-as for project hooks.
+lands in the default
+`${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<sanitized-cwd>/memory/` dir. The
+value is fixed at launch: one written during a session (by a `SessionStart`
+hook, say) redirects the next launch, not that session. CC applies no
+containment to a project-set path and auto-allows writes there; the trust dialog
+is the boundary, as for project hooks.
 
 A checked-in `.claude/settings.json` cannot carry a path valid on every clone,
 since only an absolute value works. The untracked `.claude/settings.local.json`
@@ -90,9 +91,10 @@ cleaned temp directory stops a long-running server from starting sessions, and a
 home directory needs a name per worktree and a cleanup. The git directory is
 already per worktree and goes away with it.
 
-**Merging the user's `--settings` into Remote Control's file.** Keeps the
-redirect, but the shim would have to parse Remote Control's options and read the
-user's file.
+**Merging the user's `--settings` into the redirect.** Keeps the redirect, but
+the shim would have to parse the launch's options and read the user's file or
+JSON, and for Remote Control write it into the settings file. A launch with a
+`--settings` of the user's own passes through instead.
 
 **Containment by canonicalizing the memory directory alone.** `cd` fails before
 the submodule is initialised, so the shim would either pass through — silently

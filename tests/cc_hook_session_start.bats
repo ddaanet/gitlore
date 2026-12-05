@@ -130,9 +130,10 @@ assert_session_start_did_nothing() {
   for channel in .systemMessage .hookSpecificOutput.additionalContext; do
     echo "$output" | jq -e "$channel | test(\"'/gitlore:install'\")"
     echo "$output" | jq -e "$channel | test(\"install-launcher\") | not"
-    # A Remote Control launch with the user's own --settings lands here too, and
-    # direnv is not its cure.
+    # A launch with the user's own --settings, plain or Remote Control, lands here
+    # too, and direnv is not its cure.
     echo "$output" | jq -e "$channel | test(\"claude remote-control\") and test(\"without --settings\")"
+    echo "$output" | jq -e "$channel | test(\"own --settings|--settings of your own\")"
   done
   # The prohibition stays, with D10's reason: an absolute path, fixed at launch.
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext

@@ -12,6 +12,5 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
 
-- Decide the launcher's handling of a user's own `--settings`: Claude Code 2.1.337 keeps only the last `--settings` flag, so `claude --settings mine.json` drops the redirect (scripts/install/launcher-shim:154) while line 156 still exports `GITLORE_LAUNCHED`, and SessionStart does not warn. Options: pass through unredirected and unlaunched as Remote Control does (line 48), or merge the user's settings into one flag. Actionable now: awaiting my human partner's call.
 
 - `scripts/cc-hooks/plugin-upgrade-batch.sh:40` defaults to `$HOME/.claude/plugins/installed_plugins.json`, ignoring `CLAUDE_CONFIG_DIR`, the bug `gitlore_cc_memory_dir` had. Read in the code, not run. Actionable now: reproduce it in a bats fixture, then read the variable.
