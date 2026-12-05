@@ -145,8 +145,9 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
     `gitlore-add-tier`, and there a url carrying a secret is refused before git
     takes it (D80). A url or a tier path already tracked in the repository, such
     as a tier's in a `.gitmodules` that `SessionStart` initializes, is the
-    repository's, trusted with it: a tier path climbing out of the store is not
-    refused.
+    repository's, trusted with it: `gitlore_tier_paths` drops a path that reads
+    as climbing out of the store, and nothing checks further, such as a symlink
+    inside the store.
 
 ---
 
