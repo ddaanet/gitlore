@@ -79,6 +79,7 @@ parent_origin() {
 }
 
 @test "install completes local-only when gh is unauthed (no abort)" {
+  parent_origin
   GH_MOCK_EXIT_AUTH_STATUS=1 run --separate-stderr bash "$RUN_INSTALL" memory
   [ "$status" -eq 0 ]
   [ -d memory ]
@@ -143,6 +144,7 @@ parent_origin() {
 }
 
 @test "auto mode with no gh leaves a local-only install (placeholder URL kept)" {
+  parent_origin
   # Build a PATH without gh but with the tools run.sh needs.
   local no_gh_bin="$TMP_REPO/.no-gh-bin"
   mkdir -p "$no_gh_bin"

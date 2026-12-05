@@ -7,6 +7,8 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Memory-worthiness (asked for by my human partner on 2026-11-17): the three-line reply (`Owner:`, `Learning:`, `Forward value:`) shipped in 0.15.0 on 2026-11-28. The 2026-12-02 recount found the labels before 10 of 10 summaries in sessions that had loaded the text, and 1 challenge in those 10, too few to judge the challenge rate. Left: on or after 2026-12-15 (about 40 such reviews), recount challenges per review; if the rate is not below the follow-up plan's 17% to 20% baseline, add a gate on `gitlore-commit`, not more text. Study: plans/2026-11-19-report-memory-worthiness.md; recount, filters and left-to-do: plans/2026-11-23-memory-worthiness-followup.md.
 
+- Release `dev` onto `main` through `edify:release`: since 0.17.0 it carries the fix that install's auto mode creates no memory remote for a parent without an origin (b356dcf2, with its test fix 4146ba8c), plus the decisions index split and D98. Actionable now.
+
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
 - Installing at a fresh path when `.gitmodules` has no gitlore entry but `.git/modules/gitlore-memory` still exists (a removed submodule) copies the new git directory over the old one (scripts/install/init-submodule.sh, step 4). Read in the code, not run. Actionable now: reproduce it in a bats fixture, then refuse.

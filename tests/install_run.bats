@@ -79,6 +79,9 @@ teardown() { teardown_tmp_repo; }
 @test "install takes no precommit-command argument: the second argument is the remote mode" {
   # The old second argument was the precommit command; remote mode and url
   # moved down one place. "local" in second position is the local-only mode.
+  # The parent has an origin and the gh mock creates a remote, so auto mode
+  # would replace the placeholder: only "local" read as the mode keeps it.
+  git remote add origin "https://github.com/acme/project.git"
   log="$TMP_REPO/gh-calls.log"
   GH_MOCK_LOG="$log" bash "$RUN_INSTALL" memory local
   url=$(git config --file .gitmodules submodule.gitlore-memory.url)

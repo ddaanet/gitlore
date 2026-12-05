@@ -1,3 +1,3 @@
 ## Current task
 
-No work is in flight: the decisions index is split, with history rewrites delegated to their node, and D98 records the SessionStart report of files in Claude Code's default memory directory. The rollout of the 0.17.0 launcher to the sibling repos and the global copy is finished. First action: propose the next item from `TODO.md`.
+No work is in flight. The decisions index is split (history rewrites delegated to their node), D98 records the SessionStart report of files in Claude Code's default memory directory, and install's auto mode creates no memory remote when the parent has no origin; my human partner ruled that `/gitlore:add-tier create` stays exempt from that rule, since a tier is shared by design. Every commit had its review loop end with lows only. First action: propose the release of `dev` onto `main` through `edify:release`, since `dev` carries the auto-mode fix that users get only through a release.
