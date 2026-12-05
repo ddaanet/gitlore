@@ -208,8 +208,10 @@ only an absolute value, fixed at launch, so the redirect is injected at launch
 through the `--settings` flag by a thin `claude` shim (D10) — the user keeps
 typing `claude`, and memory lands in the submodule. The shim redirects only to
 the memory submodule's own path and launches unredirected, with one stderr line
-saying why, when `.gitmodules` names anything else (D68). Shim body, its two
-placements and the `GITLORE_LAUNCHED` sentinel that marks a redirected launch:
+saying why, when `.gitmodules` names anything else (D68). A launch given the
+user's own `--settings` passes through unredirected, since Claude Code keeps
+only the last one. Shim body, its two placements and the `GITLORE_LAUNCHED`
+sentinel that marks a redirected launch:
 [memory-redirect.md](references/memory-redirect.md).
 
 ### Components
