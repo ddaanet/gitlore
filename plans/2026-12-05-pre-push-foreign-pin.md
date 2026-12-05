@@ -37,20 +37,23 @@ a fresh recursive clone exits 128, until someone integrates the commit into
    published by then, which the write-access model allows. Only the tip of each
    ref is checked: a gitlink the tip no longer carries publishes nothing a clone
    checks out.
-3. **Url.** At each pushed tip, the `gitlore-memory` url in `.gitmodules`, a
-   relative one resolved the way git resolves it against the parent's remote,
-   must equal the url memory's module store has as `remote.origin.url`; any
-   other url refuses, naming both. The module store is read through
-   `--git-common-dir`, so the check runs in a worktree where memory is not
-   checked out too, ahead of that branch's early exit. It is skipped when memory
-   has no usable remote (`gitlore_store_has_no_remote`, which also takes the
-   placeholder url) and at a tip with no memory entry. A deliberate move passes
-   without an override: `git submodule set-url` then `git submodule sync`
-   updates both sides. Both urls go through `gitlore_github_https_url` before
-   the comparison: install records the https form in `.gitmodules` while
-   memory's origin keeps the ssh one it was given, and a plain string compare
-   would refuse every push of a normal install. Two spellings of one repository
-   on another host still refuse; that bound is stated in the refusal's docs.
+3. **Url.** At each pushed tip, the url `.gitmodules` records for
+   `GITLORE_SUBMODULE_NAME` must name the same repository as memory's module
+   store's `remote.origin.url`, by `gitlore_same_repo_url`
+   (scripts/lib/resolve-unresolvable.sh, the D64 comparison: https form,
+   userinfo, trailing `/` and `.git`), which install's own `.gitmodules` form
+   satisfies against the ssh origin it keeps; any other url refuses, naming
+   both. A relative url is first resolved against the base `git submodule sync`
+   uses, the current branch's upstream remote, else `origin`, never the remote
+   being pushed to; with neither, the check is skipped. The module store is read
+   through `--git-common-dir`, so the check runs in a worktree where memory is
+   not checked out too, ahead of that branch's early exit. It is skipped when
+   the module store does not exist, when memory has no usable remote
+   (`gitlore_store_has_no_remote`, which also takes the placeholder url) and at
+   a tip with no memory entry. A deliberate move passes without an override:
+   `git submodule set-url` then `git submodule sync` makes the two equal, and
+   moves the push transport to the recorded url's. The refusal names that
+   sequence as the way through.
 4. Worktree where memory is not checked out: the existing warning stays a
    warning (its check reads the module store without a fetch, so a refusal there
    would refuse on a stale tracking ref).
