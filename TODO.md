@@ -13,4 +13,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 
 
+- Pre-push refusal of a foreign memory pin or url, on any pushed branch: decide the plan's open url-move override, then implement. Plan: plans/2026-12-05-pre-push-foreign-pin.md.
+
 - `scripts/cc-hooks/plugin-upgrade-batch.sh:40` defaults to `$HOME/.claude/plugins/installed_plugins.json`, ignoring `CLAUDE_CONFIG_DIR`, the bug `gitlore_cc_memory_dir` had. Read in the code, not run. Actionable now: reproduce it in a bats fixture, then read the variable.

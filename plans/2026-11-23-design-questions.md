@@ -25,7 +25,8 @@ Earlier probes: a branch checkout leaves memory's checkout alone and
 the gitlink takes theirs silently; both sides moved stops with UU memory,
 unaffected by merge=ours, -X ours or ignore=all.
 
-Gaps: nothing stops a foreign gitlink or memory url landing on main. The
+Gaps: nothing stops a foreign gitlink or memory url landing on main; a pre-push
+refusal is decided and planned in plans/2026-12-05-pre-push-foreign-pin.md. The
 parent-merge conflict resolves to memory's own `HEAD`
 (docs/references/branch-model.md); taking in fork memory is dropped. A
 post-merge hook does not fire on a conflicted merge and cannot dispatch the
@@ -34,7 +35,9 @@ memory commits to the memory remote's `live` before any PR review, even when the
 parent remote then rejects the branch (probed 2026-12-05). That is the model:
 write access to the memory remote authorizes pushing to `live`, and no memory
 review is involved. A contributor without it would publish memory for
-integration on a named branch of the memory remote rather than on `live`.
+integration on a named branch of the memory remote rather than on `live`. How
+such a branch is integrated is deferred until an outside contributor's memory
+first arrives.
 
 ## Lost tier gitlink recorded only on the remote
 
