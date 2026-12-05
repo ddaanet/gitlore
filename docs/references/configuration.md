@@ -65,4 +65,4 @@ honors only an absolute value, fixed at launch, so a value written from
 `SessionStart` would not redirect the session that wrote it. The per-project
 redirect is therefore injected at launch by the launcher shim, not written to a
 settings file — see D10 in
-[memory-redirect.md](memory-redirect.md).
+[memory-redirect-decisions.md](memory-redirect-decisions.md).

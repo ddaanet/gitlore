@@ -177,7 +177,9 @@ D91, D93, D94, D95) in [vibe-platform.md](references/vibe-platform.md) and its
 merge dispatch (D96) in
 [vibe-merge-dispatch.md](references/vibe-merge-dispatch.md).
 
-**Memory redirect** — [memory-redirect.md](references/memory-redirect.md)
+**Memory redirect** — [memory-redirect.md](references/memory-redirect.md); the
+rationale and rejected alternatives are in
+[memory-redirect-decisions.md](references/memory-redirect-decisions.md)
 
 - **D10** — the redirect is a launch-time `--settings` shim, not a project
   setting; a verb that opens no session passes through, and Remote Control gets
