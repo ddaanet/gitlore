@@ -39,9 +39,13 @@ walk it and the decisions about how it is carried out are in
   memory.** Memory history is its own concern; nothing in the parent's ref
   layout is mirrored. A parent merge where both sides moved the memory gitlink
   stops with `UU <memory>` and leaves memory's checkout alone; it resolves to
-  memory's own `HEAD` with `git add <memory>`, never to the incoming pin. The
-  other side's memory commits reach this clone through `/gitlore:merge` once
-  they are on the memory remote's `live`, not through the parent merge.
+  memory's own `HEAD` with `git add <memory>`, never to the incoming pin. In a
+  worktree where memory is not checked out, `git add` refuses and
+  `git submodule update` skips the unmerged module; there
+  `git update-index --cacheinfo "160000,$(git rev-parse HEAD:<memory>),<memory>"`
+  keeps this side's pin. The other side's memory commits reach this clone
+  through `/gitlore:merge` once they are on the memory remote's `live`, not
+  through the parent merge.
 
 ## Decisions — D1, D6, D41
 
