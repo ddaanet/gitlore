@@ -39,6 +39,16 @@ elif [ -d "$(git rev-parse --git-common-dir)/modules/gitlore-memory" ] && [ -f "
 fi
 
 if [ "$already_registered" -eq 0 ] && [ "$partial_install" -eq 0 ]; then
+  # A git dir at the module name with no .gitmodules entry and no gitfile at
+  # $mempath is the leftover of a submodule removed earlier. Step 4 would copy
+  # the fresh store's git dir over it, mixing two stores' objects and refs.
+  leftover="$(git rev-parse --git-common-dir)/modules/gitlore-memory"
+  if [ -e "$leftover" ]; then
+    echo "gitlore: nothing was installed: '$leftover' is the git directory of a memory submodule removed earlier, and .gitmodules has no gitlore-memory entry." >&2
+    echo "gitlore: if its history is not needed, delete it with 'rm -rf $(printf '%q' "$leftover")' and re-run install; to keep that store, move the directory elsewhere first." >&2
+    exit 1
+  fi
+
   # 1. Plain init at the target path.
   git init -q "$mempath"
 

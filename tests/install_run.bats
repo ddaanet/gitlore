@@ -318,3 +318,25 @@ teardown() { teardown_tmp_repo; }
   [ ! -d memory ]
   [ ! -f .claude/settings.json ]
 }
+
+@test "install refuses a leftover .git/modules/gitlore-memory when .gitmodules has no entry" {
+  # A submodule removed earlier (entry and worktree gone), its git dir left behind.
+  # Step 4 would copy the fresh store's git dir over that one.
+  bash "$RUN_INSTALL" memory
+  git commit --no-verify -q -m "install gitlore"
+  old_head=$(cat .git/modules/gitlore-memory/HEAD)
+  git rm -q -f --cached memory
+  rm -rf memory .gitmodules
+  printf 'marker\n' > .git/modules/gitlore-memory/leftover-marker
+  before=$(find .git/modules/gitlore-memory -type f | LC_ALL=C sort)
+
+  run bash "$RUN_INSTALL" store
+  [ "$status" -ne 0 ]
+  [[ "$output" == *".git/modules/gitlore-memory"* ]] || false
+  [[ "$output" == *"rm -rf"* ]] || false
+  # The old git dir is untouched and nothing was initialised at the new path.
+  [ "$(cat .git/modules/gitlore-memory/HEAD)" = "$old_head" ]
+  [ "$(find .git/modules/gitlore-memory -type f | LC_ALL=C sort)" = "$before" ]
+  [ -f .git/modules/gitlore-memory/leftover-marker ]
+  [ ! -e store ]
+}

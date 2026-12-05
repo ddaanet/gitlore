@@ -11,7 +11,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
-- Installing at a fresh path when `.gitmodules` has no gitlore entry but `.git/modules/gitlore-memory` still exists (a removed submodule) copies the new git directory over the old one (scripts/install/init-submodule.sh, step 4). Read in the code, not run. Actionable now: reproduce it in a bats fixture, then refuse.
 
 - Find out how Claude Code combines two `--settings` flags: the launcher puts its own ahead of a user's `claude --settings mine.json`, and if only the last one counts, the session is unredirected while `GITLORE_LAUNCHED` says otherwise, so SessionStart does not warn. Needs one real session. Actionable now; already so on 0.16.2.
 
