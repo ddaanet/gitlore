@@ -31,34 +31,6 @@ does not fire on a conflicted merge and cannot dispatch the merger. Same-remote
 contributors appear to publish memory to live at parent push, before PR review
 (read from the hook, not run).
 
-## Tier paths that reach outside the store
-
-`gitlore_tier_paths` (`scripts/lib/util-config.sh`) prints every
-`submodule.*.path` of the memory store's tracked `.gitmodules` unvalidated, and
-consumers join it to the memory path: a path that is absolute or holds `..`
-reaches outside the store. Flagged medium by the automated commit security
-review on 2026-11-12 at `gitlore_retire_store_gates`
-(`scripts/lib/session-gate-cleanup.sh`), where the reach is small: in whatever
-repository the path names, it deletes a `pre-commit` hook only when that hook
-holds gitlore's own wrapper line, and unsets `gitlore.hooksDir`. The other
-consumers are unread. Proposed by the review: refuse such a path in
-`gitlore_tier_paths`, or require a gitlink (mode 160000) in the memory store's
-index. Probed (plans/2026-11-13-parked-red-tests/tier-path-probe.md): the reach
-is wider. A reviewed red suite of 12 tests, green under the fix below in a
-patched copy, is kept beside it as tier_path_escape.bats.parked, with the fix
-text in tier-path-escape-review.md; my human partner sees the fix as part of
-this design, not implemented on its own. A `.gitmodules` entry with no gitlink
-is treated as a tier everywhere, and with a `..` path `gitlore-push` publishes
-the named repository's HEAD to that repository's own `origin` as a new `live`
-branch, exit 0 and silent; bare `..` is the parent repository. A tracked symlink
-in the store and a newline in the path escape as well; an absolute path does
-not, since every consumer prefixes the memory path. Listing only gitlinks of the
-memory index, at any merge stage, closes every route but the newline split,
-which needs its own drop; refusing `..` alone leaves the symlink route open.
-Still open under either fix: the SessionStart tier-description banner reads
-`.gitlore-tiers` entries unchecked against the mounted tiers. The code predates
-the commit the review ran on.
-
 ## Lost tier gitlink recorded only on the remote
 
 A lost tier gitlink recorded only on memory's remote has no remedy once its

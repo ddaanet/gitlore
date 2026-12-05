@@ -143,9 +143,10 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
     gitlore does not police it, only showing such a url cut where it names one.
     gitlore accepts a url from a person in two places, install's url mode and
     `gitlore-add-tier`, and there a url carrying a secret is refused before git
-    takes it (D80). A url already tracked in the repository, such as a tier's in
-    a `.gitmodules` that `SessionStart` initializes, is the repository's,
-    trusted with it.
+    takes it (D80). A url or a tier path already tracked in the repository, such
+    as a tier's in a `.gitmodules` that `SessionStart` initializes, is the
+    repository's, trusted with it: a tier path climbing out of the store is not
+    refused.
 
 ---
 
