@@ -31,6 +31,9 @@ setup() {
   export GH_MOCK_REMOTE_URL="$TMP_REPO/.fake-gh-remote.git"
   git init -q --bare "$GH_MOCK_REMOTE_URL"
 
+  # Auto mode creates a memory remote only for a parent that has an origin.
+  git remote add origin "https://github.com/acme/project.git"
+
   # Build the "origin" by running the real install, then commit the staged
   # artifacts so a clone receives the full committed wiring (.gitmodules,
   # gitlink, settings, sentinel).

@@ -89,8 +89,11 @@ case "$mode" in
     ;;
 
   auto)
-    # Opportunistic gh: only when present AND authenticated.
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    # Matches the parent: no parent origin, no memory remote. Otherwise
+    # opportunistic gh: only when present AND authenticated.
+    if [ -z "$(git config --get remote.origin.url || true)" ]; then
+      local_only_notice
+    elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
       owner=$(gh api user -q .login)
       repo_name=$(gitlore_memory_remote_name)
       visibility=$(gitlore_parent_visibility)

@@ -37,19 +37,37 @@ fake_github_repo() {
   git config --global "url.$bare.insteadOf" "$1"
 }
 
+# Give the parent the origin auto mode matches; without one it creates no remote.
+parent_origin() {
+  git remote add origin "https://github.com/acme/project.git"
+}
+
+@test "auto mode with gh available and a parent with no origin creates no remote" {
+  log="$TMP_REPO/gh-calls.log"
+  GH_MOCK_LOG="$log" run --separate-stderr bash "$RUN_INSTALL" memory
+  [ "$status" -eq 0 ]
+  [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "$GITLORE_T_PLACEHOLDER_URL" ]
+  [ -z "$(git -C memory config --get remote.origin.url || true)" ]
+  [[ "$stderr" == *"installed local-only"* ]]
+  [ ! -f "$log" ] || ! grep -q 'repo create' "$log"
+}
+
 @test "install configures memory submodule remote via gh repo create" {
+  parent_origin
   bash "$RUN_INSTALL" memory
   url=$(git -C memory config --get remote.origin.url || true)
   [ -n "$url" ]
 }
 
 @test "install rewrites .gitmodules URL from placeholder to real remote" {
+  parent_origin
   bash "$RUN_INSTALL" memory
   url=$(git config --file .gitmodules submodule.gitlore-memory.url)
   [[ "$url" != *"$GITLORE_T_PLACEHOLDER_URL"* ]]
 }
 
 @test "install records gh repo create with --private (no --source flag)" {
+  parent_origin
   log="$TMP_REPO/gh-calls.log"
   GH_MOCK_LOG="$log" bash "$RUN_INSTALL" memory
   grep -q 'repo create' "$log"
@@ -70,6 +88,7 @@ fake_github_repo() {
 }
 
 @test "install aborts cleanly when gh repo create fails (name collision)" {
+  parent_origin
   GH_MOCK_EXIT_REPO_CREATE=1 \
     GH_MOCK_STDERR_REPO_CREATE="GraphQL: Name already exists on this account" \
     run --separate-stderr bash "$RUN_INSTALL" memory
@@ -80,6 +99,7 @@ fake_github_repo() {
 }
 
 @test "install names no resolve command when the created remote's url cannot be read" {
+  parent_origin
   unset GH_MOCK_REMOTE_URL
   run --separate-stderr bash "$RUN_INSTALL" memory
   [ "$status" -ne 0 ]
@@ -114,6 +134,7 @@ fake_github_repo() {
 }
 
 @test "install is idempotent (no second gh repo create call on re-run)" {
+  parent_origin
   log="$TMP_REPO/gh-calls.log"
   GH_MOCK_LOG="$log" bash "$RUN_INSTALL" memory
   GH_MOCK_LOG="$log" bash "$RUN_INSTALL" memory

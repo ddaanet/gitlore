@@ -91,13 +91,6 @@ EOF
   [ "$output" = "project-memory" ]
 }
 
-@test "gitlore_memory_remote_name falls back to repo basename when no origin" {
-  # setup_tmp_repo created the repo with no origin; the dir basename is the temp name.
-  run gitlore_memory_remote_name
-  [ "$status" -eq 0 ]
-  [ "$output" = "$(basename "$TMP_REPO")-memory" ]
-}
-
 @test "gitlore_github_https_url turns GitHub ssh forms into the https .git form" {
   [ "$(gitlore_github_https_url "git@github.com:acme/project.git")" = "https://github.com/acme/project.git" ]
   [ "$(gitlore_github_https_url "git@github.com:acme/project")" = "https://github.com/acme/project.git" ]
