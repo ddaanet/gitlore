@@ -30,12 +30,11 @@ parent-merge conflict resolves to memory's own `HEAD`
 (docs/references/branch-model.md); taking in fork memory is dropped. A
 post-merge hook does not fire on a conflicted merge and cannot dispatch the
 merger. A same-remote contributor's `git push origin feature` publishes their
-memory commits to the memory remote's `live` before any PR review: the pre-push
-hook ignores the refs being pushed and always runs `gitlore_push_stores`, and
-the memory push lands even when the parent remote then rejects the branch. A
-contributor whose memory diverged from `origin/live` gets a prepared merge and a
-blocked parent push instead (probed 2026-12-05, bats fixture with two bare
-remotes and the hook wired as install does).
+memory commits to the memory remote's `live` before any PR review, even when the
+parent remote then rejects the branch (probed 2026-12-05). That is the model:
+write access to the memory remote authorizes pushing to `live`, and no memory
+review is involved. A contributor without it would publish memory for
+integration on a named branch of the memory remote rather than on `live`.
 
 ## Lost tier gitlink recorded only on the remote
 
