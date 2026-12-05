@@ -138,8 +138,8 @@ teardown_tmp_repo() {
 # leaving the fixture: `direnv allow` records under XDG_DATA_HOME
 # (default $HOME/.local/share), without direnv the global shim goes under
 # GITLORE_HOME (default $HOME/.gitlore), and gitlore_cc_memory_dir reads
-# $HOME/.claude/projects. Every one of them is pointed at a directory of the
-# test's own, outside the fixture repo so the repo's status is not disturbed.
+# ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects (CLAUDE_CONFIG_DIR is unset here).
+# Every one of them is pointed at a directory of the test's own, outside the fixture repo so the repo's status is not disturbed.
 # Needs BATS_TEST_TMPDIR, so it runs from setup, never at load time.
 isolate_home() {
   export HOME="$BATS_TEST_TMPDIR/home"

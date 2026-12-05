@@ -250,10 +250,11 @@ memory-and-tiers `gitlore_exclude_masks`.
 **D98 — SessionStart reports files in Claude Code's default memory directory**
 
 A session that runs without the redirect (D10) writes its facts to
-`~/.claude/projects/<encoded>/memory/`, where no store versions or shares them.
-`SessionStart` counts them and names the directory, to the user and to the
-agent, at every start until they are gone. What counts, and which directory it
-is, are in [session.md](session.md#files-in-the-default-directory).
+`${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<encoded>/memory/`, where no store
+versions or shares them. `SessionStart` counts them and names the directory, to
+the user and to the agent, at every start until they are gone. What counts, and
+which directory it is, are in
+[session.md](session.md#files-in-the-default-directory).
 
 **The hook writes nothing there.** Whether a file is a fact worth keeping is a
 judgement, which a script does not make (D7): the agent offers a review, holds

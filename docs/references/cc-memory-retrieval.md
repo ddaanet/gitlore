@@ -34,7 +34,8 @@ cross-checked against the session's transcript JSONL.
   traversal or `[[link]]`-following at retrieval is evidenced.
 - `autoMemoryDirectory` is a single path; no public
   `teamMemoryDirectory`/multi-root key. Default when unset:
-  `~/.claude/projects/<hash>/memory/`, project-scoped only.
+  `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<hash>/memory/`, project-scoped
+  only.
 
 **Resolved empirically (2026-07-14, `--print` sentinel probes):**
 - Per-file attachment fires under `--print` and the body is surfaced (positive

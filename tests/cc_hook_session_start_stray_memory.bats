@@ -138,7 +138,12 @@ NOTE
   STRAY="$CLAUDE_CONFIG_DIR/projects/$(cc_key "$TMP_REPO")/memory"
   mkdir -p "$STRAY"
   printf 'fact\n' > "$STRAY/a fact.md"
+  HOME_STRAY=$(cc_dir_of "$TMP_REPO")
+  mkdir -p "$HOME_STRAY"
+  printf 'decoy\n' > "$HOME_STRAY/decoy.md"
   assert_stray_notice "1 file"
+  [[ "$output" == *"$STRAY"* ]]
+  [[ "$output" != *"$HOME_STRAY"* ]]
 }
 
 # The Claude Code key of an ASCII path.
