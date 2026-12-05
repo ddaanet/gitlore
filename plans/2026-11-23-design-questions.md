@@ -25,11 +25,17 @@ Earlier probes: a branch checkout leaves memory's checkout alone and
 the gitlink takes theirs silently; both sides moved stops with UU memory,
 unaffected by merge=ours, -X ours or ignore=all.
 
-Gaps: nothing stops a foreign gitlink landing on main, the parent-merge conflict
-has no documented resolution, nothing takes in fork memory. A post-merge hook
-does not fire on a conflicted merge and cannot dispatch the merger. Same-remote
-contributors appear to publish memory to live at parent push, before PR review
-(read from the hook, not run).
+Gaps: nothing stops a foreign gitlink or memory url landing on main. The
+parent-merge conflict resolves to memory's own `HEAD`
+(docs/references/branch-model.md); taking in fork memory is dropped. A
+post-merge hook does not fire on a conflicted merge and cannot dispatch the
+merger. A same-remote contributor's `git push origin feature` publishes their
+memory commits to the memory remote's `live` before any PR review: the pre-push
+hook ignores the refs being pushed and always runs `gitlore_push_stores`, and
+the memory push lands even when the parent remote then rejects the branch. A
+contributor whose memory diverged from `origin/live` gets a prepared merge and a
+blocked parent push instead (probed 2026-12-05, bats fixture with two bare
+remotes and the hook wired as install does).
 
 ## Lost tier gitlink recorded only on the remote
 

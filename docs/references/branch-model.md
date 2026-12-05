@@ -35,9 +35,13 @@ walk it and the decisions about how it is carried out are in
   and its local `live` against its own `origin/live` (prepared by the take and
   the publish). Both reduce to "my pending commit vs the authoritative side",
   which is why one merge machinery serves memory and tiers alike (D6, D41).
-- **Parent branch switches, rebases and force-pushes are independent of
+- **Parent branch switches, rebases, merges and force-pushes are independent of
   memory.** Memory history is its own concern; nothing in the parent's ref
-  layout is mirrored.
+  layout is mirrored. A parent merge where both sides moved the memory gitlink
+  stops with `UU <memory>` and leaves memory's checkout alone; it resolves to
+  memory's own `HEAD` with `git add <memory>`, never to the incoming pin. The
+  other side's memory commits reach this clone through `/gitlore:merge` once
+  they are on the memory remote's `live`, not through the parent merge.
 
 ## Decisions — D1, D6, D41
 
