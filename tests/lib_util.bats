@@ -206,6 +206,12 @@ EOF
   [ "$(gitlore_cc_memory_dir "/a b.c_d")" = "/h/.claude/projects/-a-b-c-d/memory" ]
 }
 
+@test "gitlore_cc_memory_dir roots at CLAUDE_CONFIG_DIR when it is set" {
+  export HOME=/h
+  export CLAUDE_CONFIG_DIR="/c d/cfg"
+  [ "$(gitlore_cc_memory_dir "/a b")" = "/c d/cfg/projects/-a-b/memory" ]
+}
+
 @test "gitlore_cc_memory_dir encodes alike under a UTF-8 and the C locale" {
   export HOME=/h
   path=$(printf '/a\303\251\360\237\230\200\342\202\254b')

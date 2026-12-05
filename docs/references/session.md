@@ -175,17 +175,18 @@ session's cwd away from the repo whose memory is redirected. See D15.
 
 ## Files in the default directory
 
-Claude Code's default memory directory, `~/.claude/projects/<encoded>/memory/`,
-collects facts whenever a session runs without the redirect, and install leaves
-its migration stub there ([installation.md](installation.md)). `SessionStart`
-counts the files in it, at any depth, other than hidden ones and an untouched
-stub: facts with no stub, files beside one, and a stub whose text was added to
-or changed. Either wording releases have written counts as untouched. With one
-or more, the user gets the count and the path, and the agent gets the path and
-the acts: offer a review, hold each fact against `memory-writing`, write those
-that pass into the store, and remove only the files the user agrees to remove. A
-directory that is missing, empty or holds only the untouched stub says nothing.
-The hook reads the directory and never writes to it (D98,
+Claude Code's default memory directory,
+`${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<encoded>/memory/`, collects facts
+whenever a session runs without the redirect, and install leaves its migration
+stub there ([installation.md](installation.md)). `SessionStart` counts the files
+in it, at any depth, other than hidden ones and an untouched stub: facts with no
+stub, files beside one, and a stub whose text was added to or changed. Either
+wording releases have written counts as untouched. With one or more, the user
+gets the count and the path, and the agent gets the path and the acts: offer a
+review, hold each fact against `memory-writing`, write those that pass into the
+store, and remove only the files the user agrees to remove. A directory that is
+missing, empty or holds only the untouched stub says nothing. The hook reads the
+directory and never writes to it (D98,
 [session-decisions.md](session-decisions.md)).
 
 Claude Code (read in the 2.1.336 bundle) keys the default on a root that is not

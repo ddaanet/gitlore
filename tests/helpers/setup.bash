@@ -12,6 +12,11 @@ unset CDPATH
 # into that project. A test that needs it sets it itself.
 unset CLAUDE_PROJECT_DIR
 
+# gitlore_cc_memory_dir roots Claude Code's projects at it, so a value inherited
+# from the developer's shell would point a run at their real config directory.
+# A test that needs it sets it itself.
+unset CLAUDE_CONFIG_DIR
+
 # Several messages have an agent arm and a user arm chosen by CLAUDECODE, and
 # preflight warns on CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: inherited from the
 # session that runs the gates, either one picks a test's variant for it. A test

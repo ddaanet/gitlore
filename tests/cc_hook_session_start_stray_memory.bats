@@ -132,6 +132,15 @@ NOTE
   assert_stray_notice "1 file"
 }
 
+# Claude Code keeps its projects under CLAUDE_CONFIG_DIR when that is set.
+@test "files under CLAUDE_CONFIG_DIR's projects are reported, not those under HOME" {
+  export CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/cfg dir"
+  STRAY="$CLAUDE_CONFIG_DIR/projects/$(cc_key "$TMP_REPO")/memory"
+  mkdir -p "$STRAY"
+  printf 'fact\n' > "$STRAY/a fact.md"
+  assert_stray_notice "1 file"
+}
+
 # The Claude Code key of an ASCII path.
 cc_key() { printf '%s' "$1" | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g'; }
 

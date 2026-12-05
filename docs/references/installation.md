@@ -65,10 +65,11 @@ has no `.git` (registered but not checked out).
    directory named and the `rm -rf` or move that clears it, because step 7's
    absorb would copy the new git directory over it.
 6. Seed memory content inside the submodule worktree:
-   - If existing auto-memory exists at `~/.claude/projects/<hash>/memory/` and
-     holds anything, copy it in. No dir, an empty one, or a migration stub
-     copies nothing, the last because the stub's own text says not to add memory
-     where it sits. After a copy the directory holds the stub alone.
+   - If existing auto-memory exists at `<config>/projects/<hash>/memory/`
+     (`<config>` is `$CLAUDE_CONFIG_DIR`, else `~/.claude`) and holds anything,
+     copy it in. No dir, an empty one, or a migration stub copies nothing, the
+     last because the stub's own text says not to add memory where it sits.
+     After a copy the directory holds the stub alone.
    - Then scaffold a `MEMORY.md` index file if the store has none — as owed to a
      migration that carried facts but no index as to a store with nothing to
      migrate. A store with no root index composes nothing, no index check guards
