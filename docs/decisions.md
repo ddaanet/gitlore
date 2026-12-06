@@ -9,12 +9,12 @@ lives in the `docs/references/` node its group names, one hop away, and
 `tools/check-docs-links.py` gates that every conclusion here has an argument
 there and every argument there a conclusion here.
 
-Three clusters are delegated, because each is read only while changing its own
+Four clusters are delegated, because each is read only while changing its own
 subsystem. The index keeps one entry naming the decisions and their nodes; for
-history rewrites and the install-time and platform surfaces each node opens with
-the conclusion lines and the rejected alternatives by name, in this file's form;
-for tiered memory each node concludes in its opening and names its rejected
-alternatives there.
+history rewrites, the install-time and platform surfaces and the memory redirect
+each node opens with the conclusion lines and the rejected alternatives by name,
+in this file's form; for tiered memory each node concludes in its opening and
+names its rejected alternatives there.
 
 ---
 
@@ -177,33 +177,11 @@ D91, D93, D94, D95) in [vibe-platform.md](references/vibe-platform.md) and its
 merge dispatch (D96) in
 [vibe-merge-dispatch.md](references/vibe-merge-dispatch.md).
 
-**Memory redirect** — [memory-redirect.md](references/memory-redirect.md); the
-rationale and rejected alternatives are in
-[memory-redirect-decisions.md](references/memory-redirect-decisions.md)
-
-- **D10** — the redirect is a launch-time `--settings` shim, not a project
-  setting; a verb that opens no session passes through, Remote Control gets the
-  settings as a file after its verb, and a launch given the user's own
-  `--settings` passes through unredirected, because only the last counts
-- **D68** — the shim injects only the memory submodule's own path, refusing
-  cheapest first: a control character (the path unshown); an absolute path; a
-  `..` or `.` component; a `.git` or `.gitlore` component, or a `.claude`
-  component not followed directly by `memory`, all case-insensitive; a nearest
-  existing ancestor that does not resolve under the physical root, or whose
-  resolved path plus the part not yet created is the root or breaks the same
-  control-directory rule; a path the index does not hold only as mode-160000
-  entries, at any stage. A refusal is one stderr line, then claude launches
-  unredirected
-
-*Rejected:* `autoMemoryDirectory` in project settings · the same key in global
-`~/.claude/settings.json` · `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` via `.envrc` ·
-an explicit `gitlore` launch command instead of shadowing `claude` · a
-lookup-only strip · header recognition · a forward-only search · injecting after
-the subcommand · canonicalizing the memory directory alone · a `*..*` glob for
-traversal · a silent passthrough on refusal · patching a consumer's generated
-copy · containment under the root as the whole test · refusing every `.claude`
-component · requiring exactly one index entry · reading the gitlink from `HEAD`
-instead of the index.
+**Memory redirect** — read while changing the launch-time shim, its refusals or
+where the redirect lands. The node opens with its conclusions and names its
+rejected alternatives: the shim and its path containment (D10, D68) in
+[memory-redirect-decisions.md](references/memory-redirect-decisions.md); the
+mechanism is in [memory-redirect.md](references/memory-redirect.md).
 
 **The session** — what SessionStart says to whom, why it moves memory nowhere,
 and what it keeps every store from staging.
@@ -326,6 +304,6 @@ check.
 
 Each is named on the *Rejected* line of its decision group above, or of its
 delegated node's opening for history rewrites, the install-time and platform
-surfaces and tiered memory, and argued in the node. A decision that is later
-inverted or retired is deleted from the index and its node, with its why in the
-deleting commit (D72).
+surfaces, the memory redirect and tiered memory, and argued in the node. A
+decision that is later inverted or retired is deleted from the index and its
+node, with its why in the deleting commit (D72).

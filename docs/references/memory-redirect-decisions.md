@@ -5,6 +5,30 @@ out. The shim body, its placements and the *Memory Redirect Launcher* and
 *Memory-path containment* sections these texts cite are in
 [memory-redirect.md](memory-redirect.md).
 
+- **D10** — the redirect is a launch-time `--settings` shim, not a project
+  setting; a verb that opens no session passes through, Remote Control gets the
+  settings as a file after its verb, and a launch given the user's own
+  `--settings` passes through unredirected, because only the last counts
+- **D68** — the shim injects only the memory submodule's own path, refusing
+  cheapest first: a control character (the path unshown); an absolute path; a
+  `..` or `.` component; a `.git` or `.gitlore` component, or a `.claude`
+  component not followed directly by `memory`, all case-insensitive; a nearest
+  existing ancestor that does not resolve under the physical root, or whose
+  resolved path plus the part not yet created is the root or breaks the same
+  control-directory rule; a path the index does not hold only as mode-160000
+  entries, at any stage. A refusal is one stderr line, then claude launches
+  unredirected
+
+*Rejected:* `autoMemoryDirectory` in project settings · the same key in global
+`~/.claude/settings.json` · `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` via `.envrc` ·
+an explicit `gitlore` launch command instead of shadowing `claude` · a
+lookup-only strip · header recognition · a forward-only search · injecting after
+the subcommand · canonicalizing the memory directory alone · a `*..*` glob for
+traversal · a silent passthrough on refusal · patching a consumer's generated
+copy · containment under the root as the whole test · refusing every `.claude`
+component · requiring exactly one index entry · reading the gitlink from `HEAD`
+instead of the index.
+
 ---
 
 **D10 — Memory redirect via a launch-time `--settings` shim, not project
