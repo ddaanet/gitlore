@@ -22,22 +22,27 @@ reads its stdin whole into a variable first, since `gitlore_push_stores` runs
 fetches, pushes and ssh that can consume it, skipping deleted refs and
 non-commits. After the push returns, which leaves `origin/live` current, each
 tip's gitlink must be `origin/live` or an ancestor; a pin memory's store lacks
-counts as foreign. Memory with no remote skips the pin check, as does a tip
-without the gitlink; only a tip is checked, because a gitlink it no longer
-carries publishes nothing. The url `.gitmodules` records must name the
-repository of the module store's `remote.origin.url` by `gitlore_same_repo_url`
-(the D64 comparison, satisfied by install's https form against its ssh origin);
-a relative url resolves against the base `git submodule sync` uses, never the
-pushed remote. The module store is read through `--git-common-dir`, so a
-worktree without memory checked out is checked too, while its missing-checkout
-warning stays one, since a refusal there would rest on a stale tracking ref.
-`git submodule set-url` then `sync` is the deliberate move; a ref whose
-`.gitmodules` is behind a move memory already made takes the other way, merging
-the change that moved it or committing memory's current url on that ref, since
-`set-url` to the old url moves memory back. The refusal names both. Urls print
-per D80, on the user's line only. No override exists: a CI check, a post-merge
-warning, a config override or the remote history's url each fail where the hook
-runs before publication; a forge web-button merge never runs it.
+counts as foreign. The gitlink is read at the path the tip's own `.gitmodules`
+records for `submodule.gitlore-memory.path`, not this checkout's memory path:
+the gitlore-memory entry is memory's identity, so a tip without `.gitmodules` or
+without that entry has no memory and is skipped, and memory recorded under
+another submodule name is not checked, by design. Memory with no remote skips
+the pin check, as does a tip without the gitlink; only a tip is checked, because
+a gitlink it no longer carries publishes nothing. The url `.gitmodules` records
+must name the repository of the module store's `remote.origin.url` by
+`gitlore_same_repo_url` (the D64 comparison, satisfied by install's https form
+against its ssh origin); a relative url resolves against the base
+`git submodule sync` uses, never the pushed remote. The module store is read
+through `--git-common-dir`, so a worktree without memory checked out is checked
+too, while its missing-checkout warning stays one, since a refusal there would
+rest on a stale tracking ref. `git submodule set-url` then `sync` is the
+deliberate move; a ref whose `.gitmodules` is behind a move memory already made
+takes the other way, merging the change that moved it or committing memory's
+current url on that ref, since `set-url` to the old url moves memory back. The
+refusal names both. Urls print per D80, on the user's line only. No override
+exists: a CI check, a post-merge warning, a config override or the remote
+history's url each fail where the hook runs before publication; a forge
+web-button merge never runs it.
 
 ## Decision — D99
 

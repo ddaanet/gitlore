@@ -250,6 +250,25 @@ EOF
   [ -z "$(remote_ref stray-pin)" ]
 }
 
+# The pin is read where the pushed tip's own .gitmodules puts memory, which a
+# checkout still at the old path cannot see.
+@test "a tip that moves memory's path and carries a foreign pin is refused" {
+  git checkout -q -b moved-path
+  pin=$(foreign_commit)
+  git rm -q --cached memory
+  git config -f .gitmodules submodule.gitlore-memory.path "moved memory"
+  git add .gitmodules
+  git update-index --add --cacheinfo "160000,$pin,moved memory"
+  git commit -q -m "move memory and pin it foreign"
+  # Pushed from main, whose memory sits at the old path.
+  git checkout -q main
+  run --separate-stderr git push -q origin moved-path
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"moved-path"* ]]
+  [[ "$stderr" == *"${pin:0:7}"* ]]
+  [ -z "$(remote_ref moved-path)" ]
+}
+
 @test "memory with no remote skips both checks" {
   git -C memory remote remove origin
   pin_memory "$(foreign_commit)"
