@@ -194,13 +194,18 @@ readonly GITLORE_PENDING_REF="refs/gitlore/pending"
 # locale so it does not follow the user's: drop the continuation bytes
 # (\200-\277), double each 4-byte lead (\360-\367), dash the rest. The >200-char
 # truncate+hash fallback is out of scope — repo abs paths that long are
-# vanishingly rare. The base is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}`, as in CC.
+# vanishingly rare. The base is gitlore_cc_config_dir.
 # Args: $1 = repo root abs path.
 gitlore_cc_memory_dir() {
   local root="$1" encoded
   encoded=$(printf '%s' "$root" | LC_ALL=C tr -d '\200-\277' \
     | LC_ALL=C sed $'s/[\360-\367]/--/g' | LC_ALL=C tr -c 'A-Za-z0-9' '-')
-  printf '%s\n' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$encoded/memory"
+  printf '%s\n' "$(gitlore_cc_config_dir)/projects/$encoded/memory"
+}
+
+# Print Claude Code's config dir, as CC resolves it.
+gitlore_cc_config_dir() {
+  printf '%s\n' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 }
 
 # Exit 0 if $1 is a CC auto-memory dir whose MEMORY.md is our migration

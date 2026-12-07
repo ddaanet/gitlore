@@ -89,6 +89,20 @@ remote_ref() {
   git --git-dir="$PARENT_REMOTE" rev-parse -q --verify "$1" || true
 }
 
+# Point memory's origin at a fresh bare copy of its remote at directory $1.
+relocate_memory_origin() {
+  git clone -q --bare "$MEMORY_REMOTE" "$1"
+  git -C memory remote set-url origin "$1"
+}
+
+# Push branch $1 to remote $2 (default origin) and assert it passes and the
+# parent remote holds the branch tip.
+push_passes() {
+  run --separate-stderr git push -q "${2:-origin}" "$1"
+  [ "$status" -eq 0 ]
+  [ "$(remote_ref "$1")" = "$(git rev-parse "$1")" ]
+}
+
 @test "the wired hook publishes memory's live before a parent push carrying its pin" {
   advance_memory 1
   pin_memory "$(git -C memory rev-parse live)"
@@ -360,27 +374,52 @@ EOF
   # The ssh origin is what the check reads; its transport stays local.
   git -C memory config "url.$MEMORY_REMOTE.insteadOf" "$ssh_url"
   record_memory_url https://github.com/example/memory.git
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+  push_passes main
 }
 
 @test "a relative .gitmodules url resolved against the upstream remote passes when it names memory's origin" {
-  git clone -q --bare "$MEMORY_REMOTE" "$REMOTES/memory.git"
-  git -C memory remote set-url origin "$REMOTES/memory.git"
+  relocate_memory_origin "$REMOTES/memory.git"
   record_memory_url ../memory.git
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+  push_passes main
 }
 
 @test "a ./ relative .gitmodules url resolves under the upstream remote's url" {
-  git clone -q --bare "$MEMORY_REMOTE" "$PARENT_REMOTE/memory.git"
-  git -C memory remote set-url origin "$PARENT_REMOTE/memory.git"
+  relocate_memory_origin "$PARENT_REMOTE/memory.git"
   record_memory_url ./memory.git
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+  push_passes main
+}
+
+# Serve the pushes from a copy of the plugin whose hook sees `git config --blob`
+# fail with status 128 for the memory key $1 (url, path). Git itself reports a
+# blob it cannot load as status 1, so only a stub reaches that arm.
+stub_blob_read_failure() {
+  plugin="$BATS_TEST_TMPDIR/plugin"
+  mkdir -p "$plugin"
+  cp -R "$PLUGIN_ROOT/scripts" "$plugin/"
+  cat >> "$plugin/scripts/lib/util.sh" <<STUB
+git() { case "\$*" in *"config --blob"*".$1") return 128 ;; esac; command git "\$@"; }
+STUB
+  git config gitlore.hooksDir "$plugin/scripts/git-hooks"
+}
+
+@test "a .gitmodules url that cannot be read at a pushed tip aborts the push" {
+  stub_blob_read_failure url
+  git checkout -q -b other
+  git commit -q --allow-empty -m "another commit"
+  run --separate-stderr git push -q origin other
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"could not read "*".gitmodules, so the memory url cannot be checked."* ]]
+  [ -z "$(remote_ref other)" ]
+}
+
+@test "a .gitmodules path that cannot be read at a pushed tip aborts the push" {
+  stub_blob_read_failure path
+  git checkout -q -b other
+  git commit -q --allow-empty -m "another commit"
+  run --separate-stderr git push -q origin other
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"could not read "*".gitmodules, so the memory pin cannot be checked."* ]]
+  [ -z "$(remote_ref other)" ]
 }
 
 @test "a refusal prints a url without its password" {
@@ -401,8 +440,7 @@ EOF
 }
 
 @test "a relative url resolves against the upstream remote, not the remote pushed to" {
-  git clone -q --bare "$MEMORY_REMOTE" "$REMOTES/memory.git"
-  git -C memory remote set-url origin "$REMOTES/memory.git"
+  relocate_memory_origin "$REMOTES/memory.git"
   mirror="$BATS_TEST_TMPDIR/mirror/parent.git"
   git init -q --bare "$mirror"
   git remote add mirror "$mirror"
@@ -416,22 +454,17 @@ EOF
   upstream="$BATS_TEST_TMPDIR/upstream/parent.git"
   git init -q --bare "$upstream"
   git remote add up "$upstream"
-  git clone -q --bare "$MEMORY_REMOTE" "$BATS_TEST_TMPDIR/upstream/memory.git"
-  git -C memory remote set-url origin "$BATS_TEST_TMPDIR/upstream/memory.git"
+  relocate_memory_origin "$BATS_TEST_TMPDIR/upstream/memory.git"
   git config branch.main.remote up
   record_memory_url ../memory.git
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+  push_passes main
 }
 
 @test "a relative url with neither an upstream nor an origin remote skips the url check" {
   git remote remove origin
   [ -z "$(git config --get branch.main.remote || true)" ]
   record_memory_url ../elsewhere.git
-  run --separate-stderr git push -q "$PARENT_REMOTE" main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+  push_passes main "$PARENT_REMOTE"
 }
 
 @test "a clone with no memory module store skips the url check" {

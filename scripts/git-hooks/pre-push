@@ -65,6 +65,26 @@ gitlore_submodule_base_url() {
   return 1
 }
 
+# Print the value of the memory submodule entry's key $2 that the .gitmodules
+# at tip $1 records. Status 0 with the value; 1 when the tip has no .gitmodules
+# or no such key (a tip with no memory entry); 2 when .gitmodules cannot be read,
+# after printing a message to stderr naming $3, what the read was for. Run in a
+# `$(...)` subshell, so it returns 2 for the caller to `exit 1` on.
+# Args: $1 = tip commit, $2 = key (url, path), $3 = what cannot be checked.
+gitlore_tip_memory_entry() {
+  local tip="$1" key="$2" what="$3" rc=0 value
+  [ -n "$(git ls-tree "$tip" -- .gitmodules)" ] || return 1
+  value=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.$key") || rc=$?
+  case "$rc" in
+    0) printf '%s\n' "$value" ;;
+    # Status 1 is `--get` on a missing key.
+    1) return 1 ;;
+    *)
+      printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory $what cannot be checked." >&2
+      return 2 ;;
+  esac
+}
+
 mempath=$(gitlore_memory_path) || mempath=""
 
 # Each pushed ref with a commit tip, one "<remote ref> <tip>" line. A deleted ref
@@ -96,18 +116,8 @@ if [ -n "$mempath" ] && [ -d "$modstore" ] && ! gitlore_store_has_no_remote "$mo
   origin=$(git -C "$modstore" config --get remote.origin.url)
   while read -r rref tip; do
     [ -n "$tip" ] || continue
-    # A tip with no .gitmodules has no url to check.
-    [ -n "$(git ls-tree "$tip" -- .gitmodules)" ] || continue
-    rc=0
-    recorded=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.url") || rc=$?
-    case "$rc" in
-      0) ;;
-      # Status 1 is `--get` on a missing key: a tip with no memory entry.
-      1) continue ;;
-      *)
-        printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory url cannot be checked." >&2
-        exit 1 ;;
-    esac
+    # A tip with no .gitmodules or no memory entry has no url to check.
+    recorded=$(gitlore_tip_memory_entry "$tip" url "url") || { [ "$?" -eq 1 ] && continue; exit 1; }
     url=$recorded
     case "$recorded" in
       ./*|../*)
@@ -166,16 +176,7 @@ if ! gitlore_store_has_no_remote "$mempath"; then
     [ -n "$tip" ] || continue
     # The gitlink sits where the tip's own .gitmodules puts memory: the
     # gitlore-memory entry is memory's identity, so a tip without it has none.
-    [ -n "$(git ls-tree "$tip" -- .gitmodules)" ] || continue
-    rc=0
-    tippath=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.path") || rc=$?
-    case "$rc" in
-      0) ;;
-      1) continue ;;
-      *)
-        printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory pin cannot be checked." >&2
-        exit 1 ;;
-    esac
+    tippath=$(gitlore_tip_memory_entry "$tip" path "pin") || { [ "$?" -eq 1 ] && continue; exit 1; }
     entry=$(git ls-tree "$tip" -- "$tippath")
     case "$entry" in "160000 commit "*) ;; *) continue ;; esac
     pin=${entry#160000 commit }
