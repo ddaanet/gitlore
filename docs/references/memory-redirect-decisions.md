@@ -23,9 +23,11 @@ out. The shim body, its placements and the *Memory Redirect Launcher* and
 `~/.claude/settings.json` · `CLAUDE_COWORK_MEMORY_PATH_OVERRIDE` via `.envrc` ·
 an explicit `gitlore` launch command instead of shadowing `claude` · a
 lookup-only strip · header recognition · a forward-only search · injecting after
-the subcommand · canonicalizing the memory directory alone · a `*..*` glob for
-traversal · a silent passthrough on refusal · patching a consumer's generated
-copy · containment under the root as the whole test · refusing every `.claude`
+the subcommand · Remote Control's settings file in a temp directory or
+`~/.gitlore/` · merging the user's `--settings` into the redirect ·
+canonicalizing the memory directory alone · a `*..*` glob for traversal · a
+silent passthrough on refusal · patching a consumer's generated copy ·
+containment under the root as the whole test · refusing every `.claude`
 component · requiring exactly one index entry · reading the gitlink from `HEAD`
 instead of the index.
 

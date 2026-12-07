@@ -25,9 +25,11 @@ Earlier probes: a branch checkout leaves memory's checkout alone and
 the gitlink takes theirs silently; both sides moved stops with UU memory,
 unaffected by merge=ours, -X ours or ignore=all.
 
-Gaps: nothing stops a foreign gitlink or memory url landing on main; a pre-push
-refusal is decided and planned in plans/2026-12-05-pre-push-foreign-pin.md. The
-parent-merge conflict resolves to memory's own `HEAD`
+Gaps: pre-push refuses a foreign memory pin (D99,
+docs/references/pre-push-foreign-pin.md); nothing stops a foreign memory url
+landing on main. The url check was removed; if it returns, once the need is
+established, it is a pre-commit hook whose remedy is fixing either diverging url
+by hand. The parent-merge conflict resolves to memory's own `HEAD`
 (docs/references/branch-model.md); taking in fork memory is dropped. A
 post-merge hook does not fire on a conflicted merge and cannot dispatch the
 merger. A same-remote contributor's `git push origin feature` publishes their

@@ -36,7 +36,7 @@ it lands on `PATH` differs. It is `#!/usr/bin/env sh`:
 
 # Remote Control (remote-control|rc|remote|sync|bridge): rc=$1
 # any launch with a --settings of the user's own: exec "$real" "$@" (see
-# "Remote Control takes a file after the verb" below)
+# "A --settings of the user's own passes the launch through" below)
 
 # in a gitlore-enabled repo? cheap git checks first, so jq only runs for actual gitlore repos
 root=$(git rev-parse --show-toplevel 2>/dev/null)
