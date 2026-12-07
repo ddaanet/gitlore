@@ -279,6 +279,7 @@ EOF
   [[ "$stderr" == *"$MEMORY_REMOTE"* ]]
   [[ "$stderr" == *"git submodule set-url"* ]]
   [[ "$stderr" == *"git submodule sync"* ]]
+  [[ "$stderr" == *"merge the change that moved it"* ]]
   [ -z "$(remote_ref moved-url)" ]
 }
 

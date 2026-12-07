@@ -31,11 +31,13 @@ a relative url resolves against the base `git submodule sync` uses, never the
 pushed remote. The module store is read through `--git-common-dir`, so a
 worktree without memory checked out is checked too, while its missing-checkout
 warning stays one, since a refusal there would rest on a stale tracking ref.
-`git submodule set-url` then `sync` is the deliberate move, which the refusal
-names. Urls print per D80, on the user's line only. No override exists: a CI
-check, a post-merge warning, a config override or the remote history's url each
-fail where the hook runs before publication; a forge web-button merge never runs
-it.
+`git submodule set-url` then `sync` is the deliberate move; a ref whose
+`.gitmodules` is behind a move memory already made takes the other way, merging
+the change that moved it or committing memory's current url on that ref, since
+`set-url` to the old url moves memory back. The refusal names both. Urls print
+per D80, on the user's line only. No override exists: a CI check, a post-merge
+warning, a config override or the remote history's url each fail where the hook
+runs before publication; a forge web-button merge never runs it.
 
 ## Decision — D99
 
@@ -58,9 +60,10 @@ the pin it warned about.
 
 **A one-shot config override.** A way through already exists without one: a
 deliberate url move passes once `git submodule set-url` and `git submodule sync`
-make the two urls equal, and a pin passes once its commit reaches the memory
-remote's `live`. An override adds surface that switches the check off for the
-case it exists to catch.
+make the two urls equal, a stale ref passes once it records memory's current
+url, and a pin passes once its commit reaches the memory remote's `live`. An
+override adds surface that switches the check off for the case it exists to
+catch.
 
 **Comparing against the url the remote's history carries.** After a bad merge
 that history carries the contributor's url, so the comparison would ratify the

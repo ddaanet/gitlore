@@ -26,8 +26,9 @@ source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 
 # Print the url a `./` or `../` submodule url $1 names, resolved against base $2
 # the way `git submodule sync` resolves it: each leading `../` drops one trailing
-# component of the base. Bound: an scp-form base (`host:path`) has no `/` to drop,
-# so it stays whole and the resolved url names no repository.
+# component of the base. Bound: a single-level scp base (`host:repo`) has no `/`
+# to drop, so it stays whole and the resolved url names no repository; a base such
+# as `git@host:org/repo.git` has a `/` and resolves as git does.
 # Args: $1 = the relative url, $2 = the base url.
 gitlore_resolve_submodule_url() {
   local rel="$1" base="$2"
@@ -119,8 +120,8 @@ if [ -n "$mempath" ] && [ -d "$modstore" ] && ! gitlore_store_has_no_remote "$mo
     shown_url=$(gitlore_url_for_display "$url")
     shown_origin=$(gitlore_url_for_display "$origin")
     gitlore_say_for_agent_or_user \
-      "gitlore: refused to push $rref: its .gitmodules names a memory url that is not memory's remote. The user has both urls. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`." \
-      "gitlore: refused to push $rref: its .gitmodules names $shown_url for memory, but memory's remote is $shown_origin. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`." >&2
+      "gitlore: refused to push $rref: its .gitmodules names a memory url that is not memory's remote. The user has both urls. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`. If memory already moved and this ref is behind, merge the change that moved it, or commit memory's current url in .gitmodules on this ref; set-url to the old url moves memory back." \
+      "gitlore: refused to push $rref: its .gitmodules names $shown_url for memory, but memory's remote is $shown_origin. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`. If memory already moved and this ref is behind, merge the change that moved it, or commit memory's current url in .gitmodules on this ref; set-url to the old url moves memory back." >&2
   done <<<"$tips"
   [ "$url_refused" -eq 0 ] || exit 1
 fi
