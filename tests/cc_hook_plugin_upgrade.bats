@@ -90,6 +90,19 @@ ctx_of() { printf '%s' "$1" | jq -r '.hookSpecificOutput.additionalContext'; }
   [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PostToolBatch" ]
 }
 
+# Without the override the record is found under CLAUDE_CONFIG_DIR, as Claude
+# Code itself finds it; HOME points elsewhere so a $HOME/.claude lookup misses.
+@test "finds the record under CLAUDE_CONFIG_DIR" {
+  make_parent_with_memory
+  write_record "$NEW_VER"
+  unset GITLORE_PLUGIN_RECORD
+
+  run env CLAUDE_CONFIG_DIR="$TMP_REPO/.fakehome/.claude" HOME="$TMP_REPO/.nohome" \
+    bash -c "$(declare -f run_batch); BATCH='$BATCH' run_batch"
+  [ "$status" -eq 0 ]
+  [[ "$(sys_of "$output")" == *"$SYS_TRIGGER"* ]]
+}
+
 # Pairs with the test above: identical fixture, record moved back to the frozen
 # version. Red here means the equality guard was deleted or widened.
 @test "silent when the frozen root is the recorded install" {
