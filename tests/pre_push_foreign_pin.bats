@@ -315,16 +315,56 @@ EOF
   [ -z "$(remote_ref garbled)" ]
 }
 
-# Without a configured fetch refspec the push publishes memory but leaves no
-# remote-tracking ref, so there is nothing for the pin to be an ancestor of.
+# The same origin while another clone has published to memory's live: the
+# refused push is told apart as behind only off an origin/live the fetch moved.
+@test "memory with no fetch refspec takes a remote live that moved, then pushes" {
+  git -C memory config --unset-all remote.origin.fetch
+  local other="$BATS_TEST_TMPDIR/other-memory"
+  git clone -q -b live "$MEMORY_REMOTE" "$other"
+  git -C "$other" commit -q --allow-empty -m "another clone's fact"
+  git -C "$other" push -q origin live
+  git commit -q --allow-empty -m "something to push"
+  run --separate-stderr git push -q origin main
+  [ "$status" -eq 0 ]
+  [ "$(git -C memory rev-parse live)" = "$(git -C "$other" rev-parse live)" ]
+  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+}
+
+# An origin `submodule sync` made holds a url and no fetch refspec, so neither
+# a plain fetch nor the push moves origin/live: the push must still judge the
+# pin against what it just published, not a tracking ref left behind.
+@test "memory with no fetch refspec passes a pin the push just published" {
+  git -C memory config --unset-all remote.origin.fetch
+  advance_memory 1
+  pin_memory "$(git -C memory rev-parse live)"
+  run --separate-stderr git push -q origin main
+  [ "$status" -eq 0 ]
+  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$(git -C memory rev-parse live)" ]
+  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
+}
+
+# Serve the pushes from a copy of the plugin whose hook sees every write of
+# memory's origin/live do nothing: the fetch and the post-push update both set
+# it, so only a stub leaves the push with no tracking ref to judge the pin by.
+stub_no_tracking_ref() {
+  plugin="$BATS_TEST_TMPDIR/plugin"
+  mkdir -p "$plugin"
+  cp -R "$PLUGIN_ROOT/scripts" "$plugin/"
+  cat >> "$plugin/scripts/lib/util.sh" <<'STUB'
+git() { case "$*" in *"refs/remotes/origin/live"*) case "$*" in *" fetch "*|*" update-ref "*) return 0 ;; esac ;; esac; command git "$@"; }
+STUB
+  git config gitlore.hooksDir "$plugin/scripts/git-hooks"
+}
+
 @test "memory with no origin/live tracking ref is refused in gitlore's words, naming the fetch" {
+  stub_no_tracking_ref
   git -C memory config --unset-all remote.origin.fetch
   git -C memory update-ref -d refs/remotes/origin/live
   git commit -q --allow-empty -m "something to push"
   run --separate-stderr git push -q origin main
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"origin/live"* ]]
-  [[ "$stderr" == *"fetch origin live:refs/remotes/origin/live"* ]]
+  [[ "$stderr" == *"fetch origin +refs/heads/live:refs/remotes/origin/live"* ]]
   [[ "$stderr" == *"$MEMORY_REMOTE"* ]]
   [[ "$stderr" != *"Not a valid object name"* ]]
   [ "$(remote_ref main)" != "$(git rev-parse main)" ]

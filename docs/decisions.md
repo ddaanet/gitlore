@@ -113,8 +113,8 @@ in
   memory's commit completes on a retry whose summary is drafted for the stores
   as they stand, and a take or push that would move memory onto its remote
   before it refuses memory for the staged gitlink, naming the commit
-- **D99** — `pre-push` refuses a pushed tip whose memory pin memory's `live`
-  lacks
+- **D99** — `pre-push` refuses, on any branch, a pushed tip whose memory pin
+  memory's `live` lacks
 
 *Rejected:* a tip amend to re-pin memory · composing at the commit · committing
 through a tier ahead of its pin · a marker file recording landed tiers for the

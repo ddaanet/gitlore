@@ -98,7 +98,7 @@ gitlore_merge_one_store() {
 
   if gitlore_store_has_no_remote "$store"; then
     no_remote=1
-  elif fetch_err=$(LC_ALL=C git -C "$store" fetch -q --no-recurse-submodules origin live 2>&1); then
+  elif fetch_err=$(LC_ALL=C git -C "$store" fetch -q --no-recurse-submodules origin +refs/heads/live:refs/remotes/origin/live 2>&1); then
     fetched=1
     remote=$(git -C "$store" rev-parse -q --verify refs/remotes/origin/live) || remote=""
   else

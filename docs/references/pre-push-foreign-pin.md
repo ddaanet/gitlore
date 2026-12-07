@@ -29,15 +29,18 @@ and memory recorded under another submodule name is not checked, by design. A
 the blob is parsed whole with `--list` first, and a malformed one is never read
 as a tip with no memory. Memory with no remote skips the pin check, as does a
 tip without the gitlink; only a tip is checked, because a gitlink it no longer
-carries publishes nothing. Memory with a remote but no
-`refs/remotes/origin/live` (a remote with no fetch refspec) cannot judge any
-held pin, since `merge-base` exits 128 on the missing ref; the hook refuses
-naming `git -C <memory> fetch origin live:refs/remotes/origin/live`. A worktree
-without memory checked out keeps the missing-checkout warning, since a refusal
-there would rest on a stale tracking ref. The url prints per D80, on the user's
-line only. No override exists: a CI check, a post-merge warning or a config
-override each fail where the hook runs before publication; a forge web-button
-merge never runs it.
+carries publishes nothing. A memory origin `submodule sync` made has no fetch
+refspec, so neither a bare `fetch origin live` nor a push moves its
+`refs/remotes/origin/live`: the push's fetches name that destination explicitly,
+and a successful memory push sets it to the `live` it published. Memory left
+without the ref anyway cannot judge any held pin, since `merge-base` exits 128
+on the missing ref; the hook refuses naming
+`git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`. A
+worktree without memory checked out keeps the missing-checkout warning, since a
+refusal there would rest on a stale tracking ref. The url prints per D80, on the
+user's line only. No override exists: a CI check, a post-merge warning or a
+config override each fail where the hook runs before publication; a forge
+web-button merge never runs it.
 
 ## Decision — D99
 

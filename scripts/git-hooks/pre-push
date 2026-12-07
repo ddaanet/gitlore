@@ -126,8 +126,8 @@ if ! gitlore_store_has_no_remote "$mempath"; then
       if ! git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
         shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
         gitlore_say_for_agent_or_user \
-          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $mempath fetch origin live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
-          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $mempath fetch origin live:refs/remotes/origin/live\`, then push again." >&2
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again." >&2
         exit 1
       fi
       rc=0

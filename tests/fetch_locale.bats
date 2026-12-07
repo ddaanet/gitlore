@@ -124,7 +124,7 @@ assert_fetch_in_c() {
   [ -z "$(git -C memory ls-remote origin live)" ]
   run --separate-stderr bash "$CMD"
   [ "$status" -eq 0 ]
-  assert_fetch_in_c "memory fetch -q --no-recurse-submodules origin live"
+  assert_fetch_in_c "memory fetch -q --no-recurse-submodules origin +refs/heads/live:refs/remotes/origin/live"
 }
 
 # --- session-memory.sh and session-tiers.sh, through SessionStart ---
