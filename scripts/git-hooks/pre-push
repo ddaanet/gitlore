@@ -24,63 +24,28 @@ source "$PLUGIN_ROOT/scripts/lib/log.sh"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 
-# Print the url a `./` or `../` submodule url $1 names, resolved against base $2
-# the way `git submodule sync` resolves it: each leading `../` drops one trailing
-# component of the base. Bound: an scp base (`host:repo`, `git@host:org/repo.git`)
-# is cut at `/` only, so two `../` on `git@host:org/repo.git` run out of `/` and
-# leave the `host:` part, where git continues past the colon; a single-level base
-# with no `/` stays whole and the resolved url names no repository.
-# Args: $1 = the relative url, $2 = the base url.
-gitlore_resolve_submodule_url() {
-  local rel="$1" base="$2"
-  while :; do
-    case "$rel" in
-      ../*) base=${base%/*}; rel=${rel#../} ;;
-      ./*) rel=${rel#./} ;;
-      *) break ;;
-    esac
-  done
-  printf '%s/%s\n' "$base" "$rel"
-}
-
-# Print the url a relative submodule url resolves against: the current branch's
-# upstream remote, else origin, the default remote `git submodule sync` uses. Never
-# the remote being pushed to. Fails when neither remote has a url.
-gitlore_submodule_base_url() {
-  local ref cur up r url
-  # A detached HEAD names no branch: status 1 there is the expected case.
-  ref=$(git symbolic-ref -q HEAD || true)
-  cur=${ref#refs/heads/}
-  up=""
-  if [ -n "$ref" ]; then up=$(git config --get "branch.$cur.remote" || true); fi
-  for r in "$up" origin; do
-    [ -n "$r" ] || continue
-    # A remote with no url key: status 1 is the expected case, try the next.
-    url=$(git config --get "remote.$r.url" || true)
-    if [ -n "$url" ]; then
-      printf '%s\n' "$url"
-      return 0
-    fi
-  done
-  return 1
-}
-
-# Print the value of the memory submodule entry's key $2 that the .gitmodules
-# at tip $1 records. Status 0 with the value; 1 when the tip has no .gitmodules
-# or no such key (a tip with no memory entry); 2 when .gitmodules cannot be read,
-# after printing a message to stderr naming $3, what the read was for. Run in a
-# `$(...)` subshell, so it returns 2 for the caller to `exit 1` on.
-# Args: $1 = tip commit, $2 = key (url, path), $3 = what cannot be checked.
-gitlore_tip_memory_entry() {
-  local tip="$1" key="$2" what="$3" rc=0 value
+# Print the path the .gitmodules at tip $1 records for the memory submodule
+# entry. Status 0 with the value; 1 when the tip has no .gitmodules or no such
+# key (a tip with no memory entry); 2 when .gitmodules cannot be read, after
+# printing a message to stderr. `--get` exits 1 on a malformed blob as it does
+# on a missing key, so the blob is parsed whole first: `--list` exits 128 on a
+# parse error. Run in a `$(...)` subshell, so it returns 2 for the caller to
+# `exit 1` on.
+# Args: $1 = tip commit.
+gitlore_tip_memory_path() {
+  local tip="$1" rc=0 value
   [ -n "$(git ls-tree "$tip" -- .gitmodules)" ] || return 1
-  value=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.$key") || rc=$?
+  if ! git config --blob "$tip:.gitmodules" --list >/dev/null; then
+    printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory pin cannot be checked." >&2
+    return 2
+  fi
+  value=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.path") || rc=$?
   case "$rc" in
     0) printf '%s\n' "$value" ;;
-    # Status 1 is `--get` on a missing key.
+    # With the blob parsed, status 1 is `--get` on a missing key.
     1) return 1 ;;
     *)
-      printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory $what cannot be checked." >&2
+      printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory pin cannot be checked." >&2
       return 2 ;;
   esac
 }
@@ -106,36 +71,6 @@ done <<<"$pushed_refs"
 # in a main worktree, absolute in a linked one; only used as a prefix, never
 # cd'd into.
 modstore="$(git rev-parse --git-common-dir)/modules/$GITLORE_SUBMODULE_NAME"
-
-# Url check (contract 3): the url .gitmodules records for memory at each pushed
-# tip must name the same repository as the module store's origin. It runs ahead
-# of the worktree early exit below, so a checkout without memory refuses too; the
-# module store is read without a fetch, and only its url is compared.
-url_refused=0
-if [ -n "$mempath" ] && [ -d "$modstore" ] && ! gitlore_store_has_no_remote "$modstore"; then
-  origin=$(git -C "$modstore" config --get remote.origin.url)
-  while read -r rref tip; do
-    [ -n "$tip" ] || continue
-    # A tip with no .gitmodules or no memory entry has no url to check.
-    recorded=$(gitlore_tip_memory_entry "$tip" url "url") || { [ "$?" -eq 1 ] && continue; exit 1; }
-    url=$recorded
-    case "$recorded" in
-      ./*|../*)
-        base=$(gitlore_submodule_base_url) || continue
-        url=$(gitlore_resolve_submodule_url "$recorded" "$base") ;;
-    esac
-    if gitlore_same_repo_url "$url" "$origin"; then
-      continue
-    fi
-    url_refused=1
-    shown_url=$(gitlore_url_for_display "$url")
-    shown_origin=$(gitlore_url_for_display "$origin")
-    gitlore_say_for_agent_or_user \
-      "gitlore: refused to push $rref: its .gitmodules names a memory url that is not memory's remote. The user has both urls. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`. If memory already moved and this ref is behind, merge the change that moved it, or commit memory's current url in .gitmodules on this ref; set-url to the old url moves memory back." \
-      "gitlore: refused to push $rref: its .gitmodules names $shown_url for memory, but memory's remote is $shown_origin. To move memory deliberately, run \`git submodule set-url $mempath <url>\` then \`git submodule sync $mempath\`. If memory already moved and this ref is behind, merge the change that moved it, or commit memory's current url in .gitmodules on this ref; set-url to the old url moves memory back." >&2
-  done <<<"$tips"
-  [ "$url_refused" -eq 0 ] || exit 1
-fi
 
 # D11 corollary: in a session-less worktree the memory submodule worktree may not
 # exist yet. Nothing to push — never block the parent push.
@@ -176,7 +111,7 @@ if ! gitlore_store_has_no_remote "$mempath"; then
     [ -n "$tip" ] || continue
     # The gitlink sits where the tip's own .gitmodules puts memory: the
     # gitlore-memory entry is memory's identity, so a tip without it has none.
-    tippath=$(gitlore_tip_memory_entry "$tip" path "pin") || { [ "$?" -eq 1 ] && continue; exit 1; }
+    tippath=$(gitlore_tip_memory_path "$tip") || { [ "$?" -eq 1 ] && continue; exit 1; }
     entry=$(git ls-tree "$tip" -- "$tippath")
     case "$entry" in "160000 commit "*) ;; *) continue ;; esac
     pin=${entry#160000 commit }
@@ -186,6 +121,15 @@ if ! gitlore_store_has_no_remote "$mempath"; then
     # is a pin off live and refuses too; any other status is a failure whose
     # message git has printed, and aborts.
     if git -C "$mempath" cat-file -e "$pin"; then
+      # Without the tracking ref `merge-base` exits 128 on every held pin, so
+      # nothing can be judged: say so once and stop.
+      if ! git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
+        shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
+        gitlore_say_for_agent_or_user \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $mempath fetch origin live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $mempath fetch origin live:refs/remotes/origin/live\`, then push again." >&2
+        exit 1
+      fi
       rc=0
       git -C "$mempath" merge-base --is-ancestor "$pin" refs/remotes/origin/live || rc=$?
       case "$rc" in

@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 # The parent pre-push hook refuses a pushed tip whose memory gitlink is not on
-# memory's `origin/live`, or whose `.gitmodules` memory url names another
-# repository than memory's module-store origin (plans/2026-12-05-pre-push-foreign-pin.md).
+# memory's `origin/live` (plans/2026-12-05-pre-push-foreign-pin.md).
 # Every push here is a real `git push` through the hook as install wires it:
 # the common-dir wrapper from emit-wrappers.sh, the `.git/hooks/pre-push` stub
 # from wire-direct.sh, `gitlore.hooksDir` naming this checkout's hooks. So the
@@ -16,18 +15,17 @@ load helpers/fixtures
 
 setup() {
   setup_tmp_repo
-  # The refusals name urls on the user channel only (gitlore_say_for_agent_or_user).
+  # The refusals name the memory url on the user channel only (gitlore_say_for_agent_or_user).
   unset CLAUDECODE
   make_parent_with_memory
   MEMORY_REMOTE="$TMP_REPO/.bare-memory.git"
   [ "$(git -C memory config --get remote.origin.url)" = "$MEMORY_REMOTE" ]
   git -C memory push -q origin live
-  # The fixture repoints .gitmodules at this copy in the working tree only;
-  # HEAD still records the template's path, which the url check refuses.
+  # The fixture repoints .gitmodules at this copy in the working tree only; HEAD
+  # records the template's, which a pushed branch off HEAD would carry.
   git add .gitmodules
   git commit -q -m "record this copy's memory url"
-  # A space in every remote path: each url arm, the relative resolution
-  # included, then runs on a whitespace-bearing url.
+  # A space in every remote path: the pushes then run on whitespace-bearing urls.
   REMOTES="$BATS_TEST_TMPDIR/re motes"
   PARENT_REMOTE="$REMOTES/parent.git"
   git init -q --bare "$PARENT_REMOTE"
@@ -78,29 +76,8 @@ pin_memory() {
   git commit -q -m "pin memory at $1"
 }
 
-# Commit url $1 for memory in the parent's .gitmodules on the current branch.
-record_memory_url() {
-  git config -f .gitmodules submodule.gitlore-memory.url "$1"
-  git add .gitmodules
-  git commit -q -m "record memory url $1"
-}
-
 remote_ref() {
   git --git-dir="$PARENT_REMOTE" rev-parse -q --verify "$1" || true
-}
-
-# Point memory's origin at a fresh bare copy of its remote at directory $1.
-relocate_memory_origin() {
-  git clone -q --bare "$MEMORY_REMOTE" "$1"
-  git -C memory remote set-url origin "$1"
-}
-
-# Push branch $1 to remote $2 (default origin) and assert it passes and the
-# parent remote holds the branch tip.
-push_passes() {
-  run --separate-stderr git push -q "${2:-origin}" "$1"
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref "$1")" = "$(git rev-parse "$1")" ]
 }
 
 @test "the wired hook publishes memory's live before a parent push carrying its pin" {
@@ -202,7 +179,7 @@ EOF
   [ "$(remote_ref main)" = "$(git rev-parse main)" ]
 }
 
-@test "a tip with no memory gitlink and no .gitmodules passes both checks" {
+@test "a tip with no memory gitlink and no .gitmodules passes" {
   blob=$(echo x | git hash-object -w --stdin)
   tree=$(printf '100644 blob %s\tf\n' "$blob" | git mktree)
   tip=$(git commit-tree -m "no memory here" "$tree")
@@ -283,63 +260,15 @@ EOF
   [ -z "$(remote_ref moved-path)" ]
 }
 
-@test "memory with no remote skips both checks" {
+@test "memory with no remote skips the pin check" {
   git -C memory remote remove origin
   pin_memory "$(foreign_commit)"
-  record_memory_url "$REMOTES/other-memory.git"
   run --separate-stderr git push -q origin main
   [ "$status" -eq 0 ]
   [ "$(remote_ref main)" = "$(git rev-parse main)" ]
 }
 
-@test "memory with a placeholder remote skips the url check" {
-  git -C memory remote set-url origin ./.git/gitlore-placeholder
-  record_memory_url "$REMOTES/other-memory.git"
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
-}
-
-@test "a .gitmodules memory url naming another repository is refused, naming both and the way through" {
-  other="$REMOTES/other-memory.git"
-  git checkout -q -b moved-url
-  record_memory_url "$other"
-  # Pushed from main: the url is read at the pushed tip, not the checkout.
-  git checkout -q main
-  run --separate-stderr git push -q origin moved-url
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"$other"* ]]
-  [[ "$stderr" == *"$MEMORY_REMOTE"* ]]
-  [[ "$stderr" == *"git submodule set-url"* ]]
-  [[ "$stderr" == *"git submodule sync"* ]]
-  [[ "$stderr" == *"merge the change that moved it"* ]]
-  [ -z "$(remote_ref moved-url)" ]
-}
-
-@test "an agent's url refusal names the ref and the way through, and no url" {
-  other="$REMOTES/other-memory.git"
-  git checkout -q -b moved-url
-  record_memory_url "$other"
-  git checkout -q main
-  CLAUDECODE=1 run --separate-stderr git push -q origin moved-url
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"moved-url"* ]]
-  [[ "$stderr" == *"git submodule set-url"* ]]
-  [[ "$stderr" == *"git submodule sync"* ]]
-  [[ "$stderr" != *"other-memory"* ]]
-  [[ "$stderr" != *"$MEMORY_REMOTE"* ]]
-  [ -z "$(remote_ref moved-url)" ]
-}
-
-@test "a clean tip passes while the checkout carries a foreign url" {
-  git checkout -q -b moved-url
-  record_memory_url "$REMOTES/other-memory.git"
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
-}
-
-@test "a tip whose .gitmodules has no memory entry skips the url check" {
+@test "a tip whose .gitmodules has no memory entry skips the pin check" {
   git checkout -q -b other-module
   git config -f .gitmodules --remove-section submodule.gitlore-memory
   git config -f .gitmodules submodule.other.path other
@@ -347,148 +276,11 @@ EOF
   git add .gitmodules
   git commit -q -m "only another submodule"
   # Pushed from main, whose .gitmodules registers memory: otherwise the hook's
-  # no-submodule exit passes the test without reaching the url check.
+  # no-submodule exit passes the test without reaching the pin check.
   git checkout -q main
   run --separate-stderr git push -q origin other-module
   [ "$status" -eq 0 ]
   [ "$(remote_ref other-module)" = "$(git rev-parse other-module)" ]
-}
-
-@test "a deliberate url move through set-url then sync passes and moves memory's push" {
-  new="$REMOTES/new-memory.git"
-  git init -q --bare "$new"
-  git submodule set-url memory "$new"
-  git submodule sync -q memory
-  [ "$(git -C memory config --get remote.origin.url)" = "$new" ]
-  git add .gitmodules
-  git commit -q -m "move memory"
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
-  [ "$(git --git-dir="$new" rev-parse live)" = "$(git -C memory rev-parse live)" ]
-}
-
-@test "a GitHub install's https .gitmodules url passes against its ssh origin" {
-  ssh_url=git@github.com:example/memory.git
-  git -C memory remote set-url origin "$ssh_url"
-  # The ssh origin is what the check reads; its transport stays local.
-  git -C memory config "url.$MEMORY_REMOTE.insteadOf" "$ssh_url"
-  record_memory_url https://github.com/example/memory.git
-  push_passes main
-}
-
-@test "a relative .gitmodules url resolved against the upstream remote passes when it names memory's origin" {
-  relocate_memory_origin "$REMOTES/memory.git"
-  record_memory_url ../memory.git
-  push_passes main
-}
-
-@test "a ./ relative .gitmodules url resolves under the upstream remote's url" {
-  relocate_memory_origin "$PARENT_REMOTE/memory.git"
-  record_memory_url ./memory.git
-  push_passes main
-}
-
-# Serve the pushes from a copy of the plugin whose hook sees `git config --blob`
-# fail with status 128 for the memory key $1 (url, path). Git itself reports a
-# blob it cannot load as status 1, so only a stub reaches that arm.
-stub_blob_read_failure() {
-  plugin="$BATS_TEST_TMPDIR/plugin"
-  mkdir -p "$plugin"
-  cp -R "$PLUGIN_ROOT/scripts" "$plugin/"
-  cat >> "$plugin/scripts/lib/util.sh" <<STUB
-git() { case "\$*" in *"config --blob"*".$1") return 128 ;; esac; command git "\$@"; }
-STUB
-  git config gitlore.hooksDir "$plugin/scripts/git-hooks"
-}
-
-@test "a .gitmodules url that cannot be read at a pushed tip aborts the push" {
-  stub_blob_read_failure url
-  git checkout -q -b other
-  git commit -q --allow-empty -m "another commit"
-  run --separate-stderr git push -q origin other
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"could not read "*".gitmodules, so the memory url cannot be checked."* ]]
-  [ -z "$(remote_ref other)" ]
-}
-
-@test "a .gitmodules path that cannot be read at a pushed tip aborts the push" {
-  stub_blob_read_failure path
-  git checkout -q -b other
-  git commit -q --allow-empty -m "another commit"
-  run --separate-stderr git push -q origin other
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"could not read "*".gitmodules, so the memory pin cannot be checked."* ]]
-  [ -z "$(remote_ref other)" ]
-}
-
-@test "a refusal prints a url without its password" {
-  git checkout -q -b secret-url
-  record_memory_url "https://someone:s3cret@example.com/other-memory.git"
-  git checkout -q main
-  run --separate-stderr git push -q origin secret-url
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"example.com/other-memory.git"* ]]
-  [[ "$stderr" != *"s3cret"* ]]
-}
-
-@test "a relative .gitmodules url resolving to another repository is refused" {
-  record_memory_url ../elsewhere.git
-  run --separate-stderr git push -q origin main
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"elsewhere.git"* ]]
-}
-
-@test "a relative url resolves against the upstream remote, not the remote pushed to" {
-  relocate_memory_origin "$REMOTES/memory.git"
-  mirror="$BATS_TEST_TMPDIR/mirror/parent.git"
-  git init -q --bare "$mirror"
-  git remote add mirror "$mirror"
-  record_memory_url ../memory.git
-  run --separate-stderr git push -q mirror main
-  [ "$status" -eq 0 ]
-  [ -n "$(git --git-dir="$mirror" rev-parse -q --verify main)" ]
-}
-
-@test "a relative url resolves against the branch's upstream remote before origin" {
-  upstream="$BATS_TEST_TMPDIR/upstream/parent.git"
-  git init -q --bare "$upstream"
-  git remote add up "$upstream"
-  relocate_memory_origin "$BATS_TEST_TMPDIR/upstream/memory.git"
-  git config branch.main.remote up
-  record_memory_url ../memory.git
-  push_passes main
-}
-
-@test "a relative url with neither an upstream nor an origin remote skips the url check" {
-  git remote remove origin
-  [ -z "$(git config --get branch.main.remote || true)" ]
-  record_memory_url ../elsewhere.git
-  push_passes main "$PARENT_REMOTE"
-}
-
-@test "a clone with no memory module store skips the url check" {
-  clone="$BATS_TEST_TMPDIR/clone"
-  git clone -q "$PARENT_REMOTE" "$clone"
-  cd "$clone"
-  wire_hook
-  [ ! -e "$(git rev-parse --git-common-dir)/modules/gitlore-memory" ]
-  record_memory_url "$REMOTES/other-memory.git"
-  run --separate-stderr git push -q origin main
-  [ "$status" -eq 0 ]
-  [ "$(remote_ref main)" = "$(git rev-parse main)" ]
-}
-
-@test "a worktree without memory checked out still refuses a foreign url" {
-  wt="$BATS_TEST_TMPDIR/wt"
-  git worktree add -q -b wt-branch "$wt" >/dev/null
-  cd "$wt"
-  [ ! -e memory/.git ]
-  record_memory_url "$REMOTES/other-memory.git"
-  run --separate-stderr git push -q origin wt-branch
-  [ "$status" -ne 0 ]
-  [[ "$stderr" == *"other-memory.git"* ]]
-  [ -z "$(remote_ref wt-branch)" ]
 }
 
 @test "a worktree without memory checked out warns on a stray pin and lets the push through" {
@@ -502,4 +294,38 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"not checked out"* ]]
   [ "$(remote_ref wt-branch)" = "$(git rev-parse wt-branch)" ]
+}
+
+# A branch not checked out: the hook reads the pushed tip's own blob. A garbage
+# line ahead of the gitlore-memory section makes `git config --blob --get` exit
+# 1, the status of a missing key, so only a parse of the whole blob tells a
+# malformed .gitmodules from a tip with no memory entry.
+@test "a tip whose .gitmodules is malformed and carries a foreign pin is refused, not skipped" {
+  git checkout -q -b garbled
+  pin=$(foreign_commit)
+  pin_memory "$pin"
+  { printf 'garbage line\n'; cat .gitmodules; } > .gitmodules.new
+  mv .gitmodules.new .gitmodules
+  git add .gitmodules
+  git commit -q -m "garble .gitmodules"
+  git checkout -q main
+  run --separate-stderr git push -q origin garbled
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"could not read "*".gitmodules, so the memory pin cannot be checked."* ]]
+  [ -z "$(remote_ref garbled)" ]
+}
+
+# Without a configured fetch refspec the push publishes memory but leaves no
+# remote-tracking ref, so there is nothing for the pin to be an ancestor of.
+@test "memory with no origin/live tracking ref is refused in gitlore's words, naming the fetch" {
+  git -C memory config --unset-all remote.origin.fetch
+  git -C memory update-ref -d refs/remotes/origin/live
+  git commit -q --allow-empty -m "something to push"
+  run --separate-stderr git push -q origin main
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"origin/live"* ]]
+  [[ "$stderr" == *"fetch origin live:refs/remotes/origin/live"* ]]
+  [[ "$stderr" == *"$MEMORY_REMOTE"* ]]
+  [[ "$stderr" != *"Not a valid object name"* ]]
+  [ "$(remote_ref main)" != "$(git rev-parse main)" ]
 }

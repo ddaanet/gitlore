@@ -102,8 +102,9 @@ origin added by hand inside memory can, so the url recorded from it has its
 userinfo cut (`gitlore_url_without_userinfo … login`, which keeps only a plain
 ssh login), and a token never reaches the tracked file.
 
-No script compares `.gitmodules`'s url with the remote's, so the two may differ
-in protocol. Every reader of `remote.origin.url` tests only for empty or the
+No script gates on a comparison of `.gitmodules`'s url with the remote's (the
+unresolvable-pin report only names a different repo), so the two may differ in
+protocol. Every reader of `remote.origin.url` tests only for empty or the
 local-only placeholder (`gitlore_is_placeholder_url`); the placeholder is the
 one `.gitmodules` value that is matched, by basename, because
 `git submodule sync` absolutizes it on the way into `remote.origin.url`. A

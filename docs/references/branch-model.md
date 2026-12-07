@@ -46,10 +46,9 @@ walk it and the decisions about how it is carried out are in
   keeps this side's pin. The other side's memory commits reach this clone
   through `/gitlore:merge` once they are on the memory remote's `live`, not
   through the parent merge. A merge that brings in a pin the memory remote's
-  `live` does not hold, or a changed memory url, is refused at the push on any
-  branch by the `pre-push` hook (D99, in
-  [pre-push-foreign-pin.md](pre-push-foreign-pin.md)); a merge made on a forge's
-  web button never runs the hook and stays out of reach.
+  `live` does not hold is refused at the push on any branch by the `pre-push`
+  hook (D99, in [pre-push-foreign-pin.md](pre-push-foreign-pin.md)); a merge
+  made on a forge's web button never runs the hook and stays out of reach.
 
 ## Decisions — D1, D6, D41
 
