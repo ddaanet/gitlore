@@ -177,6 +177,22 @@ parent_origin() {
   [ "$(git config --file .gitmodules submodule.gitlore-memory.url)" = "$remote" ]
 }
 
+@test "url mode on a url-only synced origin writes the remote-tracking ref of live" {
+  # `submodule sync` creates origin with a url and no fetch refspec; set-url adds
+  # none, so the push would write no refs/remotes/origin/live, which the
+  # pre-push pin check reads.
+  bash "$RUN_INSTALL" memory local
+  git -C memory config remote.origin.url "$TMP_REPO/.git/gitlore-placeholder"
+  run git -C memory config --get remote.origin.fetch
+  [ "$status" -ne 0 ]
+  local remote="$TMP_REPO/.existing-remote.git"
+  git init -q --bare "$remote"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/create-remote.sh" memory url "$remote"
+  [ "$status" -eq 0 ]
+  git -C "$remote" show-ref --verify --quiet refs/heads/live
+  git -C memory show-ref --verify --quiet refs/remotes/origin/live
+}
+
 @test "a real origin under a placeholder .gitmodules url repairs .gitmodules and stages it" {
   # A hand `git remote add` inside memory leaves origin real while the parent's
   # .gitmodules still holds the placeholder, which a fresh clone cannot init.
