@@ -31,10 +31,10 @@ as a tip with no memory. Memory with no remote skips the pin check, as does a
 tip without the gitlink; only a tip is checked, because a gitlink it no longer
 carries publishes nothing. A memory origin `submodule sync` made has no fetch
 refspec, so neither a bare `fetch origin live` nor a push moves its
-`refs/remotes/origin/live`: the push's fetches name that destination explicitly,
-and a successful memory push sets it to the `live` it published. Memory left
-without the ref anyway cannot judge any held pin, since `merge-base` exits 128
-on the missing ref; the hook refuses naming
+`refs/remotes/origin/live`: the push's fetches of memory name that destination
+explicitly, and a successful memory push sets it to the `live` it published.
+Memory left without the ref anyway cannot judge any held pin, since `merge-base`
+exits 128 on the missing ref; the hook refuses naming
 `git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`. A
 worktree without memory checked out keeps the missing-checkout warning, since a
 refusal there would rest on a stale tracking ref. The url prints per D80, on the
