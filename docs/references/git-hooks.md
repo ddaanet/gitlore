@@ -7,8 +7,10 @@ parent commit runs no gitlore hook: `commit-memory.sh` is the one commit path
 `push-memory.sh` and the `push` skill are in
 [memory-entry-points.md](memory-entry-points.md), which also holds the shared
 bodies — `gitlore_sync_memory_to_live` and `gitlore_push_stores` — the scripts
-and the hook call. The approval gate the commit path carries out is in
-[commit-gate.md](commit-gate.md); FR11 itself stays in `design.md`.
+and the hook call; its refusal of a foreign pin or url (D99) is in
+[pre-push-foreign-pin.md](pre-push-foreign-pin.md). The approval gate the commit
+path carries out is in [commit-gate.md](commit-gate.md); FR11 itself stays in
+`design.md`.
 
 - The pointer — **D46** a parent commit is never rewritten to re-pin memory; a
   push refused by divergence is resolved and pushed again

@@ -53,7 +53,12 @@ a fresh recursive clone exits 128, until someone integrates the commit into
    a tip with no memory entry. A deliberate move passes without an override:
    `git submodule set-url` then `git submodule sync` makes the two equal, and
    moves the push transport to the recorded url's. The refusal names that
-   sequence as the way through.
+   sequence as the way through. Both refusals follow D80
+   (docs/references/memory-remote.md): urls print through
+   `gitlore_url_for_display`, and only on the user's line of
+   `gitlore_say_for_agent_or_user`; the agent's line names the ref, the pin and
+   the way through, and says the user has the urls. Approved by my human partner
+   2026-12-06.
 4. Worktree where memory is not checked out: the existing warning stays a
    warning (its check reads the module store without a fetch, so a refusal there
    would refuse on a stale tracking ref).
@@ -61,7 +66,9 @@ a fresh recursive clone exits 128, until someone integrates the commit into
    as install does (the case-4 probe of 2026-12-05 built one), one per arm of
    contracts 1 to 4, plus a deliberate url move after a sync, a relative url, a
    GitHub install (https in `.gitmodules`, ssh origin) passing, and a push of
-   several refs where one is bad and a memory with no remote.
+   several refs where one is bad and a memory with no remote. One test per
+   refusal kind under `CLAUDECODE=1` pins the agent line: the ref, the way
+   through, and no url.
 6. Docs: `docs/references/branch-model.md` (the parent-merge bullet) and the
    pre-push node the hub names; the conclusion line in `docs/decisions.md` with
    "a CI check", "a post-merge warning", "a one-shot config override" and

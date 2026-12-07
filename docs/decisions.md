@@ -96,8 +96,9 @@ tooling left in `scripts/` with its docstrings fixed · a state condition as the
 commit skill's trigger.
 
 **Git hooks** — what `pre-push` does inside a parent git operation, and the
-pointer invariant that rests on it.
-[git-hooks.md](references/git-hooks.md)
+pointer invariant that rests on it. [git-hooks.md](references/git-hooks.md); D99
+in
+[pre-push-foreign-pin.md](references/pre-push-foreign-pin.md)
 
 - **D46** — a parent commit is never rewritten to re-pin memory
 - **D50** — the commit path writes no index: a store whose indexes a compose
@@ -112,10 +113,13 @@ pointer invariant that rests on it.
   memory's commit completes on a retry whose summary is drafted for the stores
   as they stand, and a take or push that would move memory onto its remote
   before it refuses memory for the staged gitlink, naming the commit
+- **D99** — `pre-push` refuses, on any branch, a pushed tip whose memory pin
+  `live` lacks or whose `.gitmodules` url differs from memory's origin
 
 *Rejected:* a tip amend to re-pin memory · composing at the commit · committing
 through a tier ahead of its pin · a marker file recording landed tiers for the
-retry.
+retry · a CI check · a post-merge warning · a one-shot config override ·
+comparing against the url the remote's history carries.
 
 **Memory entry points** — satisfying FR11 and FR8 with no parent commit or push
 in flight.
