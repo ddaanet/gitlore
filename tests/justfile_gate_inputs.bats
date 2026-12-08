@@ -133,7 +133,9 @@ load helpers/justfile-gates
   # `TASK.md`, `TODO.md`, `AGENTS.md` and every `TODO-*.md` are the handoff
   # task frame and the session loader lines, like `.claude`; the shell scripts
   # under `plans` reach the `lint` gate by pathspec instead.
-  excluded=" memory docs plans inbox README.md LICENSE CLAUDE.md TASK.md TODO.md AGENTS.md .claude .editorconfig .envrc uv.lock "
+  # `dist.validate-allow` is read only by the release's dist validation, from
+  # the commit it validates.
+  excluded=" memory docs plans inbox README.md LICENSE CLAUDE.md TASK.md TODO.md AGENTS.md .claude .editorconfig .envrc uv.lock dist.validate-allow "
   while IFS= read -r entry; do
     [[ "$declared" == *" $entry "* ]] || [[ "$excluded" == *" $entry "* ]] || [[ "$entry" == TODO-*.md ]] || {
       echo "top-level entry '$entry' is neither a declared gate input nor a deliberate exclusion" >&2
