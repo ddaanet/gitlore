@@ -6,8 +6,9 @@ that a linked worktree reaches them (D11), and how a wrapper degrades when the
 plugin it pins is unset or gone. Read it while debugging a git operation that
 fails or skips at a gitlore wrapper, or while changing how a wrapper is written
 or wired. What every `SessionStart` does around the emission is in
-[session.md](session.md); the install command and the per-manager wiring that
-name the wrapper are in [installation.md](installation.md).
+[session.md](session.md); the install command is in
+[installation.md](installation.md), and the per-manager wiring that names the
+wrapper in [hook-managers.md](hook-managers.md).
 
 - **D5** — wrapper scripts live in the git common dir, untracked
 - **D11** — wrapper paths are gitlink-aware, anchored at the git common dir, so

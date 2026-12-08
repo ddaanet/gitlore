@@ -40,7 +40,7 @@ has no memory submodule entry, no-op.
 4. **Read the hook-manager sentinel** after a clone or a new machine (`direct`
    re-runs the direct wiring; `manual` is a keyword; the three manager commands
    are printed for the user to run and nothing else is run, D45 — see
-   [Hook Manager Support](installation.md#hook-manager-support)).
+   [Hook Manager Support](hook-managers.md#hook-manager-support)).
 5. **Materialize the store.** Initialize the submodule if needed; add a memory
    worktree for a linked parent worktree; create local `live` from the
    checked-out gitlink (HEAD) after a clone without `--recurse-submodules`,

@@ -170,10 +170,11 @@ moves riding the approved commit unmentioned.
 **Install-time and platform surfaces** — read while changing install, the memory
 remote, the hook wrappers, the upgrade notice, a Claude Code workaround or the
 Mistral Vibe port, not while reasoning about memory itself. Each node opens with
-its conclusions and names its rejected alternatives: install (D25, D45, D85) in
-[installation.md](references/installation.md), the memory remote (D8, D64, D65,
-D80) in [memory-remote.md](references/memory-remote.md), the hook wrappers (D5,
-D11) in [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade
+its conclusions and names its rejected alternatives: install (D45, D85) in
+[installation.md](references/installation.md), hook-manager wiring (D25) in
+[hook-managers.md](references/hook-managers.md), the memory remote (D8, D64,
+D65, D80) in [memory-remote.md](references/memory-remote.md), the hook wrappers
+(D5, D11) in [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade
 notice (D21) in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md),
 the Claude Code platform workarounds (D15, D23, D51, D60) in
 [cc-platform.md](references/cc-platform.md), and the Mistral Vibe port (D90,

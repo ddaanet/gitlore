@@ -253,7 +253,7 @@ inherits name, owner and visibility from the parent's `origin`, is disclosed
 before creation (FR10), and a parent with no remote is a supported local-only
 end state, as is a memory store with no remote of its own (D86). The detection
 table and each manager's syntax are in
-[installation.md](references/installation.md); the disclosure text and the
+[hook-managers.md](references/hook-managers.md); the disclosure text and the
 per-provider creation methods are in
 [memory-remote.md](references/memory-remote.md).
 
