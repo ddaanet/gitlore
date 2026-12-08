@@ -504,3 +504,34 @@ EOF
   push_and_assert_stdin
   [ "$(cat "$BATS_TEST_TMPDIR/user.in")" = "$REF_LINE" ]
 }
+
+# `exec 9>lockfile; flock 9` is the usual lock idiom, and fd 9 its usual number;
+# the body also closes fd 3 the way a hook tidying its fds might. Husky, because
+# wire-direct refuses any body holding an `exec` line. The lock file sits
+# outside PUSH_TMP, which must stay empty.
+@test "husky-wired push hands git's ref line to the gitlore line when the user hook reopens fd 9" {
+  setup_push_fixture
+  mkdir -p .husky/_
+  write_draining_hook .husky/pre-push ''
+  printf 'exec 9>"%s" 3>&-\n' "$BATS_TEST_TMPDIR/lockf" >> .husky/pre-push
+  # shellcheck disable=SC2016  # $0 and $@ are the shim's own, expanded at hook time
+  printf '#!/bin/sh\nexec sh -e "$(dirname "$0")/../pre-push" "$@"\n' > .husky/_/pre-push
+  chmod +x .husky/_/pre-push
+  git config core.hooksPath .husky/_
+  bash "$WIRE_HUSKY"
+  push_and_assert_stdin
+  [ "$(cat "$BATS_TEST_TMPDIR/user.in")" = "$REF_LINE" ]
+}
+
+# A user body that rejects the push exits before the gitlore line, which would
+# otherwise remove the saved stdin; the block's EXIT trap removes it instead.
+@test "direct-wired user hook that rejects the push leaves no saved-stdin file" {
+  setup_push_fixture
+  printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-push
+  chmod +x .git/hooks/pre-push
+  bash "$WIRE_DIRECT"
+  run env TMPDIR="$PUSH_TMP" git push -q origin main
+  [ "$status" -ne 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/gitlore.in" ]
+  [ -z "$(find "$PUSH_TMP" -mindepth 1 -maxdepth 1 -print)" ]
+}

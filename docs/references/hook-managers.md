@@ -96,10 +96,14 @@ SessionStart re-run in a linked worktree.
 
 *The stdin block* (direct and husky, D100) — inserted after an existing hook's
 first-line `#!`, or at its top when there is none, from
-`scripts/lib/hook-append.sh`. In POSIX `sh` it copies stdin to a `mktemp` file,
-opens that file on fd 0 and again on fd 9, and removes it; the appended line
-ends `<&9 9<&-`. Two opens, not a dup, so the body's reads leave fd 9 at the
-start, and no temp file survives the hook.
+`scripts/lib/hook-append.sh`. In POSIX `sh` it copies stdin to a `mktemp` file
+whose path it keeps in `$gitlore_stdin`, sets an EXIT trap that removes it, and
+reopens it on fd 0 for the user's body. The appended line reopens the file on
+stdin, removes it and execs the wrapper, so the wrapper reads git's ref lines
+from the start whatever fds the body opened or closed (`exec 9>lockfile` for a
+`flock`), and no temp file survives a push the body accepts or rejects. Not
+covered: a body that changes `$gitlore_stdin`, deletes the file, or replaces the
+EXIT trap and then exits.
 
 *Multiple managers, or a hand-set sentinel* (`manual`, also a keyword) — print a
 copy-paste snippet and modify nothing. Reached only when detection is ambiguous
