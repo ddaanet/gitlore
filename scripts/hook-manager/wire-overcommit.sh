@@ -4,7 +4,8 @@
 # YAML duplicate-key safety: overcommit uses Ruby's Psych.safe_load which silently
 # takes the last value for duplicate keys. A naive append of a second `PreCommit:`
 # block would silently discard the user's existing PreCommit configuration.
-# We therefore use `yq` (preferred) or `python3` to do a proper in-place merge.
+# We therefore merge in place with python3 and PyYAML. The round-trip drops the
+# config's own YAML comments; the marker is appended after the dump.
 set -euo pipefail
 
 CONFIG=".overcommit.yml"
@@ -17,24 +18,13 @@ if grep -q '# gitlore: managed' "$CONFIG"; then
   exit 0
 fi
 
-# Merge gitlore entries into the config using yq (preferred) or python3.
-# yq detection: must distinguish mikefarah/yq (Go, expected flags) from
-# kislyuk/yq (Python jq wrapper, incompatible flags). mikefarah's `yq --version`
-# output contains either "mikefarah" or "version v<N>"; kislyuk's prints
-# "yq <N>.<N>.<N>" with no leading "v" and no mikefarah URL.
-if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -qE 'mikefarah|version v[0-9]'; then
-  # yq (mikefarah/yq v4) — deep-merges entries without clobbering existing ones.
-  # The hook is `Gitlore`: overcommit makes a hook name a Ruby constant, and
-  # `gitlore` is not a valid one, which fails every push.
-  # shellcheck disable=SC2016  # $(...) is literal; git expands it at hook-fire time
-  yq -i '.PrePush.Gitlore.enabled = true | .PrePush.Gitlore.command = ["sh","-c","exec \"$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"$@\"","gitlore"]' "$CONFIG"
-  # Append the marker comment. yq strips comments, so we append it as a plain line.
-  # Note: any pre-existing YAML comments in .overcommit.yml will have been stripped
-  # by the yq round-trip. See docs/plugin-readme.md.
-  printf '\n# gitlore: managed\n' >> "$CONFIG"
+# Merge gitlore entries into the config with python3 and PyYAML.
 # Redirect kept: this is a feature probe — the ImportError IS the answer.
-elif python3 -c 'import yaml' 2>/dev/null; then
-  python3 - "$CONFIG" <<'PYEOF'
+if ! python3 -c 'import yaml' 2>/dev/null; then
+  echo "wire-overcommit: need python3 with PyYAML to safely merge .overcommit.yml" >&2
+  exit 1
+fi
+python3 - "$CONFIG" <<'PYEOF'
 import sys, yaml
 
 path = sys.argv[1]
@@ -63,10 +53,6 @@ with open(path, 'w') as fh:
     yaml.dump(data, fh, default_flow_style=False, allow_unicode=True)
     fh.write('\n# gitlore: managed\n')
 PYEOF
-else
-  echo "wire-overcommit: need mikefarah/yq or python3 with PyYAML to safely merge .overcommit.yml" >&2
-  exit 1
-fi
 
 mkdir -p .claude
 printf 'overcommit --install\n' > .claude/gitlore-hook-setup

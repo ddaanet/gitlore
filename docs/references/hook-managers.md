@@ -1,4 +1,4 @@
-# Hook-manager wiring — decisions D25, D100
+# Hook-manager wiring — decisions D25, D100, D102
 
 The per-hook-manager `pre-push` wiring that step 13 of the install command
 applies, the sentinel that records it, and what `SessionStart` does with that
@@ -9,9 +9,12 @@ wiring names is in [hook-wrappers.md](hook-wrappers.md).
 - **D25** — direct wiring refuses rather than appends after an existing `exec`
 - **D100** — direct and husky wiring save git's stdin at the top of an existing
   hook, so the user's body and the gitlore line both read it
+- **D102** — lefthook and overcommit wiring merge their YAML config with python3
+  and PyYAML, the only merge path
 
 *Rejected:* leaving a user's hook alone and documenting that a body reading
-stdin drains it · holding the saved stdin on a spare fd.
+stdin drains it · holding the saved stdin on a spare fd · mikefarah/yq as a
+preferred YAML merger ahead of PyYAML.
 
 ---
 
@@ -87,6 +90,11 @@ command: ['sh','-c','exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "
 The trailing `'gitlore'` sets `$0`; for `PrePush` overcommit appends the remote
 name and url as `$@` and writes git's ref lines to the command's stdin.
 
+Both YAML managers' configs are merged in place by python3 with PyYAML (D102):
+`safe_load`, set the gitlore entry, `dump`, then append the marker. The dump
+drops the file's own YAML comments. Without PyYAML the script exits 1 naming it
+and leaves the file untouched.
+
 *None, i.e. direct* (sentinel `direct`, a keyword SessionStart interprets rather
 than runs) — a shell stub at `git rev-parse --git-path hooks/pre-push` that
 execs the wrapper, or, when that hook exists, the exec line appended to it with
@@ -132,10 +140,11 @@ Idempotency: every wiring modification uses a detection marker
 (`# gitlore: managed` or the format-appropriate equivalent). Re-applying is a
 no-op.
 
-## Decisions — D25, D100
+## Decisions — D25, D100, D102
 
-Why direct wiring refuses rather than appends after an existing `exec`, and why
-an appended hook saves stdin first.
+Why direct wiring refuses rather than appends after an existing `exec`, why an
+appended hook saves stdin first, and why YAML configs merge through PyYAML
+alone.
 
 **D25 — Direct wiring refuses rather than appends after an existing `exec`**
 
@@ -175,6 +184,18 @@ alone and documenting the limitation was rejected: the failure is silent, and
 the hooks that read stdin are the ones that care about what is pushed. A hook
 already carrying the appended line without the block is not upgraded.
 
+**D102 — Lefthook and overcommit wiring merge YAML through python3 and PyYAML
+only**
+
+A naive append of a second top-level key would be silently discarded by the
+manager's YAML loader, so `wire-lefthook.sh` and `wire-overcommit.sh` parse and
+rewrite the config. One merger, not a preferred one with a fallback: with a
+second tool tried first, whichever is on the test machine's PATH is the only
+branch the suite exercises, and testing both would make that tool a third
+mandatory test dependency beside lefthook and overcommit (D101). PyYAML is
+already a dev dependency for the hygiene gate, so the one path is the tested
+one.
+
 ## Rejected alternatives
 
 **Leaving a user's hook alone and documenting the stdin limitation.** The
@@ -184,3 +205,7 @@ drained check skips silently (D100).
 fd (`exec 9>lockfile; flock 9`), and the gitlore line would then read whatever
 the body left there, so the check skips silently again (D100). The block keeps
 the temp file's path instead.
+
+**mikefarah/yq as a preferred YAML merger ahead of PyYAML.** On a machine with
+it on PATH the suite tests only the yq branch, on one without only the PyYAML
+branch; covering both makes yq a mandatory test tool (D102).
