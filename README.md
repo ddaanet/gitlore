@@ -102,6 +102,8 @@ parent push. Memory `live` advances locally on every memory commit but reaches
 its remote only when a `git push` of the parent runs the pre-push hook, so a
 session that commits memory and then ends leaves those facts in the local clone
 alone. There is no approval step: the commit gate already approved this content.
+The same hook refuses to push a branch or tag whose memory commit is not on
+memory's remote `live`, so no clone receives a memory pointer it cannot fetch.
 
     /gitlore:merge
 

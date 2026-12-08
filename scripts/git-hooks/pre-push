@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Git's pre-push stdin, read whole before anything else runs: gitlore_push_stores
+# fetches, pushes and may ssh, and any of them can consume it.
+pushed_refs=$(cat)
+
 # Git exports its repo-local env vars into the hook env, scoped to the PARENT
 # repo. Any `git -C <submodule>` below inherits them: GIT_DIR/GIT_INDEX_FILE
 # break submodule resolution ("fatal: .git/index: ... Not a directory"), and in
@@ -20,7 +24,53 @@ source "$PLUGIN_ROOT/scripts/lib/log.sh"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 
+# Print the path the .gitmodules at tip $1 records for the memory submodule
+# entry. Status 0 with the value; 1 when the tip has no .gitmodules or no such
+# key (a tip with no memory entry); 2 when .gitmodules cannot be read, after
+# printing a message to stderr. `--get` exits 1 on a malformed blob as it does
+# on a missing key, so the blob is parsed whole first: `--list` exits 128 on a
+# parse error. Run in a `$(...)` subshell, so it returns 2 for the caller to
+# `exit 1` on.
+# Args: $1 = tip commit.
+gitlore_tip_memory_path() {
+  local tip="$1" rc=0 value
+  [ -n "$(git ls-tree "$tip" -- .gitmodules)" ] || return 1
+  if ! git config --blob "$tip:.gitmodules" --list >/dev/null; then
+    printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory pin cannot be checked." >&2
+    return 2
+  fi
+  value=$(git config --blob "$tip:.gitmodules" --get "submodule.$GITLORE_SUBMODULE_NAME.path") || rc=$?
+  case "$rc" in
+    0) printf '%s\n' "$value" ;;
+    # With the blob parsed, status 1 is `--get` on a missing key.
+    1) return 1 ;;
+    *)
+      printf '%s\n' "gitlore: could not read $tip:.gitmodules, so the memory pin cannot be checked." >&2
+      return 2 ;;
+  esac
+}
+
 mempath=$(gitlore_memory_path) || mempath=""
+
+# Each pushed ref with a commit tip, one "<remote ref> <tip>" line. A deleted ref
+# carries the all-zero sha, and a non-commit names no tree a gitlink sits in
+# (contract 1). A refname holds no space (git check-ref-format), so the word
+# split of `read` cannot cut one.
+tips=""
+while read -r _lref lsha rref _rsha; do
+  case "$lsha" in *[!0]*) ;; *) continue ;; esac
+  tip=$(git rev-parse -q --verify "$lsha^{commit}") || continue
+  tips="$tips$rref $tip
+"
+done <<<"$pushed_refs"
+
+# Off `--git-common-dir`, never `--git-path`: the module store is shared across
+# worktrees, but `--git-path modules/x` resolves against the *per-worktree*
+# gitdir and hands back `.git/worktrees/<wt>/modules/x`, which never exists —
+# so a check would read every linked worktree as a fresh clone. Relative (`.git`)
+# in a main worktree, absolute in a linked one; only used as a prefix, never
+# cd'd into.
+modstore="$(git rev-parse --git-common-dir)/modules/$GITLORE_SUBMODULE_NAME"
 
 # D11 corollary: in a session-less worktree the memory submodule worktree may not
 # exist yet. Nothing to push — never block the parent push.
@@ -36,13 +86,6 @@ mempath=$(gitlore_memory_path) || mempath=""
 # remote-tracking ref, an unreadable store — warns, since the question the check
 # asks cannot be answered and an unpublished gitlink is the costlier miss.
 if [ -n "$mempath" ] && [ ! -e "$mempath/.git" ]; then
-  # Off `--git-common-dir`, never `--git-path`: the module store is shared across
-  # worktrees, but `--git-path modules/x` resolves against the *per-worktree*
-  # gitdir and hands back `.git/worktrees/<wt>/modules/x`, which never exists —
-  # so the check would read every linked worktree as a fresh clone and stay
-  # silent in precisely the case it exists for. Relative (`.git`) in a main
-  # worktree, absolute in a linked one; only used as a prefix, never cd'd into.
-  modstore="$(git rev-parse --git-common-dir)/modules/$GITLORE_SUBMODULE_NAME"
   if [ -d "$modstore" ] &&
      ! git -C "$modstore" merge-base --is-ancestor \
          "$(git rev-parse "HEAD:$mempath")" refs/remotes/origin/live; then
@@ -59,4 +102,48 @@ fi
 # Everything from here on is shared with push-memory.sh, the standalone entry
 # point (D20): tiers first, then memory, with one divergence policy at each level.
 gitlore_push_stores "$mempath" || exit 1
+
+# Pin check: each pushed tip's memory gitlink must be memory's origin/live or an
+# ancestor of it. Skipped when memory has no remote, which push_stores accepts.
+if ! gitlore_store_has_no_remote "$mempath"; then
+  pin_refused=0
+  while read -r rref tip; do
+    [ -n "$tip" ] || continue
+    # The gitlink sits where the tip's own .gitmodules puts memory: the
+    # gitlore-memory entry is memory's identity, so a tip without it has none.
+    tippath=$(gitlore_tip_memory_path "$tip") || { [ "$?" -eq 1 ] && continue; exit 1; }
+    entry=$(git ls-tree "$tip" -- "$tippath")
+    case "$entry" in "160000 commit "*) ;; *) continue ;; esac
+    pin=${entry#160000 commit }
+    pin=${pin%%$'\t'*}
+    # A pin memory's store does not hold is the foreign case itself and refuses
+    # below; `merge-base` would exit 128 on it, so it only sees held pins. Exit 1
+    # is a pin off live and refuses too; any other status is a failure whose
+    # message git has printed, and aborts.
+    if git -C "$mempath" cat-file -e "$pin"; then
+      # Without the tracking ref `merge-base` exits 128 on every held pin, so
+      # nothing can be judged: say so once and stop.
+      if ! git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
+        shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
+        gitlore_say_for_agent_or_user \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again." >&2
+        exit 1
+      fi
+      rc=0
+      git -C "$mempath" merge-base --is-ancestor "$pin" refs/remotes/origin/live || rc=$?
+      case "$rc" in
+        0) continue ;;
+        1) ;;
+        *) exit 1 ;;
+      esac
+    fi
+    pin_refused=1
+    shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
+    gitlore_say_for_agent_or_user \
+      "gitlore: refused to push $rref: its memory pin ${pin:0:7} is not on the memory remote's live. Publish that commit to the memory remote's live first, then push again. The user has the memory remote's url." \
+      "gitlore: refused to push $rref: its memory pin ${pin:0:7} is not on the memory remote's live at $shown. Publish that commit to live there first, then push again." >&2
+  done <<<"$tips"
+  [ "$pin_refused" -eq 0 ] || exit 1
+fi
 exit 0

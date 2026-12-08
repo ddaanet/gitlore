@@ -37,7 +37,7 @@ gitlore_batch_hook_guard "plugin-upgrade-batch" "$mempath" ""
 
 # One override covers the record and the cache prefix derived from it, so the
 # suite can drive this under a temp HOME without a second knob.
-record="${GITLORE_PLUGIN_RECORD:-$HOME/.claude/plugins/installed_plugins.json}"
+record="${GITLORE_PLUGIN_RECORD:-$(gitlore_cc_config_dir)/plugins/installed_plugins.json}"
 cache_prefix="$(dirname -- "$record")/cache/"
 
 # CC sets no trailing slash, but the record's installPath carries none either

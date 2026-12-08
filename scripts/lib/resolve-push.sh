@@ -89,7 +89,9 @@ gitlore_push_stores() {
     gitlore_check_head_live_agree "$tierpath" "tier '$tier'" "$tier" || return 1
     # `origin/live` has to be current before it can serve as the merge authority.
     # Non-fatal, exactly as memory's is: the push below is what decides.
-    git -C "$tierpath" fetch -q origin live || true
+    # An explicit destination: an origin `submodule sync` made has no fetch
+    # refspec, and a bare `fetch origin live` then moves no tracking ref.
+    git -C "$tierpath" fetch -q origin +refs/heads/live:refs/remotes/origin/live || true
     if ! tier_err=$(gitlore_git -C "$tierpath" push -q origin live 2>&1); then
       # Same discriminator as memory's push below: git's parenthesized reason
       # separates divergence from policy/credential/quota refusals, and ancestry
@@ -195,7 +197,8 @@ gitlore_push_stores() {
 
   # No redirect: `-q` already silences progress, so anything fetch writes here is a
   # real problem. Non-fatal (`|| true`) — the push below is the operation that counts.
-  git -C "$mempath" fetch -q --no-recurse-submodules origin live || true
+  # The destination is explicit, as for the tiers: the pin check reads origin/live.
+  git -C "$mempath" fetch -q --no-recurse-submodules origin +refs/heads/live:refs/remotes/origin/live || true
 
   gitlore_compose_moved_tiers_for_push "$mempath" || return 1
 
@@ -207,6 +210,10 @@ gitlore_push_stores() {
   # fall-through report the real cause.
   push_err=""
   if push_err=$(gitlore_git -C "$mempath" push -q origin live 2>&1); then
+    # The remote's live is now ours. A push moves origin/live only through a
+    # fetch refspec, which a `submodule sync` origin lacks, and the parent's pin
+    # check reads it next.
+    git -C "$mempath" update-ref refs/remotes/origin/live live
     return 0
   fi
 

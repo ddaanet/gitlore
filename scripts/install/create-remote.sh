@@ -52,6 +52,12 @@ wire_and_push() {
   # placeholder case reaching here — set-url is what repoints it.
   if git -C "$mempath" remote get-url origin >/dev/null 2>&1; then
     git -C "$mempath" remote set-url origin "$remote_url"
+    # An origin `submodule sync` made holds a url and no fetch refspec, and
+    # set-url adds none; without it the push writes no refs/remotes/origin/live,
+    # which the pre-push pin check reads.
+    if ! git -C "$mempath" config --get remote.origin.fetch >/dev/null; then
+      git -C "$mempath" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+    fi
   else
     git -C "$mempath" remote add origin "$remote_url"
   fi
@@ -89,8 +95,11 @@ case "$mode" in
     ;;
 
   auto)
-    # Opportunistic gh: only when present AND authenticated.
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    # Matches the parent: no parent origin, no memory remote. Otherwise
+    # opportunistic gh: only when present AND authenticated.
+    if [ -z "$(git config --get remote.origin.url || true)" ]; then
+      local_only_notice
+    elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
       owner=$(gh api user -q .login)
       repo_name=$(gitlore_memory_remote_name)
       visibility=$(gitlore_parent_visibility)

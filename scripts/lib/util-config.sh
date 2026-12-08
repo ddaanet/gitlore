@@ -94,21 +94,16 @@ gitlore_active_tier_scopes() {
 }
 
 # Print the memory remote's bare name: <parent-remote-base>-memory.
-# Derives the base from the parent repo's origin URL when set, handling both
-# https (.../owner/repo[.git]) and scp-style (git@host:owner/repo[.git]) forms,
-# with or without a trailing .git. Falls back to the repo directory basename when
-# there is no origin (so the name is stable regardless of the local dir name when
-# a remote exists — fixing the clone-dir-rename drift).
+# Derives the base from the parent repo's origin URL, handling both https
+# (.../owner/repo[.git]) and scp-style (git@host:owner/repo[.git]) forms, with or
+# without a trailing .git, so the name is stable regardless of the local dir
+# name. Only called when the parent has an origin.
 gitlore_memory_remote_name() {
   local url base
-  url=$(git config --get remote.origin.url || true)
-  if [ -n "$url" ]; then
-    base=${url##*/}                       # https or scp-with-slash → repo[.git]
-    case "$base" in *:*) base=${base##*:};; esac  # scp without a slash
-    base=${base%.git}
-  else
-    base=$(basename "$(git rev-parse --show-toplevel)")
-  fi
+  url=$(git config --get remote.origin.url)
+  base=${url##*/}                       # https or scp-with-slash → repo[.git]
+  case "$base" in *:*) base=${base##*:};; esac  # scp without a slash
+  base=${base%.git}
   printf '%s-memory\n' "$base"
 }
 
