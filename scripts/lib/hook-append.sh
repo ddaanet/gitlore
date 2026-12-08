@@ -10,8 +10,9 @@
 # execs the wrapper. A path, not a spare fd: a body may reopen or close any fd
 # (`exec 9>lockfile; flock 9`), and the wrapper would read whatever it found
 # there. An EXIT trap removes the file when the body exits before the gitlore
-# line; the final `exec` runs no trap, so the line removes it itself. Residual: a body that changes $gitlore_stdin, deletes the file, or
-# replaces the EXIT trap and then exits early is not covered. POSIX sh: husky
+# line; the final `exec` runs no trap, so the line removes it itself.
+# Residual: a body that changes $gitlore_stdin, deletes the file, or replaces
+# the EXIT trap and then exits early is not covered. POSIX sh: husky
 # runs the file as `sh -e`, and a hand-rolled hook may be dash.
 
 # Inserts the stdin block right after a first-line `#!` (at the top when there

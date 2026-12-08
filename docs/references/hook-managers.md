@@ -11,7 +11,7 @@ wiring names is in [hook-wrappers.md](hook-wrappers.md).
   hook, so the user's body and the gitlore line both read it
 
 *Rejected:* leaving a user's hook alone and documenting that a body reading
-stdin drains it.
+stdin drains it · holding the saved stdin on a spare fd.
 
 ---
 
@@ -179,3 +179,8 @@ already carrying the appended line without the block is not upgraded.
 
 **Leaving a user's hook alone and documenting the stdin limitation.** The
 drained check skips silently (D100).
+
+**Holding the saved stdin on a spare fd.** A user's body may reopen or close any
+fd (`exec 9>lockfile; flock 9`), and the gitlore line would then read whatever
+the body left there, so the check skips silently again (D100). The block keeps
+the temp file's path instead.
