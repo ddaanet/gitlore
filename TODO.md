@@ -9,7 +9,7 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Run tests/session_fetch_timeout.bats on a Mac: the bounded fetch watchdog (`gitlore_fetch_bounded`, scripts/lib/util-merge-state.sh) passes 13 of 13 under a Linux-built bash 3.2.57 through `tools/test-macos.sh` (2026-11-22), which leaves Darwin's process groups and signals and the BSD userland unrun. `GITLORE_FETCH_TIMEOUT` is documented in the reference nodes only; no user-facing list of env variables exists.
 
-- Pre-push pin check never runs when the hook's stdin arrives empty: lefthook's wiring lacks `use_stdin: true` (unprobed; documented default), and a direct-wired hook body that reads stdin before the appended gitlore line drains it (probed). Actionable now: probe lefthook and overcommit, then fix the wiring in scripts/hook-manager/. Evidence: A1/O4 in plans/2026-12-07-release-review/.
+- The `test-unit` gate's cache misses a new top-level tracked file: its inputs hash named paths only, so `tests/justfile_gate_inputs.bats` (every top-level entry is a gate input or an exclusion) stays cached and green when a root file is added (d6bb18cf passed precommit, then failed that test). Actionable now: make the set of top-level tracked entries part of the hashed inputs of the gate running that suite.
 
 - Pre-push skips the pin check when this checkout's `.gitmodules` yields no memory path: a malformed working-tree `.gitmodules` (A4, also skips the memory publish) or a checked-out branch without the gitlore-memory entry while the module store exists (O5). Actionable now: run the pin check against the module store when it exists. Evidence: plans/2026-12-07-release-review/.
 

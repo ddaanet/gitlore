@@ -27,7 +27,9 @@ fi
 if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -qE 'mikefarah|version v[0-9]'; then
   # yq (mikefarah/yq v4) — deep-merges commands without clobbering existing entries.
   # shellcheck disable=SC2016  # $(...) is literal; git expands it at hook-fire time
-  yq -i '.pre-push.commands.gitlore.run   = "$(git rev-parse --git-common-dir)/gitlore-pre-push"'   "$CONFIG"
+  # use_stdin: lefthook hands a command no stdin without it, and the wrapper
+  # reads git's ref lines there.
+  yq -i '.pre-push.commands.gitlore.run = "$(git rev-parse --git-common-dir)/gitlore-pre-push" | .pre-push.commands.gitlore.use_stdin = true' "$CONFIG"
   # Append the marker comment.  yq strips comments, so we append it as a plain line.
   # Note: any pre-existing YAML comments in lefthook.yml will have been stripped
   # by the yq round-trip.  See docs/plugin-readme.md.
@@ -44,7 +46,12 @@ with open(path) as fh:
 for hook, wrapper in (
     ('pre-push', '$(git rev-parse --git-common-dir)/gitlore-pre-push'),
 ):
-    data.setdefault(hook, {}).setdefault('commands', {})['gitlore'] = {'run': wrapper}
+    # use_stdin: lefthook hands a command no stdin without it, and the wrapper
+    # reads git's ref lines there.
+    data.setdefault(hook, {}).setdefault('commands', {})['gitlore'] = {
+        'run': wrapper,
+        'use_stdin': True,
+    }
 
 with open(path, 'w') as fh:
     yaml.dump(data, fh, default_flow_style=False, allow_unicode=True)

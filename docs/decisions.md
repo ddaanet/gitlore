@@ -90,10 +90,14 @@ own gate and tooling. [commit-gate.md](references/commit-gate.md)
 - **D67** — the repo's own gate, test and dev tooling lives in `tools/`, not
   `scripts/`: `dist.include` lists `scripts` whole, so anything there ships, and
   `tools/` is not listed
+- **D101** — the hook-manager wiring tests push through real lefthook and
+  overcommit in every run; a missing tool fails the suite with its install
+  command
 
 *Rejected:* a per-file `dist.include` exclude or allowlist for the tooling ·
 tooling left in `scripts/` with its docstrings fixed · a state condition as the
-commit skill's trigger.
+commit skill's trigger · skipping the hook-manager push tests when a tool is
+absent · skipping them in `just test` but requiring them in `just precommit`.
 
 **Git hooks** — what `pre-push` does inside a parent git operation, and the
 pointer invariant that rests on it. [git-hooks.md](references/git-hooks.md); D99
@@ -171,8 +175,8 @@ moves riding the approved commit unmentioned.
 remote, the hook wrappers, the upgrade notice, a Claude Code workaround or the
 Mistral Vibe port, not while reasoning about memory itself. Each node opens with
 its conclusions and names its rejected alternatives: install (D45, D85) in
-[installation.md](references/installation.md), hook-manager wiring (D25) in
-[hook-managers.md](references/hook-managers.md), the memory remote (D8, D64,
+[installation.md](references/installation.md), hook-manager wiring (D25, D100)
+in [hook-managers.md](references/hook-managers.md), the memory remote (D8, D64,
 D65, D80) in [memory-remote.md](references/memory-remote.md), the hook wrappers
 (D5, D11) in [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade
 notice (D21) in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md),

@@ -24,9 +24,10 @@ fi
 # "yq <N>.<N>.<N>" with no leading "v" and no mikefarah URL.
 if command -v yq >/dev/null 2>&1 && yq --version 2>&1 | grep -qE 'mikefarah|version v[0-9]'; then
   # yq (mikefarah/yq v4) — deep-merges entries without clobbering existing ones.
+  # The hook is `Gitlore`: overcommit makes a hook name a Ruby constant, and
+  # `gitlore` is not a valid one, which fails every push.
   # shellcheck disable=SC2016  # $(...) is literal; git expands it at hook-fire time
-  # shellcheck disable=SC2016  # $(...) is literal; git expands it at hook-fire time
-  yq -i '.PrePush.gitlore.enabled = true | .PrePush.gitlore.command = ["sh","-c","exec \"$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"$@\"","gitlore"]'       "$CONFIG"
+  yq -i '.PrePush.Gitlore.enabled = true | .PrePush.Gitlore.command = ["sh","-c","exec \"$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"$@\"","gitlore"]' "$CONFIG"
   # Append the marker comment. yq strips comments, so we append it as a plain line.
   # Note: any pre-existing YAML comments in .overcommit.yml will have been stripped
   # by the yq round-trip. See docs/plugin-readme.md.
@@ -45,8 +46,11 @@ for hook, wrapper in (
 ):
     hook_data = data.setdefault(hook, {})
     # Overcommit exec's the array directly (no shell); reach the wrapper through
-    # an explicit `sh -c`. $0='gitlore'; overcommit appends staged files as $@ (D11).
-    hook_data['gitlore'] = {
+    # an explicit `sh -c`. $0='gitlore'; for PrePush overcommit appends the
+    # remote name and url as $@, and writes git's ref lines to stdin (D11).
+    # The key is `Gitlore`: overcommit makes a hook name a Ruby constant, and
+    # `gitlore` is not a valid one, which fails every push.
+    hook_data['Gitlore'] = {
         'enabled': True,
         'command': [
             'sh', '-c',

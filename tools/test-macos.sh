@@ -92,7 +92,7 @@ make_shims() {
   local tool extra
   IFS=' ' read -r -a extra <<< "${EXTRA_TOOLS:-}"
   # `${a[@]+…}`: an empty array is unbound to `set -u` before bash 4.4.
-  for tool in git jq shellcheck just rumdl ${extra[@]+"${extra[@]}"}; do borrow "$tool" optional; done
+  for tool in git jq shellcheck just rumdl lefthook overcommit ${extra[@]+"${extra[@]}"}; do borrow "$tool" optional; done
   borrow_python
 }
 

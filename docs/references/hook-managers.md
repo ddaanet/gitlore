@@ -1,4 +1,4 @@
-# Hook-manager wiring — decision D25
+# Hook-manager wiring — decisions D25, D100
 
 The per-hook-manager `pre-push` wiring that step 13 of the install command
 applies, the sentinel that records it, and what `SessionStart` does with that
@@ -7,6 +7,11 @@ the sentinel (D45), are in [installation.md](installation.md); the wrapper the
 wiring names is in [hook-wrappers.md](hook-wrappers.md).
 
 - **D25** — direct wiring refuses rather than appends after an existing `exec`
+- **D100** — direct and husky wiring save git's stdin at the top of an existing
+  hook, so the user's body and the gitlore line both read it
+
+*Rejected:* leaving a user's hook alone and documenting that a body reading
+stdin drains it.
 
 ---
 
@@ -55,35 +60,46 @@ else), or strips the appended gitlore block from a hand-rolled one, leaving any
 other `pre-commit` hook byte-for-byte alone.
 
 *Lefthook* (`lefthook install`) — a `gitlore` command under `pre-push` in
-`lefthook.yml`, `run: '$(git rev-parse --git-common-dir)/gitlore-pre-push'`.
-Lefthook runs `run` through a shell, so the substitution expands at hook time.
+`lefthook.yml`, `run: '$(git rev-parse --git-common-dir)/gitlore-pre-push'` with
+`use_stdin: true`, without which lefthook hands the command no stdin and the
+wrapper sees no pushed refs. Lefthook runs `run` through a shell, so the
+substitution expands at hook time.
 
 *Husky* (`npm install`) — a guarded
 `exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"` appended to
-`.husky/pre-push`, created if missing. Husky runs the script via `sh`, so the
-substitution expands. `npm install` wires husky v8 and v9 through the repo's
-`prepare` script, which husky's own setup writes and which gitlore neither
-checks nor sets; `npx husky` prints usage and wires nothing on v8. A sentinel
-that still holds `npx husky` is recognized and gets the same `npm install`
-advice.
+`.husky/pre-push`, with the stdin block below; a missing file is created as the
+bare stub. Husky runs the script via `sh`, so the substitution expands.
+`npm install` wires husky v8 and v9 through the repo's `prepare` script, which
+husky's own setup writes and which gitlore neither checks nor sets; `npx husky`
+prints usage and wires nothing on v8. A sentinel that still holds `npx husky` is
+recognized and gets the same `npm install` advice.
 
-*Overcommit* (`overcommit --install`) — a custom `gitlore` hook under `PrePush`
-in `.overcommit.yml`. Overcommit's `command:` is an array exec'd
-**directly, with no shell**, so the wrapper has to be reached through an
-explicit one:
+*Overcommit* (`overcommit --install`) — a custom `Gitlore` hook under `PrePush`
+in `.overcommit.yml`: overcommit makes a hook name a Ruby constant, and
+`gitlore` is not one, which fails every push. Overcommit's `command:` is an
+array exec'd **directly, with no shell**, so the wrapper has to be reached
+through an explicit one:
 
 ```yaml
 command: ['sh','-c','exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"','gitlore']
 ```
 
-The trailing `'gitlore'` sets `$0`, and overcommit appends the applicable files
-as `$@`.
+The trailing `'gitlore'` sets `$0`; for `PrePush` overcommit appends the remote
+name and url as `$@` and writes git's ref lines to the command's stdin.
 
 *None, i.e. direct* (sentinel `direct`, a keyword SessionStart interprets rather
 than runs) — a shell stub at `git rev-parse --git-path hooks/pre-push` that
-execs the wrapper. The hooks path is resolved with `--git-path`, not a literal
-`.git/hooks/…`, so the `[ -f ]` test and the `cat >` survive the SessionStart
-re-run in a linked worktree.
+execs the wrapper, or, when that hook exists, the exec line appended to it with
+the stdin block below. The hooks path is resolved with `--git-path`, not a
+literal `.git/hooks/…`, so the `[ -f ]` test and the `cat >` survive the
+SessionStart re-run in a linked worktree.
+
+*The stdin block* (direct and husky, D100) — inserted after an existing hook's
+first-line `#!`, or at its top when there is none, from
+`scripts/lib/hook-append.sh`. In POSIX `sh` it copies stdin to a `mktemp` file,
+opens that file on fd 0 and again on fd 9, and removes it; the appended line
+ends `<&9 9<&-`. Two opens, not a dup, so the body's reads leave fd 9 at the
+start, and no temp file survives the hook.
 
 *Multiple managers, or a hand-set sentinel* (`manual`, also a keyword) — print a
 copy-paste snippet and modify nothing. Reached only when detection is ambiguous
@@ -112,9 +128,10 @@ Idempotency: every wiring modification uses a detection marker
 (`# gitlore: managed` or the format-appropriate equivalent). Re-applying is a
 no-op.
 
-## Decision — D25
+## Decisions — D25, D100
 
-Why direct wiring refuses rather than appends after an existing `exec`.
+Why direct wiring refuses rather than appends after an existing `exec`, and why
+an appended hook saves stdin first.
 
 **D25 — Direct wiring refuses rather than appends after an existing `exec`**
 
@@ -141,3 +158,20 @@ before the detected `exec` — the inserted line would itself need to avoid `exe
 (or it would swallow the *original* hook's tail instead), which means rewriting
 the existing hook body's control flow rather than just appending, a rewrite too
 surprising to do unprompted.
+
+**D100 — Direct and husky wiring save git's stdin at the top of an existing
+hook**
+
+Git hands `pre-push` its ref lines on stdin, and a user's hook body that reads
+them (a `while read` loop) drains them before the appended gitlore line runs.
+The wrapper then sees no pushed ref, and its pin and url checks skip without a
+word. The inserted block keeps a copy for each reader, so the user's body runs
+as before and the gitlore line gets the same lines. Leaving the user's file
+alone and documenting the limitation was rejected: the failure is silent, and
+the hooks that read stdin are the ones that care about what is pushed. A hook
+already carrying the appended line without the block is not upgraded.
+
+## Rejected alternatives
+
+**Leaving a user's hook alone and documenting the stdin limitation.** The
+drained check skips silently (D100).

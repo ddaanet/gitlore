@@ -18,7 +18,17 @@
 # lines AFTER the gitlore block in an existing hook will not run. Refuses
 # instead of appending when an existing hook body already execs, since that
 # would make the appended gitlore block itself unreachable.
+#
+# Appending to an existing hook also inserts the stdin block from
+# scripts/lib/hook-append.sh after its shebang, so a body that reads git's
+# stdin does not drain it before the gitlore line. The stub created whole needs
+# no block.
 set -euo pipefail
+unset CDPATH   # else `cd` may echo its target into the $(cd … && pwd) capture below
+
+PLUGIN_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+# shellcheck source=scripts/lib/hook-append.sh
+source "$PLUGIN_ROOT/scripts/lib/hook-append.sh"
 
 # shellcheck disable=SC2016  # $(...) and $@ are literal; the hook expands them
 exec_line='exec "$(git rev-parse --git-common-dir)/gitlore-pre-commit" "$@"'
@@ -70,12 +80,10 @@ elif [ -f "$f" ] && grep -qE '^[[:space:]]*exec([[:space:]]|$)' "$f"; then
   } >&2
   exit 1
 else
-  # shellcheck disable=SC2016  # $(...) and $@ are literal; the hook expands them
-  exec_push='exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"'
   if [ -f "$f" ]; then
-    { printf '\n# gitlore: managed\n'; printf '%s\n' "$exec_push"; } >> "$f"
+    gitlore_hook_append_pre_push "$f"
   else
-    { printf '#!/usr/bin/env sh\n# gitlore: managed\n'; printf '%s\n' "$exec_push"; } > "$f"
+    { printf '#!/usr/bin/env sh\n# gitlore: managed\n'; printf '%s\n' "$GITLORE_PRE_PUSH_EXEC"; } > "$f"
   fi
   chmod +x "$f"
 fi

@@ -1,3 +1,3 @@
 ## Current task
 
-None in flight: gitlore 0.18.0 is released. Next work comes from TODO.md.
+None in flight: the hook-manager stdin and overcommit naming fix is committed. Next work comes from TODO.md.
