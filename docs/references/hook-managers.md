@@ -170,11 +170,14 @@ Detection is a heuristic, not a shell parse: any line whose first token is
 `exec` and which names a command after its redirections. An `exec` made of
 redirections alone (`exec 9>lock`, `exec </dev/tty`, `exec 1>&2`) changes the
 shell's fds and returns, so the appended line still runs and the body is wired;
-the lock idiom D100's stdin block is built to survive is one. A false positive
-(an `exec` inside a string or a conditional branch that never runs, a redirect
-target holding a space) costs a refused install, not a silent miss — the safer
-direction, since the installer cannot assume it may rewrite or replace the
-project's own hook body to interpose safely.
+the lock idiom D100's stdin block is built to survive is one. The exemption
+holds only while no command after a `;`, `&` or `|` on that line starts with
+`exec` (`exec 9>lock && exec npm test` is refused), and a quoted redirect target
+counts as one word, whatever separators it holds. A false positive (an `exec`
+inside a string or a conditional branch that never runs, an unquoted redirect
+target holding an escaped space) costs a refused install, not a silent miss —
+the safer direction, since the installer cannot assume it may rewrite or replace
+the project's own hook body to interpose safely.
 
 Resolution: refuse rather than append — print the conflicting file and the line
 to interpose manually to stderr, exit 1. Consistent with `wire-lefthook.sh`'s

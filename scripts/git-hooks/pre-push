@@ -86,8 +86,10 @@ modstore="$(git rev-parse --git-common-dir)/modules/$GITLORE_SUBMODULE_NAME"
 # remote-tracking ref, an unreadable store — warns, since the question the check
 # asks cannot be answered and an unpublished gitlink is the costlier miss.
 if [ -n "$mempath" ] && [ ! -e "$mempath/.git" ]; then
+  # The store as its own work tree, as the pin check below addresses it: the
+  # checkout its `core.worktree` names is the one missing here.
   if [ -d "$modstore" ] &&
-     ! git -C "$modstore" merge-base --is-ancestor \
+     ! git --git-dir="$modstore" --work-tree="$modstore" merge-base --is-ancestor \
          "$(git rev-parse "HEAD:$mempath")" refs/remotes/origin/live; then
     gitlore_say_for_agent_or_user \
       "gitlore: memory is not checked out in this worktree, so the memory push was skipped, and the memory commit this push publishes may not be on the memory remote. Run \`git submodule update --init $mempath\` here, then push again." \
@@ -105,19 +107,21 @@ fi
 # working tree. `HEAD` is the existence test: a bare `-d` would pass an empty
 # directory, and `git -C` into one resolves to the enclosing repository.
 #
-# The store is addressed as a git dir with an explicit work tree: its
+# The store is addressed as a git dir that is its own work tree: its
 # `core.worktree` names memory's checkout, which may be gone, and `git -C` or a
-# bare `--git-dir` then exits 128 on the chdir — read as "no remote", that
-# skipped the check. `--work-tree=.` is never used for anything but the chdir.
+# bare `--git-dir` then exits 128 on the chdir, a failed url read that would
+# pass for "no remote" and skip the check. The git dir holds no `.gitmodules`,
+# so no command reads the parent's, which may not parse; nothing here touches
+# a work tree's files. The printed hint is `%q`-quoted, to paste as is.
 if [ -n "$mempath" ]; then
   # Everything from here on is shared with push-memory.sh, the standalone entry
   # point (D20): tiers first, then memory, with one divergence policy at each level.
   gitlore_push_stores "$mempath" || exit 1
   store_git=(git -C "$mempath")
-  store_shown="-C $mempath"
+  store_shown=$(printf -- '-C %q' "$mempath")
 elif [ -e "$modstore/HEAD" ]; then
-  store_git=(git --git-dir="$modstore" --work-tree=.)
-  store_shown="--git-dir=$modstore --work-tree=."
+  store_git=(git --git-dir="$modstore" --work-tree="$modstore")
+  store_shown=$(printf -- '--git-dir=%q --work-tree=%q' "$modstore" "$modstore")
 else
   exit 0
 fi

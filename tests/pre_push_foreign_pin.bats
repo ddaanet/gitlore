@@ -443,8 +443,8 @@ memory_published_elsewhere() {
 }
 
 # The module store's core.worktree names memory's checkout; with that gone, a
-# store addressed through it fails every git call, which once read as "no
-# remote" and skipped the check.
+# store addressed through it fails every git call, and a failed url read would
+# pass for "no remote" and skip the check.
 @test "a deleted memory checkout does not skip the pin check of a foreign pin" {
   git checkout -q -b foreign-pin
   pin_memory "$(foreign_commit)"
@@ -459,4 +459,33 @@ memory_published_elsewhere() {
   [[ "$stderr" == *"its memory pin"*"is not on the memory remote's live"* ]]
   [[ "$stderr" != *"cannot chdir"* ]]
   [ -z "$(remote_ref foreign-pin)" ]
+}
+
+# Memory registered but its checkout deleted: the missing-checkout warning
+# reads the store through the same addressing, so a pin on live is not
+# misreported as unpublished.
+@test "a deleted memory checkout with its pin on live pushes without the unpublished warning" {
+  git commit -q --allow-empty -m "something to push"
+  rm -rf memory
+  run --separate-stderr git push -q origin main
+  [ "$status" -eq 0 ]
+  [[ "$stderr" != *"may not be on the memory remote"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+  [[ "$stderr" != *"cannot chdir"* ]]
+}
+
+# The refusal's fetch hint is a command the user pastes: run as printed from
+# the repo root, it restores the tracking ref.
+@test "the module-store arm's fetch hint runs as printed" {
+  stub_no_tracking_ref
+  git -C memory update-ref -d refs/remotes/origin/live
+  git checkout -q -b pinned
+  git commit -q --allow-empty -m "something to push"
+  printf 'garbage line\n' >> .gitmodules
+  run --separate-stderr git push -q origin pinned
+  [ "$status" -ne 0 ]
+  hint=${stderr#*\`}
+  hint=${hint%%\`*}
+  [[ "$hint" == "git --git-dir="*" fetch origin +refs/heads/live:refs/remotes/origin/live" ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+  eval "$hint"
+  git -C memory rev-parse -q --verify refs/remotes/origin/live
 }

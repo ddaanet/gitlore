@@ -64,10 +64,10 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
     # Fetch read-only: `GITLORE_LIVE_REFSPEC` moves `origin/live` and no local
     # branch, and the remote tip is still in hand to compare against.
     # Non-fatal — a session must start whatever a tier's remote says — but NOT
-    # silent: a tier that has
-    # quietly stopped talking to its remote is indistinguishable from one with
-    # nothing new, so the reason is reported ahead of the session line. No
-    # remote, or a remote with no `live` yet, reads against local `live`.
+    # silent: a tier that has quietly stopped talking to its remote is
+    # indistinguishable from one with nothing new, so the reason is reported
+    # ahead of the session line. No remote, or a remote with no `live` yet,
+    # reads against local `live`.
     auth=""
     fetched=1
     url=$(git -C "$tierpath" config --get remote.origin.url || true)

@@ -135,6 +135,21 @@ EOF
   done
 }
 
+# A redirect-only `exec` is exempt only while no `exec` starts a later command
+# on its line; a quoted redirect target is one word, whatever it holds.
+@test "wire-husky refuses a redirect-only exec line that execs after a separator" {
+  local body
+  for body in 'exec 9>lock && exec npm test' 'exec 9>"a;b" npm test'; do
+    rm -rf .husky .claude/gitlore-hook-setup
+    mkdir .husky
+    printf '#!/bin/sh\n%s\n' "$body" > .husky/pre-push
+    cp .husky/pre-push .husky/pre-push.before
+    run --separate-stderr bash "$WIRE_HUSKY"
+    [ "$status" -ne 0 ] || { printf '%s: wired\n' "$body" >&2; return 1; }
+    diff .husky/pre-push .husky/pre-push.before
+  done
+}
+
 @test "wire-husky creates a missing pre-push file and no pre-commit file" {
   mkdir .husky
   bash "$WIRE_HUSKY"
@@ -385,6 +400,17 @@ plant_pre_commit() {
     [ "$status" -eq 0 ] || { printf '%s: %s\n' "$body" "$stderr" >&2; return 1; }
     grep -qF "$body" .git/hooks/pre-push
     [ "$(tail -n 1 .git/hooks/pre-push | grep -c 'gitlore-pre-push')" -eq 1 ]
+  done
+}
+
+@test "wire-direct refuses a redirect-only exec line that execs after a separator" {
+  local body
+  for body in 'exec 9>lock && exec npm test' 'exec 9>"a;b" npm test'; do
+    printf '#!/bin/sh\n%s\n' "$body" > .git/hooks/pre-push
+    cp .git/hooks/pre-push .git/hooks/pre-push.before
+    run --separate-stderr bash "$WIRE_DIRECT"
+    [ "$status" -ne 0 ] || { printf '%s: wired\n' "$body" >&2; return 1; }
+    diff .git/hooks/pre-push .git/hooks/pre-push.before
   done
 }
 
