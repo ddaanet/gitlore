@@ -43,13 +43,15 @@ fetch refspec, so neither a bare `fetch origin live` nor a push moves its
 destination explicitly (`GITLORE_LIVE_REFSPEC`), and a successful memory or tier
 push sets it to the `live` it published. Memory left without the ref anyway
 cannot judge any held pin, since `merge-base` exits 128 on the missing ref; the
-hook refuses naming
-`git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`. A
-worktree without memory checked out keeps the missing-checkout warning, since a
-refusal there would rest on a stale tracking ref. The url prints per D80, on the
-user's line only. No override exists: a CI check, a post-merge warning or a
-config override each fail where the hook runs before publication; a forge
-web-button merge never runs it.
+hook refuses naming the fetch that restores it:
+`git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`, or,
+when it runs against the module store, the same fetch addressed with `--git-dir`
+and `--work-tree` on that store, quoted to run as printed. A worktree without
+memory checked out keeps the missing-checkout warning, since a refusal there
+would rest on a stale tracking ref. The url prints per D80, on the user's line
+only. No override exists: a CI check, a post-merge warning or a config override
+each fail where the hook runs before publication; a forge web-button merge never
+runs it.
 
 ## Decision — D99
 
