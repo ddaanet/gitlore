@@ -52,18 +52,24 @@ if [ -n "$recorded" ] && [ "$mempath" != "$recorded" ]; then
 fi
 
 # Lefthook and overcommit wiring merge their YAML config through python3 and
-# PyYAML (D102). Checked before the first write, so a missing PyYAML leaves no
-# half-installed repo behind.
+# PyYAML 5.1 or later (D102). Checked before the first write, so a missing or
+# too-old PyYAML leaves no half-installed repo behind. A config already carrying
+# the marker is not merged again (the wire scripts' own check), so a re-run
+# needs no PyYAML.
 manager=$(bash "$PLUGIN_ROOT/scripts/hook-manager/detect.sh")
 case "$manager" in
-  lefthook|overcommit)
-    # Redirect kept: this is a feature probe — the ImportError IS the answer.
-    if ! python3 -c 'import yaml' 2>/dev/null; then
-      echo "gitlore: nothing was installed: $manager wiring merges its YAML config with python3 and PyYAML, and python3 cannot import yaml. Install PyYAML for the python3 on PATH (python3 -m pip install pyyaml, or brew install pyyaml), then re-run /gitlore:install." >&2
-      exit 1
-    fi
-    ;;
+  lefthook)   config=lefthook.yml; [ -f "$config" ] || config=.lefthook.yml ;;
+  overcommit) config=.overcommit.yml ;;
+  *)          config= ;;
 esac
+if [ -n "$config" ] && ! grep -q '# gitlore: managed' "$config"; then
+  # Redirect kept: this is a feature probe — the ImportError, or the TypeError
+  # of a PyYAML before 5.1 that has no sort_keys, IS the answer.
+  if ! python3 -c 'import yaml; yaml.dump({}, sort_keys=False)' 2>/dev/null; then
+    echo "gitlore: nothing was installed: $manager wiring merges its YAML config with python3 and PyYAML 5.1 or later, and python3 has no such PyYAML. Install PyYAML for the python3 on PATH (python3 -m pip install pyyaml, or brew install pyyaml), then re-run /gitlore:install." >&2
+    exit 1
+  fi
+fi
 
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the

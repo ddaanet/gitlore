@@ -5,6 +5,7 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/gh-mock
+load helpers/old-pyyaml
 
 RUN_INSTALL="$PLUGIN_ROOT/scripts/install/run.sh"
 
@@ -139,6 +140,34 @@ teardown() { teardown_tmp_repo; }
     git rm -q "$config"
     git commit -q --no-verify -m "drop $config"
   done
+}
+
+@test "install re-runs on a lefthook repo already wired, without PyYAML" {
+  # The marker means the merge is done; wire-lefthook.sh exits before its probe.
+  stub="$BATS_TEST_TMPDIR/nopyyaml"
+  mkdir -p "$stub"
+  printf '#!/bin/sh\nexit 1\n' > "$stub/python3"
+  chmod +x "$stub/python3"
+  printf 'pre-commit: {}\n\n# gitlore: managed\n' > lefthook.yml
+  run --separate-stderr env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 0 ]
+  [ -d memory ]
+  [ "$(cat .claude/gitlore-hook-setup)" = "lefthook install" ]
+}
+
+@test "install refuses a PyYAML older than 5.1, writing nothing" {
+  # A yaml module whose dump rejects sort_keys, as PyYAML before 5.1 does.
+  stub="$BATS_TEST_TMPDIR/oldpyyaml"
+  write_old_pyyaml "$stub"
+  printf 'pre-commit: {}\n' > lefthook.yml
+  git add lefthook.yml
+  git commit -q --no-verify -m "add lefthook.yml"
+  before=$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)
+  run --separate-stderr env PYTHONPATH="$stub" bash "$RUN_INSTALL" memory local
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"nothing was installed"*"PyYAML 5.1 or later"* ]]
+  [ ! -e memory ]
+  [ "$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
 }
 
 @test "install with no path argument uses the recorded path" {

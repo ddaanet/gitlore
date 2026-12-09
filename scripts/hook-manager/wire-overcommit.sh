@@ -19,9 +19,11 @@ if grep -q '# gitlore: managed' "$CONFIG"; then
 fi
 
 # Merge gitlore entries into the config with python3 and PyYAML.
-# Redirect kept: this is a feature probe — the ImportError IS the answer.
-if ! python3 -c 'import yaml' 2>/dev/null; then
-  echo "wire-overcommit: need python3 with PyYAML to safely merge .overcommit.yml" >&2
+# Redirect kept: this is a feature probe — the ImportError, or the TypeError of
+# a PyYAML before 5.1 that has no sort_keys, IS the answer. It runs before the
+# merge opens the config for writing.
+if ! python3 -c 'import yaml; yaml.dump({}, sort_keys=False)' 2>/dev/null; then
+  echo "wire-overcommit: need python3 with PyYAML 5.1 or later to safely merge .overcommit.yml" >&2
   exit 1
 fi
 python3 - "$CONFIG" <<'PYEOF'

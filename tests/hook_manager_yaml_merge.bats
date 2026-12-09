@@ -1,9 +1,12 @@
 #!/usr/bin/env bats
 # The PyYAML merge in wire-lefthook.sh and wire-overcommit.sh (D102): a key
-# written with no value, and the user's key order.
+# written with no value, the user's key order, and a PyYAML too old for it.
+# $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
+# shellcheck disable=SC2154
 bats_require_minimum_version 1.5.0
 
 load helpers/setup
+load helpers/old-pyyaml
 
 WIRE_LEFTHOOK="$PLUGIN_ROOT/scripts/hook-manager/wire-lefthook.sh"
 WIRE_OVERCOMMIT="$PLUGIN_ROOT/scripts/hook-manager/wire-overcommit.sh"
@@ -56,4 +59,24 @@ CommitMsg:
 EOF
   bash "$WIRE_OVERCOMMIT"
   [ "$(grep -E '^[A-Za-z]+:' .overcommit.yml | tr '\n' ' ')" = "PreCommit: CommitMsg: PrePush: " ]
+}
+
+@test "wire-lefthook refuses a PyYAML older than 5.1, leaving the config untouched" {
+  write_old_pyyaml "$BATS_TEST_TMPDIR/oldpyyaml"
+  printf 'pre-commit: {}\n' > lefthook.yml
+  cp lefthook.yml before.yml
+  run --separate-stderr env PYTHONPATH="$BATS_TEST_TMPDIR/oldpyyaml" bash "$WIRE_LEFTHOOK"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"PyYAML 5.1 or later"* ]]
+  cmp lefthook.yml before.yml
+}
+
+@test "wire-overcommit refuses a PyYAML older than 5.1, leaving the config untouched" {
+  write_old_pyyaml "$BATS_TEST_TMPDIR/oldpyyaml"
+  printf 'PreCommit: {}\n' > .overcommit.yml
+  cp .overcommit.yml before.yml
+  run --separate-stderr env PYTHONPATH="$BATS_TEST_TMPDIR/oldpyyaml" bash "$WIRE_OVERCOMMIT"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"PyYAML 5.1 or later"* ]]
+  cmp .overcommit.yml before.yml
 }
