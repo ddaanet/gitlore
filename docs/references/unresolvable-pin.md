@@ -27,8 +27,9 @@ commit only the remote holds is a take's business, not an integrity error.
 fetches before it decides (`gitlore_resolve_check_pins`). A failed fetch cannot
 tell an unfetched commit from a lost one, so `SessionStart` reports nothing for
 it. `/gitlore:resolve` reports a failed tier fetch as such, with no revert
-command, and exits 1; `revert-pin` refuses over it. Both fetch `origin live`
-only, so a commit held only on another remote branch reads as unresolvable.
+command, and exits 1; `revert-pin` refuses over it. Both fetch `live` only
+(`GITLORE_LIVE_REFSPEC`), so a commit held only on another remote branch reads
+as unresolvable.
 
 The tier pin is read from memory's *index*, as the pin guard reads it: a staged
 gitlink is what the next memory commit records.

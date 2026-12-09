@@ -219,7 +219,7 @@ check_store_gates() {
   # is matched here rather than shown. Any other fetch failure leaves the
   # remote's state unknown, so the run stops on git's reason rather than
   # compare against a stale tracking ref.
-  if ! fetch_err=$(gitlore_git -C "$store" fetch -q --no-recurse-submodules origin live 2>&1); then
+  if ! fetch_err=$(gitlore_git -C "$store" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
     case "$fetch_err" in
       *"couldn't find remote ref"*) cls=ahead ;;
       *)

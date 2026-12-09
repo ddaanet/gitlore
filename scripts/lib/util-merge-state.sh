@@ -16,6 +16,12 @@
 # is why gitlore_store_mid_merge exists beside gitlore_detect_stale_merge_state
 # rather than inside it.
 
+# The refspec every fetch of a remote's `live` names. An origin `git submodule
+# sync` made holds a url and no fetch refspec, so a bare `fetch origin live`
+# moves no `refs/remotes/origin/live`; the explicit destination moves it for
+# every origin. A plain assignment, safe to source twice.
+GITLORE_LIVE_REFSPEC='+refs/heads/live:refs/remotes/origin/live'
+
 # Print abs path to the memory submodule's merge-state file.
 # Resolves through the submodule's gitdir correctly.
 # Args: $1 = memory path (working tree).
@@ -155,7 +161,7 @@ gitlore_tier_fetch_memoized() {
   # The output is dropped because failure is an answer here, and the publish
   # that follows reports the same remote in its own words.
   local rc=0
-  gitlore_fetch_bounded "$tierpath" -q --no-recurse-submodules origin live || rc=$?
+  gitlore_fetch_bounded "$tierpath" -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || rc=$?
   gitlore_fetch_memo_record "$rc" "$tierpath"
   [ "$rc" -eq 0 ]
 }

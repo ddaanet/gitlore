@@ -187,10 +187,19 @@ memory_commit_unpublished() {
 
 @test "default run: a store whose remote 'live' cannot be read is reported, exit 1, and no merge is prepared" {
   take_base_store
-  # Without a fetch refspec the fetch writes FETCH_HEAD only, so with the
-  # tracking ref gone the remote's `live` has nothing to be read from.
-  git -C memory config --unset-all remote.origin.fetch
+  # A fetch that brings nothing, with the tracking ref gone, leaves the
+  # remote's `live` with nothing to be read from. (Fetching it with the explicit
+  # destination makes it readable on an origin with no fetch refspec.)
   git -C memory update-ref -d refs/remotes/origin/live
+  real_git=$(command -v git)
+  mkdir "$BATS_TEST_TMPDIR/nofetch"
+  cat > "$BATS_TEST_TMPDIR/nofetch/git" <<STUB
+#!/usr/bin/env bash
+for a in "\$@"; do [ "\$a" != fetch ] || exit 0; done
+exec "$real_git" "\$@"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/nofetch/git"
+  PATH="$BATS_TEST_TMPDIR/nofetch:$PATH"
 
   resolve_leaving_remotes_alone ddaanet
   [ "$status" -eq 1 ]
