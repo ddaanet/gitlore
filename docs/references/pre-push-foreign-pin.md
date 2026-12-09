@@ -30,16 +30,18 @@ the blob is parsed whole with `--list` first, and a malformed one is never read
 as a tip with no memory. A checkout whose working-tree `.gitmodules` names no
 memory path (none registered, a branch from before gitlore, or a file that does
 not parse) still runs the pin check when the module store exists, against the
-store itself and publishing nothing; with no module store there is nothing
-pinned to check. Memory with no remote skips the pin check, as does a tip
-without the gitlink; only a tip is checked, because a gitlink it no longer
-carries publishes nothing. A memory origin `submodule sync` made has no fetch
-refspec, so neither a bare `fetch origin live` nor a push moves its
-`refs/remotes/origin/live`: every fetch of a store's `live` names that
-destination explicitly (`GITLORE_LIVE_REFSPEC`), and a successful memory or tier
-push sets it to the `live` it published. Memory left without the ref anyway
-cannot judge any held pin, since `merge-base` exits 128 on the missing ref; the
-hook refuses naming
+store itself and publishing nothing: it fetches the store's `live` first, since
+`gitlore_push_stores` does not run there to do it, and addresses the store as
+`--git-dir` with `--work-tree=.`, since its `core.worktree` names a memory
+checkout that may be gone; with no module store there is nothing pinned to
+check. Memory with no remote skips the pin check, as does a tip without the
+gitlink; only a tip is checked, because a gitlink it no longer carries publishes
+nothing. A memory origin `submodule sync` made has no fetch refspec, so neither
+a bare `fetch origin live` nor a push moves its `refs/remotes/origin/live`:
+every fetch of a store's `live` names that destination explicitly
+(`GITLORE_LIVE_REFSPEC`), and a successful memory or tier push sets it to the
+`live` it published. Memory left without the ref anyway cannot judge any held
+pin, since `merge-base` exits 128 on the missing ref; the hook refuses naming
 `git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`. A
 worktree without memory checked out keeps the missing-checkout warning, since a
 refusal there would rest on a stale tracking ref. The url prints per D80, on the

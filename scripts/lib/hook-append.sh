@@ -37,12 +37,23 @@ gitlore_hook_append_pre_push() {
     "$GITLORE_PRE_PUSH_EXEC" > "$f"
 }
 
-# Succeeds when the hook body has a non-comment line whose first token is
-# `exec`: a gitlore line appended after it would never run (D25). A heuristic,
-# not a shell parse. Args: $1 = existing hook file.
+# Succeeds when the hook body has a line whose first token is `exec` and which
+# names a command to run: that replaces the process, so a gitlore line appended
+# after it would never run (D25). An `exec` followed only by redirections
+# (`exec 9>lock`, `exec </dev/tty`, `exec 1>&2`) changes fds and returns, so it
+# does not count. A heuristic, not a shell parse: a redirect target holding a
+# space reads as a command, and what follows a `;`, `&` or `|` on a
+# redirect-only line is not inspected. Args: $1 = existing hook file.
 gitlore_hook_execs() {
-  grep -qE '^[[:space:]]*exec([[:space:]]|$)' "$1"
+  local lines
+  lines=$(grep -E '^[[:space:]]*exec([[:space:]]|$)' "$1") || return 1
+  grep -qvE "$GITLORE_EXEC_REDIRECT_ONLY" <<<"$lines"
 }
+
+# An `exec` line made of redirections alone: each an optional fd number or
+# `{name}`, an operator, and a target word; then the end of the line, a
+# comment, or a `;`, `&` or `|` starting the next command.
+GITLORE_EXEC_REDIRECT_ONLY='^[[:space:]]*exec([[:space:]]+([0-9]*|[{][A-Za-z_][A-Za-z0-9_]*[}])(<>|>>|>[|]|<&|>&|&>>|&>|<|>)[[:space:]]*[^[:space:];&|]+)*[[:space:]]*([;&|#].*)?$'
 
 # Prints the D25 refusal for an existing hook that execs: the file, and the
 # line to interpose by hand. The caller exits 1. Args: $1 = hook file.

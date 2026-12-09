@@ -166,9 +166,13 @@ a pre-existing hook body that already ends in `exec …` (e.g.
 the commit/push succeeds, the project's own gate runs, and gitlore's sync
 silently never fires. No warning at install time or commit time.
 
-Detection is a heuristic, not a shell parse: any non-comment line whose first
-token is `exec`. A false positive (an `exec` inside a string or a conditional
-branch that never runs) costs a refused install, not a silent miss — the safer
+Detection is a heuristic, not a shell parse: any line whose first token is
+`exec` and which names a command after its redirections. An `exec` made of
+redirections alone (`exec 9>lock`, `exec </dev/tty`, `exec 1>&2`) changes the
+shell's fds and returns, so the appended line still runs and the body is wired;
+the lock idiom D100's stdin block is built to survive is one. A false positive
+(an `exec` inside a string or a conditional branch that never runs, a redirect
+target holding a space) costs a refused install, not a silent miss — the safer
 direction, since the installer cannot assume it may rewrite or replace the
 project's own hook body to interpose safely.
 

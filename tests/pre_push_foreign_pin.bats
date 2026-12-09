@@ -417,3 +417,46 @@ STUB
   [ "$status" -eq 0 ]
   [ "$(remote_ref no-memory)" = "$(git rev-parse no-memory)" ]
 }
+
+# Print a memory commit another clone published to the memory remote's live,
+# which this clone's store neither holds nor tracks.
+memory_published_elsewhere() {
+  local other="$BATS_TEST_TMPDIR/other-memory"
+  git clone -q -b live "$MEMORY_REMOTE" "$other"
+  git -C "$other" commit -q --allow-empty -m "another clone's fact"
+  git -C "$other" push -q origin live
+  git -C "$other" rev-parse HEAD
+}
+
+# The module-store arm fetches live itself: push_stores, which fetches on the
+# other arm, never runs there, and a stale origin/live would refuse a pin that
+# is already published.
+@test "a malformed working-tree .gitmodules passes a pin another clone published to live" {
+  sha=$(memory_published_elsewhere)
+  run ! git -C memory cat-file -e "$sha"
+  git checkout -q -b published
+  pin_memory "$sha"
+  printf 'garbage line\n' >> .gitmodules
+  run --separate-stderr git push -q origin published
+  [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+  [ "$(remote_ref published)" = "$(git rev-parse published)" ]
+}
+
+# The module store's core.worktree names memory's checkout; with that gone, a
+# store addressed through it fails every git call, which once read as "no
+# remote" and skipped the check.
+@test "a deleted memory checkout does not skip the pin check of a foreign pin" {
+  git checkout -q -b foreign-pin
+  pin_memory "$(foreign_commit)"
+  git checkout -q main
+  git checkout -q --orphan no-memory
+  git rm -rq --cached .
+  rm -rf .gitmodules memory
+  git commit -q --allow-empty -m "orphan without memory"
+  [ ! -e memory ]
+  run --separate-stderr git push -q origin foreign-pin
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"its memory pin"*"is not on the memory remote's live"* ]]
+  [[ "$stderr" != *"cannot chdir"* ]]
+  [ -z "$(remote_ref foreign-pin)" ]
+}

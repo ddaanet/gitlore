@@ -119,6 +119,22 @@ EOF
   [[ "$stderr" == *".husky/pre-push"* ]]
 }
 
+# An `exec` made only of redirections changes fds and returns, so the appended
+# line still runs: no refusal. One body per form, each wired from scratch.
+@test "wire-husky appends after an exec that only redirects" {
+  local body
+  # shellcheck disable=SC2016  # literal hook text; the hook expands it
+  for body in 'exec 9>"$HOME/lock"; flock 9' 'exec </dev/tty' 'exec 1>&2'; do
+    rm -rf .husky .claude/gitlore-hook-setup
+    mkdir .husky
+    printf '#!/bin/sh\n%s\nnpm test\n' "$body" > .husky/pre-push
+    run --separate-stderr bash "$WIRE_HUSKY"
+    [ "$status" -eq 0 ] || { printf '%s: %s\n' "$body" "$stderr" >&2; return 1; }
+    grep -qF "$body" .husky/pre-push
+    [ "$(tail -n 1 .husky/pre-push | grep -c 'gitlore-pre-push')" -eq 1 ]
+  done
+}
+
 @test "wire-husky creates a missing pre-push file and no pre-commit file" {
   mkdir .husky
   bash "$WIRE_HUSKY"
@@ -356,6 +372,20 @@ plant_pre_commit() {
   diff .git/hooks/pre-push .git/hooks/pre-push.before
   [[ "$stderr" == *"exec"* ]]
   [[ "$stderr" == *"pre-push"* ]]
+}
+
+# Same rule as husky: an `exec` of redirections alone is not refused.
+@test "wire-direct appends after an exec that only redirects" {
+  local body
+  # shellcheck disable=SC2016  # literal hook text; the hook expands it
+  for body in 'exec 9>"$HOME/lock"; flock 9' 'exec </dev/tty' 'exec 1>&2'; do
+    printf '#!/bin/sh\n%s\njust prepush\n' "$body" > .git/hooks/pre-push
+    chmod +x .git/hooks/pre-push
+    run --separate-stderr bash "$WIRE_DIRECT"
+    [ "$status" -eq 0 ] || { printf '%s: %s\n' "$body" "$stderr" >&2; return 1; }
+    grep -qF "$body" .git/hooks/pre-push
+    [ "$(tail -n 1 .git/hooks/pre-push | grep -c 'gitlore-pre-push')" -eq 1 ]
+  done
 }
 
 @test "wire-direct stub resolves the wrapper from a linked worktree (D11)" {

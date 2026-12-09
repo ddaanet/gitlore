@@ -34,8 +34,11 @@ begins by clearing git's full local-env-var set
 *parent*, and a `git -C <submodule>` that inherits them breaks submodule
 resolution or, in a linked worktree, silently redirects the submodule's refs and
 objects into the parent's store. It exits 0 when the repo has no memory
-submodule entry, and when the submodule worktree is absent (a session-less
-linked worktree) — never block a parent git operation over memory. Its refusals
+submodule entry and no memory module store, and when the submodule worktree is
+absent (a session-less linked worktree): it publishes nothing and never blocks a
+parent git operation for those. A checkout whose `.gitmodules` names no memory
+path while the module store exists still gets the foreign-pin check (D99), which
+can refuse ([pre-push-foreign-pin.md](pre-push-foreign-pin.md)). Its refusals
 branch on `$CLAUDECODE`: agent-facing text naming the next action, user-facing
 text directing them to open the project in Claude Code.
 

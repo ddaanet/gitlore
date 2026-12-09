@@ -177,7 +177,8 @@ $revert" >&2
   [ "$found" -eq 0 ]
 }
 
-# Fetch `origin live` into tier checkout $1, passing git's message through.
+# Fetch the remote's `live` into tier checkout $1's `origin/live`
+# (`GITLORE_LIVE_REFSPEC`), passing git's message through.
 # Return 1 when the fetch failed, so the remote was never read; a tier with no
 # remote, or a remote with no `live` yet, holds nothing more and returns 0.
 # Args: $1 = tier checkout path.

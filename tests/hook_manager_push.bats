@@ -123,14 +123,14 @@ EOF
 }
 
 # `exec 9>lockfile; flock 9` is the usual lock idiom, and fd 9 its usual number;
-# the body also closes fd 3 the way a hook tidying its fds might. The redirect
-# goes through `eval`, because both wirings refuse a body with a line starting
-# `exec`. The lock file sits outside PUSH_TMP, which must stay empty.
+# the body also closes fd 3 the way a hook tidying its fds might. An `exec` of
+# redirections alone is not refused (D25). The lock file sits outside PUSH_TMP,
+# which must stay empty.
 @test "husky-wired push hands git's ref line to the gitlore line when the user hook reopens fd 9" {
   setup_push_fixture
   mkdir -p .husky/_
   write_draining_hook .husky/pre-push ''
-  printf 'eval '"'"'exec 9>"%s" 3>&-'"'"'\n' "$BATS_TEST_TMPDIR/lockf" >> .husky/pre-push
+  printf 'exec 9>"%s" 3>&-\n' "$BATS_TEST_TMPDIR/lockf" >> .husky/pre-push
   # shellcheck disable=SC2016  # $0 and $@ are the shim's own, expanded at hook time
   printf '#!/bin/sh\nexec sh -e "$(dirname "$0")/../pre-push" "$@"\n' > .husky/_/pre-push
   chmod +x .husky/_/pre-push
