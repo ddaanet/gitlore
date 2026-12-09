@@ -144,3 +144,73 @@ load helpers/justfile-gates
   done < <(git -C "$PLUGIN_ROOT" ls-files | sed 's#/.*##' | sort -u)
 }
 
+
+# A throwaway repo carrying the real justfile, toolkit and cached-suite runner,
+# one stub suite, and a file or directory for every `precommit_inputs` path, so
+# `just test-unit` runs its real guard over it with bats stubbed out. Sentinels
+# go to `$BATS_TEST_TMPDIR/gates`, never this repo's.
+gate_fixture() {
+  local path inputs
+  FIXTURE="$BATS_TEST_TMPDIR/repo"
+  mkdir -p "$FIXTURE" "$BATS_TEST_TMPDIR/stub"
+  cat > "$BATS_TEST_TMPDIR/stub/bats" <<'STUB'
+#!/usr/bin/env bash
+[ "${1:-}" = --version ] && { echo "Bats stub"; exit 0; }
+echo "1..1"
+echo "ok 1 stub"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/stub/bats"
+  cp "$PLUGIN_ROOT/justfile" "$FIXTURE/justfile"
+  cp -R "$PLUGIN_ROOT/plugin-dev" "$PLUGIN_ROOT/tools" "$FIXTURE/"
+  mkdir -p "$FIXTURE/tests"
+  printf '@test "stub" { true; }\n' > "$FIXTURE/tests/stub.bats"
+  inputs=$(just_here --evaluate precommit_inputs)
+  for path in $inputs; do
+    [ -e "$FIXTURE/$path" ] && continue
+    if [ -d "$PLUGIN_ROOT/$path" ]; then mkdir -p "$FIXTURE/$path"; printf x > "$FIXTURE/$path/keep"
+    else mkdir -p "$FIXTURE/$(dirname "$path")"; printf x > "$FIXTURE/$path"; fi
+  done
+  git -C "$FIXTURE" init -q
+  git -C "$FIXTURE" add -A
+}
+
+fixture_test_unit() {
+  ( cd "$FIXTURE" && PATH="$BATS_TEST_TMPDIR/stub:$PATH" PLUGIN_DEV_GATE_DIR="$BATS_TEST_TMPDIR/gates" just test-unit 2>&1 )
+}
+
+@test "a new top-level tracked file or directory un-caches the unit gate" {
+  # `precommit_inputs` names paths, and a pathspec matches nothing at a root
+  # entry it does not name, so no hash moved when one was added and the cached
+  # pass skipped the allow-list test above. Driven through the real recipe,
+  # since the hash covering the entry list is a property of the recipe's body.
+  gate_fixture
+  run fixture_test_unit
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"test-unit: cached"* ]]
+  run fixture_test_unit
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"test-unit: cached"* ]]
+
+  printf x > "$FIXTURE/new top.txt"
+  git -C "$FIXTURE" add -A
+  run fixture_test_unit
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"test-unit: cached"* ]]
+
+  run fixture_test_unit
+  [[ "$output" == *"test-unit: cached"* ]]
+  mkdir "$FIXTURE/newdir"
+  printf x > "$FIXTURE/newdir/f"
+  git -C "$FIXTURE" add -A
+  run fixture_test_unit
+  [[ "$output" != *"test-unit: cached"* ]]
+
+  # An edit under an existing top-level directory, outside every declared
+  # path, leaves the entry list alone and the pass standing.
+  run fixture_test_unit
+  [[ "$output" == *"test-unit: cached"* ]]
+  printf y > "$FIXTURE/newdir/f"
+  git -C "$FIXTURE" add -A
+  run fixture_test_unit
+  [[ "$output" == *"test-unit: cached"* ]]
+}

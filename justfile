@@ -83,12 +83,6 @@ precommit: format-docs check-distribution check-refs check-size check-frontmatte
     # commit moves no hash, and a cached pass would skip the graph check on
     # precisely the commit that rewires the graph.
     tools/check-docs-links.py
-    # Same placement, for the one assertion whose input no gate hash holds: the
-    # allow-list test compares `git ls-files` top-level names to the declared
-    # inputs, but a new top-level file matches no pathspec, so it moves no hash
-    # and the cached `test-unit` pass would skip the commit that adds it. The
-    # filter is a single test, ~1s; a renamed test fails as "no tests ran".
-    plugin-dev/run-bats.sh tests/justfile_gate_inputs.bats --filter 'every top-level entry'
     just check-version lint test
 
 # The shipped surface: that Claude Code can discover and dispatch what the
@@ -182,6 +176,15 @@ test-unit:
     # re-run. A git exclude pathspec, quoted — the interpolation beside it is
     # word-split on purpose, and an unquoted pathspec would reach the shell's
     # own globbing on the way past.
+    #
+    # The root's entry names are an input too: the allow-list test in the
+    # justfile_gate_inputs suite compares them to the declared paths, and a new
+    # root file or directory
+    # matches no pathspec, so the hash would not move. They are folded in as one
+    # more tool line (the hash runs it from the repo root, NUL-delimited), for
+    # this gate alone: the other gates read nothing that depends on them.
+    root_entries='set -o pipefail; git ls-files -z | while IFS= read -r -d "" f; do printf "%s\0" "${f%%/*}"; done | LC_ALL=C sort -zu'
+    export PLUGIN_DEV_GATE_TOOLS="${PLUGIN_DEV_GATE_TOOLS:+$PLUGIN_DEV_GATE_TOOLS$'\n'}$root_entries"
     sentinel-guard test-unit {{ precommit_inputs }} ':(exclude)tests/integration_*'
     # A glob, never a hand list: a list drifted once and orphaned five suites,
     # including the memory gate's.
