@@ -96,16 +96,28 @@ if [ -n "$mempath" ] && [ ! -e "$mempath/.git" ]; then
   exit 0
 fi
 
-# No memory submodule registered (FR12 coexistence): never block a push.
-[ -n "$mempath" ] || exit 0
-
-# Everything from here on is shared with push-memory.sh, the standalone entry
-# point (D20): tiers first, then memory, with one divergence policy at each level.
-gitlore_push_stores "$mempath" || exit 1
+# This checkout's .gitmodules names no memory path: none registered (FR12
+# coexistence), a branch from before gitlore, or a file that does not parse. With
+# no module store memory was never initialized here, so nothing is pinned to
+# check. With one, the pin check below still runs, against the store itself: D99
+# holds on any branch, and the tips' own .gitmodules say where the gitlinks sit.
+# Nothing is published, since the tiers and memory's checkout are named by the
+# working tree. `HEAD` is the existence test: a bare `-d` would pass an empty
+# directory, and `git -C` into one resolves to the enclosing repository.
+if [ -n "$mempath" ]; then
+  # Everything from here on is shared with push-memory.sh, the standalone entry
+  # point (D20): tiers first, then memory, with one divergence policy at each level.
+  gitlore_push_stores "$mempath" || exit 1
+  store=$mempath
+elif [ -e "$modstore/HEAD" ]; then
+  store=$modstore
+else
+  exit 0
+fi
 
 # Pin check: each pushed tip's memory gitlink must be memory's origin/live or an
 # ancestor of it. Skipped when memory has no remote, which push_stores accepts.
-if ! gitlore_store_has_no_remote "$mempath"; then
+if ! gitlore_store_has_no_remote "$store"; then
   pin_refused=0
   while read -r rref tip; do
     [ -n "$tip" ] || continue
@@ -120,18 +132,18 @@ if ! gitlore_store_has_no_remote "$mempath"; then
     # below; `merge-base` would exit 128 on it, so it only sees held pins. Exit 1
     # is a pin off live and refuses too; any other status is a failure whose
     # message git has printed, and aborts.
-    if git -C "$mempath" cat-file -e "$pin"; then
+    if git -C "$store" cat-file -e "$pin"; then
       # Without the tracking ref `merge-base` exits 128 on every held pin, so
       # nothing can be judged: say so once and stop.
-      if ! git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
-        shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
+      if ! git -C "$store" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
+        shown=$(gitlore_url_for_display "$(git -C "$store" config --get remote.origin.url || true)")
         gitlore_say_for_agent_or_user \
-          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
-          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $mempath fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again." >&2
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git -C $store fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
+          "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the live at $shown. Fetch it with \`git -C $store fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again." >&2
         exit 1
       fi
       rc=0
-      git -C "$mempath" merge-base --is-ancestor "$pin" refs/remotes/origin/live || rc=$?
+      git -C "$store" merge-base --is-ancestor "$pin" refs/remotes/origin/live || rc=$?
       case "$rc" in
         0) continue ;;
         1) ;;
@@ -139,7 +151,7 @@ if ! gitlore_store_has_no_remote "$mempath"; then
       esac
     fi
     pin_refused=1
-    shown=$(gitlore_url_for_display "$(git -C "$mempath" config --get remote.origin.url || true)")
+    shown=$(gitlore_url_for_display "$(git -C "$store" config --get remote.origin.url || true)")
     gitlore_say_for_agent_or_user \
       "gitlore: refused to push $rref: its memory pin ${pin:0:7} is not on the memory remote's live. Publish that commit to the memory remote's live first, then push again. The user has the memory remote's url." \
       "gitlore: refused to push $rref: its memory pin ${pin:0:7} is not on the memory remote's live at $shown. Publish that commit to live there first, then push again." >&2

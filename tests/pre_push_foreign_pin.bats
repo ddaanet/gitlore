@@ -369,3 +369,51 @@ STUB
   [[ "$stderr" != *"Not a valid object name"* ]]
   [ "$(remote_ref main)" != "$(git rev-parse main)" ]
 }
+
+# The working tree's .gitmodules names no memory path, yet the module store
+# exists: the pin check runs against the store, since D99 holds on any branch.
+@test "a malformed working-tree .gitmodules does not skip the pin check of a foreign pin" {
+  git checkout -q -b foreign-pin
+  pin_memory "$(foreign_commit)"
+  git checkout -q main
+  printf 'garbage line\n' >> .gitmodules
+  run --separate-stderr git push -q origin foreign-pin
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"its memory pin"*"is not on the memory remote's live"* ]]
+  [ -z "$(remote_ref foreign-pin)" ]
+}
+
+@test "a checked-out branch without a memory entry does not skip the pin check of a foreign pin" {
+  git checkout -q -b foreign-pin
+  pin_memory "$(foreign_commit)"
+  git checkout -q main
+  git checkout -q --orphan no-memory
+  git rm -rq --cached .
+  rm -f .gitmodules
+  git commit -q --allow-empty -m "orphan without memory"
+  [ ! -e .gitmodules ]
+  run --separate-stderr git push -q origin foreign-pin
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"its memory pin"*"is not on the memory remote's live"* ]]
+  [ -z "$(remote_ref foreign-pin)" ]
+}
+
+@test "a malformed working-tree .gitmodules still passes a pin on live" {
+  git checkout -q -b fine
+  git commit -q --allow-empty -m "no pin change"
+  printf 'garbage line\n' >> .gitmodules
+  run --separate-stderr git push -q origin fine
+  [ "$status" -eq 0 ]
+  [ "$(remote_ref fine)" = "$(git rev-parse fine)" ]
+}
+
+@test "no memory entry and no module store lets the push through" {
+  git checkout -q --orphan no-memory
+  git rm -rq --cached .
+  rm -f .gitmodules
+  git commit -q --allow-empty -m "orphan without memory"
+  rm -rf "$(git rev-parse --git-common-dir)/modules/gitlore-memory"
+  run --separate-stderr git push -q origin no-memory
+  [ "$status" -eq 0 ]
+  [ "$(remote_ref no-memory)" = "$(git rev-parse no-memory)" ]
+}
