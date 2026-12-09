@@ -1,0 +1,3 @@
+## Current task
+
+Replacing the per-manager pre-push wiring with an agent-wired contract plus an outcome verifier, as laid out in plans/2026-12-09-agent-wired-hooks.md (approved by my human partner on 2026-12-09: drop all wiring and D25, D100, D101, D102; keep one verifier, gitlore-verify-hook; no wire-direct replacement). The plan is written and committed. First action: dispatch step 1 of the plan (the verifier: GITLORE_VERIFY_HOOK probe in scripts/git-hooks/pre-push, bin/gitlore-verify-hook, bats fixtures in temp dirs) through edify:dispatch, red/green, then precommit in the background and commit. Verify first that the wrapper gitlore-pre-push forwards its arguments.
