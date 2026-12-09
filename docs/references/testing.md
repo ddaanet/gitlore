@@ -53,7 +53,7 @@ The narrowing is about the platform, not the toolchain, so the dev tools the
 gate itself needs are borrowed back: `bats`, `git`, `jq`, `shellcheck`, `just`,
 `rumdl`, `lefthook` and `overcommit`, plus whatever `EXTRA_TOOLS` names.
 `lefthook` and `overcommit` are required, not optional:
-`tests/hook_manager_wire.bats` pushes through each and fails, naming the install
+`tests/hook_manager_push.bats` pushes through each and fails, naming the install
 command, when one is missing (D101). `python3` is borrowed on a capability
 rather than on presence — a Mac has `/usr/bin/python3` and it carries no PyYAML,
 which the hygiene gate and the `wire-*` scripts both need, so the probe is

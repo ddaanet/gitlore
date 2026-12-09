@@ -126,7 +126,7 @@ What a manager hands its command is the manager's behaviour, not the config's
 shape, and a test reading back the YAML a `wire-*.sh` script writes cannot see
 it: lefthook gives a command no stdin without `use_stdin: true`, and overcommit
 rejects a hook named `gitlore` as a Ruby constant and fails every push. Both
-shipped behind green YAML tests. `tests/hook_manager_wire.bats` therefore pushes
+shipped behind green YAML tests. `tests/hook_manager_push.bats` therefore pushes
 through each wiring in a temp fixture with the wrapper replaced by a stub that
 records its stdin, and the lefthook and overcommit cases run the real tools. A
 missing tool fails its test with the install command; it is never skipped. A
