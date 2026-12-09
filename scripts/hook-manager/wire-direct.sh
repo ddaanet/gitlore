@@ -69,15 +69,10 @@ if [ -f "$f" ] && grep -q '# gitlore: managed' "$f"; then
   :
 # `exec` replaces the process, so a gitlore line appended after an existing
 # `exec` in the hook body would be unreachable dead code. Detection is a
-# heuristic (a real shell parser is out of scope), matching the brief's own
-# suggested check: any non-comment line whose first token is `exec`.
-elif [ -f "$f" ] && grep -qE '^[[:space:]]*exec([[:space:]]|$)' "$f"; then
-  {
-    echo "gitlore: '$f' already contains an 'exec' — appending would be unreachable dead code."
-    echo "Interpose the gitlore line before that exec yourself (or drop 'exec' there and chain '|| exit 1'), then re-run /gitlore:install:"
-    echo
-    echo "  exec \"\$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"\$@\""
-  } >&2
+# heuristic (a real shell parser is out of scope): gitlore_hook_execs, shared
+# with wire-husky.sh.
+elif [ -f "$f" ] && gitlore_hook_execs "$f"; then
+  gitlore_hook_refuse_exec "$f"
   exit 1
 else
   if [ -f "$f" ]; then

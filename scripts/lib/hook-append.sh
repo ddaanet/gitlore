@@ -37,6 +37,24 @@ gitlore_hook_append_pre_push() {
     "$GITLORE_PRE_PUSH_EXEC" > "$f"
 }
 
+# Succeeds when the hook body has a non-comment line whose first token is
+# `exec`: a gitlore line appended after it would never run (D25). A heuristic,
+# not a shell parse. Args: $1 = existing hook file.
+gitlore_hook_execs() {
+  grep -qE '^[[:space:]]*exec([[:space:]]|$)' "$1"
+}
+
+# Prints the D25 refusal for an existing hook that execs: the file, and the
+# line to interpose by hand. The caller exits 1. Args: $1 = hook file.
+gitlore_hook_refuse_exec() {
+  {
+    echo "gitlore: '$1' already contains an 'exec' — appending would be unreachable dead code."
+    echo "Interpose the gitlore line before that exec yourself (or drop 'exec' there and chain '|| exit 1'), then re-run /gitlore:install:"
+    echo
+    echo "  exec \"\$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"\$@\""
+  } >&2
+}
+
 # shellcheck disable=SC2016  # $(...) and $@ are literal; the hook expands them
 GITLORE_PRE_PUSH_EXEC='exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"'
 

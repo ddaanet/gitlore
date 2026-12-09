@@ -6,7 +6,8 @@ sentinel. The install command itself, and why `SessionStart` runs nothing from
 the sentinel (D45), are in [installation.md](installation.md); the wrapper the
 wiring names is in [hook-wrappers.md](hook-wrappers.md).
 
-- **D25** — direct wiring refuses rather than appends after an existing `exec`
+- **D25** — direct and husky wiring refuse rather than append after an existing
+  `exec`
 - **D100** — direct and husky wiring save git's stdin at the top of an existing
   hook, so the user's body and the gitlore line both read it
 - **D102** — lefthook and overcommit wiring merge their YAML config with python3
@@ -71,7 +72,8 @@ substitution expands at hook time.
 *Husky* (`npm install`) — a guarded
 `exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"` appended to
 `.husky/pre-push`, with the stdin block below; a missing file is created as the
-bare stub. Husky runs the script via `sh`, so the substitution expands.
+bare stub. A body that already holds an `exec` line is refused, as in direct
+wiring (D25). Husky runs the script via `sh`, so the substitution expands.
 `npm install` wires husky v8 and v9 through the repo's `prepare` script, which
 husky's own setup writes and which gitlore neither checks nor sets; `npx husky`
 prints usage and wires nothing on v8. A sentinel that still holds `npx husky` is
@@ -149,18 +151,20 @@ no-op.
 
 ## Decisions — D25, D100, D102
 
-Why direct wiring refuses rather than appends after an existing `exec`, why an
-appended hook saves stdin first, and why YAML configs merge through PyYAML
-alone.
+Why direct and husky wiring refuse rather than append after an existing `exec`,
+why an appended hook saves stdin first, and why YAML configs merge through
+PyYAML alone.
 
-**D25 — Direct wiring refuses rather than appends after an existing `exec`**
+**D25 — Direct and husky wiring refuse rather than append after an existing
+`exec`**
 
 `wire-direct.sh` appends its managed block to an existing `.git/hooks/<hook>`
-file. `exec` replaces the process, so a pre-existing hook body that already ends
-in `exec …` (e.g. `exec just precommit`) makes the appended gitlore block
-unreachable dead code — the commit/push succeeds, the project's own gate runs,
-and gitlore's sync silently never fires. No warning at install time or commit
-time.
+file, and `wire-husky.sh` to an existing `.husky/pre-push`; both share the check
+and the message in `scripts/lib/hook-append.sh`. `exec` replaces the process, so
+a pre-existing hook body that already ends in `exec …` (e.g.
+`exec just precommit`) makes the appended gitlore block unreachable dead code —
+the commit/push succeeds, the project's own gate runs, and gitlore's sync
+silently never fires. No warning at install time or commit time.
 
 Detection is a heuristic, not a shell parse: any non-comment line whose first
 token is `exec`. A false positive (an `exec` inside a string or a conditional
@@ -171,13 +175,13 @@ project's own hook body to interpose safely.
 Resolution: refuse rather than append — print the conflicting file and the line
 to interpose manually to stderr, exit 1. Consistent with `wire-lefthook.sh`'s
 existing exit-1-when-unsafe precedent; both `scripts/install/run.sh` and the
-`SessionStart` `direct` arm call `wire-direct.sh` unguarded under
-`set -euo pipefail`, so the refusal aborts the caller instead of leaving a
-half-wired repo. Considered and rejected: silently interposing the gitlore line
-before the detected `exec` — the inserted line would itself need to avoid `exec`
-(or it would swallow the *original* hook's tail instead), which means rewriting
-the existing hook body's control flow rather than just appending, a rewrite too
-surprising to do unprompted.
+`SessionStart` `direct` arm call `wire-direct.sh` unguarded (`run.sh` does the
+same for `wire-husky.sh`) under `set -euo pipefail`, so the refusal aborts the
+caller instead of leaving a half-wired repo. Considered and rejected: silently
+interposing the gitlore line before the detected `exec` — the inserted line
+would itself need to avoid `exec` (or it would swallow the *original* hook's
+tail instead), which means rewriting the existing hook body's control flow
+rather than just appending, a rewrite too surprising to do unprompted.
 
 **D100 — Direct and husky wiring save git's stdin at the top of an existing
 hook**

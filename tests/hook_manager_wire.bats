@@ -106,6 +106,19 @@ EOF
   grep -q 'gitlore-pre-push' .husky/pre-push
 }
 
+@test "wire-husky refuses to append after an existing hook body that execs" {
+  mkdir .husky
+  printf '#!/bin/sh\nexec npm test\n' > .husky/pre-push
+  cp .husky/pre-push .husky/pre-push.before
+  run --separate-stderr bash "$WIRE_HUSKY"
+  [ "$status" -ne 0 ]
+  # File untouched and no sentinel: no unreachable append landed.
+  diff .husky/pre-push .husky/pre-push.before
+  [ ! -e .claude/gitlore-hook-setup ]
+  [[ "$stderr" == *"exec"* ]]
+  [[ "$stderr" == *".husky/pre-push"* ]]
+}
+
 @test "wire-husky creates a missing pre-push file and no pre-commit file" {
   mkdir .husky
   bash "$WIRE_HUSKY"
