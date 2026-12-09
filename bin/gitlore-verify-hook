@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Prove the repo's pre-push hook reaches gitlore's gate, by outcome. Pushes a
+# throwaway ref of HEAD to a temp bare remote through the hooks git really runs
+# (core.hooksPath, linked worktrees, the user's own hook body), with
+# GITLORE_VERIFY_HOOK set: scripts/git-hooks/pre-push then records its stdin and
+# argv to that file instead of doing its work. The file's contents are the proof.
+#
+# Failure separation. A hook that never ran and a hook that ran but never got to
+# the gitlore line leave the same trace (no file), so they are told apart by the
+# hook git would run: no executable file at `git rev-parse --git-path
+# hooks/pre-push` is "hook never ran"; one exists and the file is still absent
+# is "gitlore line not reached" (an exit or exec before it, or a gate command
+# that is not the wrapper). A file whose stdin section is empty is "stdin empty".
+#
+# The repo's own hooks run for real during the probe push.
+set -euo pipefail
+unset CDPATH
+
+main() {
+  local hook work name sha out rc=0
+  hook=$(git rev-parse --git-path hooks/pre-push)
+  sha=$(git rev-parse --verify -q 'HEAD^{commit}') ||
+    fail "HEAD names no commit; commit once, then run gitlore-verify-hook again."
+
+  printf '%s\n' "gitlore-verify-hook: the repo's own hooks run for real during this probe push, against a temp remote that is deleted after."
+
+  work=$(mktemp -d "${TMPDIR:-/tmp}/gitlore-verify-hook.XXXXXX")
+  # shellcheck disable=SC2064  # expand now: $work is fixed for the run
+  trap "rm -rf -- '$work'" EXIT
+  git init -q --bare -- "$work/remote.git"
+  name="gitlore-verify-$$"
+
+  out=$(GITLORE_VERIFY_HOOK="$work/probe" git push -q -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$out" >&2
+    fail "push failed (output above): a pre-push hook that exits non-zero blocks every push. Fix the hook, then run gitlore-verify-hook again."
+  fi
+  if [ ! -x "$hook" ]; then
+    fail "hook never ran: no executable pre-push hook at $hook. Create it with a line running \`\"\$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"\$@\"\`, make it executable, then run gitlore-verify-hook again."
+  fi
+  if [ ! -f "$work/probe" ]; then
+    fail "gitlore line not reached: the hook at $hook ran without reaching \`\"\$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"\$@\"\`. Remove any exit or exec before it on every path, then run gitlore-verify-hook again."
+  fi
+  [ "$(head -n 1 "$work/probe")" != '--- argv ---' ] ||
+    fail "stdin empty: the hook read git's stdin before the gitlore line. Save stdin first and feed it to the gate whole, then run gitlore-verify-hook again."
+  # Local ref spells HEAD's sha or a name; the remote ref and the zero old sha are fixed.
+  grep -Eq -- "^[^ ]+ $sha refs/heads/$name 0+\$" "$work/probe" ||
+    fail "stdin lacks the pushed ref line: the gate's stdin does not hold the pushed ref line. Pass git's stdin to the gate unmodified, then run gitlore-verify-hook again."
+  printf '%s\n' "gitlore-verify-hook: ok: hook ran, gitlore line reached, stdin holds the pushed ref."
+}
+
+fail() {
+  printf '%s\n' "gitlore-verify-hook: $1" >&2
+  exit 1
+}
+
+main "$@"

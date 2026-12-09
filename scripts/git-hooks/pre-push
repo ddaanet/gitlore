@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# bin/gitlore-verify-hook probe: record what git handed this hook and run
+# nothing else. The file gets the whole stdin, then the separator line
+# `--- argv ---`, then one argument per line. A pre-push stdin line is
+# "<ref> <sha> <ref> <sha>", so the separator never reads as one.
+if [ -n "${GITLORE_VERIFY_HOOK:-}" ]; then
+  { cat; printf '%s\n' '--- argv ---'; [ "$#" -eq 0 ] || printf '%s\n' "$@"; } > "$GITLORE_VERIFY_HOOK"
+  exit 0
+fi
+
 # Git's pre-push stdin, read whole before anything else runs: gitlore_push_stores
 # fetches, pushes and may ssh, and any of them can consume it.
 pushed_refs=$(cat)

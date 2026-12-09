@@ -10,8 +10,8 @@ human partner on 2026-12-09:
 - The install agent wires the user's hook system itself, from a contract: the
   gate command and what it expects on stdin.
 - One verifier, `gitlore-verify-hook`, checks the outcome of a real push. It
-  replaces D25's refusal, which had to anticipate every body shape
-  (`exec`, `exit`, functions, conditionals) and could not.
+  replaces D25's refusal, which had to anticipate every body shape (`exec`,
+  `exit`, functions, conditionals) and could not.
 - No `wire-direct` replacement for a repo with no hook: the agent writes that
   hook and the verifier checks it.
 
@@ -29,37 +29,37 @@ meaning of an `exit 0` that meant "skip the rest".
   the wrapper `SessionStart` writes (`docs/references/hook-wrappers.md`). Verify
   at step 2 that the wrapper forwards both arguments.
 - **Stdin:** git's pre-push ref lines, unread by anything before the gate runs
-  and passed to the gate whole. A user body that reads stdin saves it first;
-  the agent decides how.
+  and passed to the gate whole. A user body that reads stdin saves it first; the
+  agent decides how.
 - **Reachability:** the gate runs on every push; no `exit` or `exec` in the
   user's body precedes it on any path.
 - **Done:** `gitlore-verify-hook` exits 0. The agent loops until it does.
 
 ## Steps
 
-Each step is one commit, gated by `just precommit`, then a `/code-review
-medium`. Step 1 is red/green; 1 and 2 add, 3 to 5 delete.
+Each step is one commit, gated by `just precommit`, then a
+`/code-review medium`. Step 1 is red/green; 1 and 2 add, 3 to 5 delete.
 
 1. **Verifier.** `scripts/git-hooks/pre-push` honours
-   `GITLORE_VERIFY_HOOK=<file>` before doing anything else: it copies its
-   stdin and argv to the file and exits 0. `bin/gitlore-verify-hook` creates a
-   temp bare remote, pushes a throwaway ref of HEAD from the current repo
-   through whatever hooks the repo really runs, with the variable set, deletes
-   the temp remote, and asserts the file holds the pushed ref line. Exit 0 and
-   a one-line list of what passed, or non-zero naming which of "hook never
-   ran", "gitlore line not reached", "stdin empty" failed. Bats fixtures in
-   temp dirs: no hook; wired direct hook; body with an `exit 0` before the
-   line; body that drains stdin; body that execs; a `core.hooksPath` hook; a
-   linked worktree. The user's own hooks run for real during the probe push;
-   the install text says so.
+   `GITLORE_VERIFY_HOOK=<file>` before doing anything else: it copies its stdin
+   and argv to the file and exits 0. `bin/gitlore-verify-hook` creates a temp
+   bare remote, pushes a throwaway ref of HEAD from the current repo through
+   whatever hooks the repo really runs, with the variable set, deletes the temp
+   remote, and asserts the file holds the pushed ref line. Exit 0 and a one-line
+   list of what passed, or non-zero naming which of "hook never ran", "gitlore
+   line not reached", "stdin empty" failed. Bats fixtures in temp dirs: no hook;
+   wired direct hook; body with an `exit 0` before the line; body that drains
+   stdin; body that execs; a `core.hooksPath` hook; a linked worktree. The
+   user's own hooks run for real during the probe push; the install text says
+   so.
 2. **Install command.** `commands/install.md` step 3 replaces the wiring step
-   with the contract above, and `scripts/install/run.sh` stops detecting,
-   wiring and writing the sentinel. Update `docs/references/installation.md`
-   step 13.
+   with the contract above, and `scripts/install/run.sh` stops detecting, wiring
+   and writing the sentinel. Update `docs/references/installation.md` step 13.
 3. **SessionStart.** Remove the `.claude/gitlore-hook-setup` block in
    `scripts/cc-hooks/session-start.sh` and its tests. Open: whether a fresh
-   clone with an untracked hook gets any notice. Default none; `/gitlore:install`
-   re-run is the repair. Revisit when a recorded case shows a clone unwired.
+   clone with an untracked hook gets any notice. Default none;
+   `/gitlore:install` re-run is the repair. Revisit when a recorded case shows a
+   clone unwired.
 4. **Delete.** `scripts/hook-manager/`, `scripts/lib/hook-append.sh`,
    `tests/hook_manager_*.bats`, the sentinel-reading tests, the lefthook and
    overcommit tool setup behind D101, the `python3`/PyYAML notes in `justfile`
@@ -71,8 +71,8 @@ medium`. Step 1 is red/green; 1 and 2 add, 3 to 5 delete.
    supersedes D25, D100, D101, D102 with one new decision (agent-wired hook,
    verified by outcome) listing the rejected alternatives by name: per-manager
    wiring scripts, refusing by `exec` heuristic, a subshell wrap of the body.
-   Update `docs/design.md`, `docs/references/{configuration,session,workflows,
-   testing,commit-gate,installation}.md`.
+   Update `docs/design.md`,
+   `docs/references/{configuration,session,workflows, testing,commit-gate,installation}.md`.
 
 ## Existing installs
 

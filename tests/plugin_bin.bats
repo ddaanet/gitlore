@@ -78,9 +78,18 @@ run_bare() {
   [ "$status" -ne 0 ]
 }
 
-@test "bin: the retired -memory names are gone and exactly the six short names ship" {
+@test "bin: gitlore-verify-hook is executable and fails outside a repo with a commit" {
+  [ -x "$PLUGIN_ROOT/bin/gitlore-verify-hook" ]
+  run_bare "$(cd "$PLUGIN_ROOT" && pwd)/bin/gitlore-verify-hook"
+  [ "$status" -ne 126 ]
+  [ "$status" -ne 127 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"HEAD names no commit"* ]]
+}
+
+@test "bin: the retired -memory names are gone and exactly the seven short names ship" {
   for old in gitlore-commit-memory gitlore-push-memory gitlore-merge-memory; do
     [ ! -e "$PLUGIN_ROOT/bin/$old" ]
   done
-  [ "$(find "$PLUGIN_ROOT/bin" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort | paste -sd, -)" = "gitlore-add-tier,gitlore-commit,gitlore-compose,gitlore-merge,gitlore-push,gitlore-resolve" ]
+  [ "$(find "$PLUGIN_ROOT/bin" -mindepth 1 -maxdepth 1 -exec basename {} \; | LC_ALL=C sort | paste -sd, -)" = "gitlore-add-tier,gitlore-commit,gitlore-compose,gitlore-merge,gitlore-push,gitlore-resolve,gitlore-verify-hook" ]
 }

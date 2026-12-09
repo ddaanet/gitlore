@@ -1,0 +1,212 @@
+#!/usr/bin/env bats
+# bin/gitlore-verify-hook pushes a throwaway ref through the hooks the repo
+# really runs and reads what scripts/git-hooks/pre-push recorded under
+# GITLORE_VERIFY_HOOK. Fixtures live in temp dirs; the checkout is never probed.
+bats_require_minimum_version 1.5.0
+
+load helpers/setup
+
+VERIFY="$PLUGIN_ROOT/bin/gitlore-verify-hook"
+PRE_PUSH="$PLUGIN_ROOT/scripts/git-hooks/pre-push"
+EMIT="$PLUGIN_ROOT/scripts/emit-wrappers.sh"
+
+setup() {
+  setup_tmp_repo
+  # The probe's temp remote is created under TMPDIR: pointing it at a directory
+  # of the test's own lets a test see what the run left behind.
+  SCRATCH="$BATS_TEST_TMPDIR/scratch"
+  mkdir -p "$SCRATCH"
+  export TMPDIR="$SCRATCH"
+  git commit -q --allow-empty -m init
+  git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
+  bash "$EMIT"
+  HOOK=.git/hooks/pre-push
+}
+teardown() { teardown_tmp_repo; }
+
+# The one-line gate command the install contract gives the agent.
+# shellcheck disable=SC2016  # literal: the hook expands it when git runs it
+GATE='exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"'
+
+# write_hook <path> <body line>...: an executable sh hook.
+write_hook() {
+  local path="$1"
+  shift
+  { printf '#!/usr/bin/env sh\n'; printf '%s\n' "$@"; } > "$path"
+  chmod +x "$path"
+}
+
+# A hook that records the remote url git hands it, then runs $1 ($2 optional).
+url_recording_hook() {
+  # shellcheck disable=SC2016  # $2 is the hook's own argument
+  write_hook "$HOOK" "printf '%s\\n' \"\$2\" > \"$BATS_TEST_TMPDIR/url\"" "$@"
+}
+
+assert_remote_gone() {
+  local url
+  url=$(cat "$BATS_TEST_TMPDIR/url")
+  [[ "$url" == "$SCRATCH"/* ]]
+  [ ! -e "$url" ]
+  [ -z "$(find "$SCRATCH" -mindepth 1 -print -quit)" ]
+}
+
+@test "verify-hook is discoverable and executable" {
+  [ -x "$VERIFY" ]
+  [ -x "$PRE_PUSH" ]
+}
+
+@test "verify-hook fails with 'hook never ran' when the repo has no pre-push hook" {
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"hook never ran"* ]]
+}
+
+@test "verify-hook fails with 'hook never ran' for a pre-push hook that is not executable" {
+  write_hook "$HOOK" "$GATE"
+  chmod -x "$HOOK"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"hook never ran"* ]]
+}
+
+@test "verify-hook passes for a wired direct hook, and says the repo's hooks run for real" {
+  write_hook "$HOOK" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hook ran"* ]]
+  [[ "$output" == *"gitlore line reached"* ]]
+  [[ "$output" == *"stdin holds the pushed ref"* ]]
+  [[ "$output" == *"run for real"* ]]
+}
+
+@test "verify-hook leaves no temp remote after a pass" {
+  url_recording_hook "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  assert_remote_gone
+}
+
+@test "verify-hook leaves no temp remote after a failure" {
+  url_recording_hook "exit 0"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  assert_remote_gone
+}
+
+@test "verify-hook leaves the repo's refs as they were" {
+  write_hook "$HOOK" "$GATE"
+  before=$(git for-each-ref)
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [ "$(git for-each-ref)" = "$before" ]
+}
+
+@test "verify-hook fails with 'gitlore line not reached' when an exit 0 precedes it" {
+  write_hook "$HOOK" "exit 0" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"gitlore line not reached"* ]]
+}
+
+@test "verify-hook fails with 'gitlore line not reached' when the body execs something else" {
+  write_hook "$HOOK" "exec true" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"gitlore line not reached"* ]]
+}
+
+@test "verify-hook fails with 'stdin empty' when the body drains stdin first" {
+  write_hook "$HOOK" "cat > /dev/null" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"stdin empty"* ]]
+}
+
+@test "verify-hook reports a failing hook as a failed push" {
+  write_hook "$HOOK" "exit 1"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"push failed"* ]]
+}
+
+@test "verify-hook passes for a hook under a core.hooksPath with a space" {
+  mkdir -p "$TMP_REPO/my hooks"
+  git config core.hooksPath "$TMP_REPO/my hooks"
+  write_hook "$TMP_REPO/my hooks/pre-push" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+}
+
+@test "verify-hook fails under a core.hooksPath whose hook never reaches the gate" {
+  mkdir -p "$TMP_REPO/my hooks"
+  git config core.hooksPath "$TMP_REPO/my hooks"
+  write_hook "$TMP_REPO/my hooks/pre-push" "exit 0" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"gitlore line not reached"* ]]
+}
+
+@test "verify-hook passes from a linked worktree" {
+  write_hook "$HOOK" "$GATE"
+  WT="$BATS_TEST_TMPDIR/linked wt"
+  git worktree add -q "$WT" -b linked
+  cd "$WT"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+}
+
+# The wrapper forwards argv: the file's argv section holds what git passed.
+@test "a wired hook's argv reaches the recorder through the wrapper" {
+  write_hook "$HOOK" "$GATE"
+  rec="$BATS_TEST_TMPDIR/rec"
+  remote="$BATS_TEST_TMPDIR/remote dir.git"
+  git init -q --bare "$remote"
+  git remote add named "$remote"
+  GITLORE_VERIFY_HOOK="$rec" run git push -q named HEAD:refs/heads/probe
+  [ "$status" -eq 0 ]
+  [ "$(sed -n '2,$p' "$rec" | tr '\n' '|')" = "--- argv ---|named|$remote|" ]
+}
+
+@test "pre-push with GITLORE_VERIFY_HOOK records stdin then argv and exits 0, running nothing else" {
+  # Alone in a directory with no lib/ beside it and a non-repo cwd: anything the
+  # hook ran past the short-circuit would fail on the missing libraries.
+  lone="$BATS_TEST_TMPDIR/lone"
+  mkdir -p "$lone" "$BATS_TEST_TMPDIR/cwd"
+  cp "$PRE_PUSH" "$lone/pre-push"
+  cd "$BATS_TEST_TMPDIR/cwd"
+  rec="$BATS_TEST_TMPDIR/rec"
+  # shellcheck disable=SC2016  # the inner shell expands $0
+  run env GITLORE_VERIFY_HOOK="$rec" bash -c 'printf "%s\n" "refs/heads/a aaa refs/heads/a 000" | "$0" "origin" "some url"' "$lone/pre-push"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$(cat "$rec")" = "$(printf '%s\n' 'refs/heads/a aaa refs/heads/a 000' '--- argv ---' 'origin' 'some url')" ]
+}
+
+@test "pre-push with GITLORE_VERIFY_HOOK and empty stdin records only the separator" {
+  rec="$BATS_TEST_TMPDIR/rec"
+  run env GITLORE_VERIFY_HOOK="$rec" bash "$PRE_PUSH" origin url </dev/null
+  [ "$status" -eq 0 ]
+  [ "$(cat "$rec")" = "$(printf '%s\n' '--- argv ---' 'origin' 'url')" ]
+}
+
+@test "pre-push with GITLORE_VERIFY_HOOK empty carries on to the gitlore work" {
+  lone="$BATS_TEST_TMPDIR/lone"
+  mkdir -p "$lone"
+  cp "$PRE_PUSH" "$lone/pre-push"
+  run env GITLORE_VERIFY_HOOK= bash "$lone/pre-push" </dev/null
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"util.sh"* ]]
+}
+
+@test "pre-push without GITLORE_VERIFY_HOOK still passes a repo with no memory" {
+  run env -u GITLORE_VERIFY_HOOK bash "$PRE_PUSH" </dev/null
+  [ "$status" -eq 0 ]
+}
