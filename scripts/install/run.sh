@@ -51,6 +51,20 @@ if [ -n "$recorded" ] && [ "$mempath" != "$recorded" ]; then
   exit 2
 fi
 
+# Lefthook and overcommit wiring merge their YAML config through python3 and
+# PyYAML (D102). Checked before the first write, so a missing PyYAML leaves no
+# half-installed repo behind.
+manager=$(bash "$PLUGIN_ROOT/scripts/hook-manager/detect.sh")
+case "$manager" in
+  lefthook|overcommit)
+    # Redirect kept: this is a feature probe — the ImportError IS the answer.
+    if ! python3 -c 'import yaml' 2>/dev/null; then
+      echo "gitlore: nothing was installed: $manager wiring merges its YAML config with python3 and PyYAML, and python3 cannot import yaml. Install PyYAML for the python3 on PATH (python3 -m pip install pyyaml, or brew install pyyaml), then re-run /gitlore:install." >&2
+      exit 1
+    fi
+    ;;
+esac
+
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the
 # Claude Code command sandbox these writes fail with a raw "Permission denied"
@@ -93,7 +107,6 @@ bash "$PLUGIN_ROOT/scripts/install/write-settings.sh"
 bash "$PLUGIN_ROOT/scripts/install/emit-launcher.sh"
 bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
 
-manager=$(bash "$PLUGIN_ROOT/scripts/hook-manager/detect.sh")
 case "$manager" in
   lefthook)   bash "$PLUGIN_ROOT/scripts/hook-manager/wire-lefthook.sh"   ;;
   husky)      bash "$PLUGIN_ROOT/scripts/hook-manager/wire-husky.sh"      ;;

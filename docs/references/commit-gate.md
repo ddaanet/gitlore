@@ -86,9 +86,12 @@ store. It stays in gitlore's own `tools/`; the plugin ships none of it.
 
 **Shipping it would make python3 and PyYAML a user-facing dependency.** The
 install surface is bash, git and jq, and every hook and script on the runtime
-path stays within that. A gate that runs at *this* repo's commit time may reach
-for a parser; a gate distributed to every consumer repo may not, and hand-rolled
-frontmatter regex would trade a real dependency for a worse one.
+path stays within that, with one exception: lefthook and overcommit wiring merge
+the user's YAML config through python3 and PyYAML, which install checks for
+before it writes anything when it detects either manager (D102). A gate that
+runs at *this* repo's commit time may reach for a parser; a gate distributed to
+every consumer repo may not, and hand-rolled frontmatter regex would trade a
+real dependency for a worse one.
 
 **Most of what it checks is a house style, not a gitlore contract.** Prose shape
 and reference form are ddaanet-tier writing conventions; a repo that mounts a

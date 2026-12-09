@@ -34,7 +34,8 @@ with open(path) as fh:
 for hook, wrapper in (
     ('PrePush',   'gitlore-pre-push'),
 ):
-    hook_data = data.setdefault(hook, {})
+    # `or {}`: a key written with no value loads as None.
+    hook_data = data[hook] = data.get(hook) or {}
     # Overcommit exec's the array directly (no shell); reach the wrapper through
     # an explicit `sh -c`. $0='gitlore'; for PrePush overcommit appends the
     # remote name and url as $@, and writes git's ref lines to stdin (D11).
@@ -50,7 +51,8 @@ for hook, wrapper in (
     }
 
 with open(path, 'w') as fh:
-    yaml.dump(data, fh, default_flow_style=False, allow_unicode=True)
+    yaml.dump(data, fh, default_flow_style=False, allow_unicode=True,
+              sort_keys=False)
     fh.write('\n# gitlore: managed\n')
 PYEOF
 

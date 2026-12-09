@@ -60,7 +60,7 @@ needing recall carries the line. Everything else behaves as documented above.
 - `bash` ≥ 3.2 for the shipped scripts.
 - `git` 2.29 or later (`fetch --no-write-fetch-head`).
 - `jq`
-- `python3` with PyYAML — required for `wire-lefthook.sh` and `wire-overcommit.sh` to merge into an existing `lefthook.yml` / `.overcommit.yml` without clobbering its keys. The merge rewrites the file, so any YAML comments in it are dropped (the gitlore marker is kept).
+- `python3` with PyYAML — required only in a repo that uses lefthook or overcommit, to merge into its `lefthook.yml` / `.overcommit.yml` without clobbering its keys; install checks for it before writing anything. The merge rewrites the file, so any YAML comments in it are dropped (key order and the gitlore marker are kept).
 
 ## Development
 

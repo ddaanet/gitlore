@@ -119,6 +119,28 @@ teardown() { teardown_tmp_repo; }
   [ ! -e memory ]
 }
 
+@test "install refuses a lefthook or overcommit repo without PyYAML, writing nothing" {
+  # A python3 whose `import yaml` fails, as on a Mac's system python.
+  stub="$BATS_TEST_TMPDIR/nopyyaml"
+  mkdir -p "$stub"
+  printf '#!/bin/sh\necho "ModuleNotFoundError: No module named yaml" >&2\nexit 1\n' > "$stub/python3"
+  chmod +x "$stub/python3"
+  for config in lefthook.yml .overcommit.yml; do
+    printf 'pre-commit: {}\n' > "$config"
+    git add "$config"
+    git commit -q --no-verify -m "add $config"
+    before=$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)
+    run --separate-stderr env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"nothing was installed"*"PyYAML"* ]]
+    [ ! -e memory ]
+    [ ! -e .git/modules ]
+    [ "$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
+    git rm -q "$config"
+    git commit -q --no-verify -m "drop $config"
+  done
+}
+
 @test "install with no path argument uses the recorded path" {
   bash "$RUN_INSTALL" .claude/memory local
   run bash "$RUN_INSTALL"

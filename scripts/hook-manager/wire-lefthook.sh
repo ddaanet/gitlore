@@ -38,13 +38,17 @@ for hook, wrapper in (
 ):
     # use_stdin: lefthook hands a command no stdin without it, and the wrapper
     # reads git's ref lines there.
-    data.setdefault(hook, {}).setdefault('commands', {})['gitlore'] = {
+    # `or {}`: a key written with no value loads as None.
+    hook_data = data[hook] = data.get(hook) or {}
+    commands = hook_data['commands'] = hook_data.get('commands') or {}
+    commands['gitlore'] = {
         'run': wrapper,
         'use_stdin': True,
     }
 
 with open(path, 'w') as fh:
-    yaml.dump(data, fh, default_flow_style=False, allow_unicode=True)
+    yaml.dump(data, fh, default_flow_style=False, allow_unicode=True,
+              sort_keys=False)
     fh.write('\n# gitlore: managed\n')
 PYEOF
 

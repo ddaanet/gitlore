@@ -92,8 +92,11 @@ name and url as `$@` and writes git's ref lines to the command's stdin.
 
 Both YAML managers' configs are merged in place by python3 with PyYAML (D102):
 `safe_load`, set the gitlore entry, `dump`, then append the marker. The dump
-drops the file's own YAML comments. Without PyYAML the script exits 1 naming it
-and leaves the file untouched.
+drops the file's own YAML comments and keeps the key order; a key written with
+no value merges as an empty mapping. Without PyYAML the script exits 1 naming it
+and leaves the file untouched, and `run.sh` makes the same check before its
+first write, so an install on a lefthook or overcommit repo refuses with nothing
+written rather than stopping half-done at the wiring step.
 
 *None, i.e. direct* (sentinel `direct`, a keyword SessionStart interprets rather
 than runs) — a shell stub at `git rev-parse --git-path hooks/pre-push` that
@@ -194,7 +197,8 @@ second tool tried first, whichever is on the test machine's PATH is the only
 branch the suite exercises, and testing both would make that tool a third
 mandatory test dependency beside lefthook and overcommit (D101). PyYAML is
 already a dev dependency for the hygiene gate, so the one path is the tested
-one.
+one. For a user of either manager it is a runtime dependency, the one exception
+to D22's bash, git and jq install surface; install checks for it up front.
 
 ## Rejected alternatives
 
