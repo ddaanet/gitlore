@@ -126,38 +126,6 @@ report_stray_memory
 git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
 bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
 
-# Sentinel: the tracked hook-wiring record written at install time.
-SENTINEL=".claude/gitlore-hook-setup"
-if [ -f "$SENTINEL" ]; then
-  cmd=$(head -1 "$SENTINEL" | tr -d '\n')
-  # Every notice here rides systemMessage: stderr reaches nobody on exit 0 (D14).
-  case "$cmd" in
-    "")
-      add_sysmsg "gitlore: .claude/gitlore-hook-setup has an empty first line, so it records no hook wiring and SessionStart wired nothing. To stop this notice, set its first line to 'manual'."
-      ;;
-    direct)
-      bash "$PLUGIN_ROOT/scripts/hook-manager/wire-direct.sh"
-      ;;
-    # 'manual' is the off switch the other notices name (D45): nothing runs
-    # and nothing is said.
-    manual) ;;
-    # The sentinel is a TRACKED file — a fresh clone brings whatever its first
-    # line says, so SessionStart never runs a command taken from it. The three
-    # known hook-manager installers (wire-lefthook.sh/wire-husky.sh/
-    # wire-overcommit.sh are the only writers) get a notice naming the command
-    # for the user to run; 'manual' stops the notice. 'npx husky' is the legacy
-    # husky record: it wires nothing on husky v8, so the advice is 'npm install'.
-    "lefthook install"|"npm install"|"npx husky"|"overcommit --install")
-      advice=$cmd
-      [ "$cmd" != "npx husky" ] || advice="npm install"
-      add_sysmsg "gitlore: .claude/gitlore-hook-setup records the hook-manager installer '$cmd', which SessionStart does not run. To wire the hooks, run '$advice' yourself. To stop this notice, set the first line of .claude/gitlore-hook-setup to 'manual'."
-      ;;
-    *)
-      add_sysmsg "gitlore: .claude/gitlore-hook-setup names an unrecognized command ('$cmd') and was not run. SessionStart runs no command from this file. To stop this notice, set the first line of .claude/gitlore-hook-setup to 'manual'."
-      ;;
-  esac
-fi
-
 # Branch model: submodule init, then report where it stands.
 # Memory working tree missing in this worktree. Two cases:
 #  - submodule never initialized (main worktree, fresh clone) → submodule update;
