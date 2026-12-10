@@ -39,13 +39,15 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
 6. One-command install configures the entire system.
 7. After `git clone`, the first `SessionStart` restores working memory
    automatically, the plugin's own install being its only prerequisite. The
-   repository's `pre-push` hook is the exception: an untracked one does not
-   travel, nothing re-wires or reports it, and re-running `/gitlore:install`
-   repairs it *(D45)*.
+   repository's `pre-push` hook is the exception: a hook under `.git/hooks` does
+   not travel, a tracked hook source still needs installing in each clone,
+   nothing re-wires or reports either, and re-running `/gitlore:install` repairs
+   it *(D45)*.
 8. Memory is pushed to a dedicated remote repository with double-commit
    semantics — memory `live` is pushed before the parent push on every
-   `git push`. It is also publishable on its own, with no parent push and no
-   `git` command typed by hand *(D20)*.
+   `git push` from a clone whose `pre-push` hook is wired. It is also
+   publishable on its own, with no parent push and no `git` command typed by
+   hand *(D20)*.
 9. Remote creation is provider-agnostic; `gh` CLI is used opportunistically when
    available. Install and add-tier create remotes; no other entry point does
    *(D86)*.
@@ -100,9 +102,10 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
    (remote provider, merge state, divergence flavor) lives in shell scripts; the
    agent handles summarization, synthesis and user interaction.
 5. **Double-commit semantics.** Memory is published before the parent push
-   (`pre-push`), so the parent remote always points to a memory SHA reachable on
-   the memory remote. The gitlink a parent commit records is an ancestor of
-   memory's `live`, and floats behind it between commits.
+   (`pre-push`), so a push from a clone whose `pre-push` hook is wired leaves
+   the parent remote pointing to a memory SHA reachable on the memory remote.
+   The gitlink a parent commit records is an ancestor of memory's `live`, and
+   floats behind it between commits.
 6. **No tracked-file churn on plugin updates.** Hook scripts live in the plugin
    cache, not in the repo. Only stable wiring (a tracked hook source, the
    `.claude/settings.json` flag) is committed.

@@ -53,9 +53,10 @@ The narrowing is about the platform, not the toolchain, so the dev tools the
 gate itself needs are borrowed back: `bats`, `git`, `jq`, `shellcheck`, `just`
 and `rumdl`, plus whatever `EXTRA_TOOLS` names. `python3` is borrowed on a
 capability rather than on presence — a Mac has `/usr/bin/python3` and it carries
-no PyYAML, which the hygiene gate needs, so the probe is `import yaml` and the
-venv's interpreter is what satisfies it. Without one the header says so, because
-the alternative is suite failures with no stated cause.
+no PyYAML, which `check-memory-hygiene.py` and `check-frontmatter.sh` need, so
+the probe is `import yaml` and the venv's interpreter is what satisfies it.
+Without one the header says so, because the alternative is suite failures with
+no stated cause.
 
 Two path shapes belong to the same platform and are handled in the fixtures.
 macOS `$TMPDIR` is a `/var/folders/…` path reached through a symlink, and git
