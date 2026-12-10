@@ -17,10 +17,10 @@
 # exit 0 with its notice hidden in the push output, which would read as
 # "gitlore line not reached". It is reported as "gitlore hooks not installed";
 # the config is rewritten by a Claude Code session started in the repo outside
-# the sandbox, or, in a Vibe repo, by re-running scripts/vibe/install.sh.
+# the sandbox, or, in a Vibe repo, by re-running the scripts/vibe/install.sh
+# shipped beside this script, printed by absolute path.
 #
-# The probe push ignores user push settings that would fail it before the hook
-# runs, or reach past the temp remote: --no-recurse-submodules, --no-signed and
+# The probe push ignores user push settings that would fail it, or reach past the temp remote: --no-recurse-submodules, --no-signed and
 # an empty push.pushOption. That set cannot be closed, so a failed probe push
 # is reported as such, with a failing pre-push hook named as one cause only.
 #
@@ -29,14 +29,15 @@ set -euo pipefail
 unset CDPATH
 
 main() {
-  local hook hooks_dir work name sha out rc=0
+  local hook hooks_dir root work name sha out rc=0
   hook=$(git rev-parse --git-path hooks/pre-push)
   sha=$(git rev-parse --verify -q 'HEAD^{commit}') ||
     fail "HEAD names no commit; commit once, then run gitlore-verify-hook again."
 
   hooks_dir=$(git config gitlore.hooksDir) || hooks_dir=
   if [ -z "$hooks_dir" ] || [ ! -x "$hooks_dir/pre-push" ]; then
-    fail "gitlore hooks not installed: gitlore.hooksDir (${hooks_dir:-unset}) names no executable pre-push, so the gate skips every push. Rewrite it by starting a Claude Code session in this repo, outside the sandbox, or in a Vibe repo by re-running scripts/vibe/install.sh, then run gitlore-verify-hook again."
+    root=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+    fail "gitlore hooks not installed: gitlore.hooksDir (${hooks_dir:-unset}) names no executable pre-push, so the gate skips every push. Rewrite it by starting a Claude Code session in this repo, outside the sandbox, or in a Vibe repo by running \`bash $(printf '%q' "$root/scripts/vibe/install.sh")\`, then run gitlore-verify-hook again."
   fi
 
   printf '%s\n' "gitlore-verify-hook: the repo's own hooks run for real during this probe push, against a temp remote that is deleted after."

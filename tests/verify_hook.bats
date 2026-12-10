@@ -89,7 +89,8 @@ assert_remote_gone() {
   [ "$status" -ne 99 ]
   [[ "$output" == *"gitlore hooks not installed"* ]]
   [[ "$output" == *"Claude Code session in this repo, outside the sandbox"* ]]
-  [[ "$output" == *"scripts/vibe/install.sh"* ]]
+  root=$(cd -P -- "$PLUGIN_ROOT" && pwd)
+  [[ "$output" == *"bash $(printf '%q' "$root/scripts/vibe/install.sh")"* ]]
   [[ "$output" != *"gitlore line not reached"* ]]
 }
 
@@ -106,7 +107,7 @@ assert_remote_gone() {
 
 # The probe push must not consult the submodule or signing settings: with
 # push.recurseSubmodules=check and a submodule commit no remote holds, a plain
-# push aborts before any hook runs.
+# push aborts.
 @test "verify-hook passes despite push.recurseSubmodules=check and an unpushed submodule commit" {
   write_hook "$HOOK" "$GATE"
   sub="$BATS_TEST_TMPDIR/sub"
@@ -124,8 +125,8 @@ assert_remote_gone() {
   [[ "$output" == *"gitlore line reached"* ]]
 }
 
-# A push option the temp remote does not advertise fails the push before any
-# hook runs: the probe resets push.pushOption.
+# A push option the temp remote does not advertise fails the push: the probe
+# resets push.pushOption.
 @test "verify-hook passes despite a user push.pushOption" {
   write_hook "$HOOK" "$GATE"
   git config push.pushOption foo
