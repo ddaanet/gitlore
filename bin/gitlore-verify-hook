@@ -12,15 +12,30 @@
 # is "gitlore line not reached" (an exit or exec before it, or a gate command
 # that is not the wrapper). A file whose stdin section is empty is "stdin empty".
 #
+# Before pushing, the wrapper's own skip conditions are checked: an unset
+# `gitlore.hooksDir`, or one naming no executable pre-push, makes the wrapper
+# exit 0 with its notice hidden in the push output, which would read as
+# "gitlore line not reached". It is reported as "gitlore hooks not installed";
+# a Claude Code session started in the repo rewrites the config.
+#
+# The probe push passes --no-recurse-submodules and --no-signed: the user's
+# push.recurseSubmodules and push.gpgSign would otherwise fail the push before
+# any hook runs, or push submodules to their real remotes.
+#
 # The repo's own hooks run for real during the probe push.
 set -euo pipefail
 unset CDPATH
 
 main() {
-  local hook work name sha out rc=0
+  local hook hooks_dir work name sha out rc=0
   hook=$(git rev-parse --git-path hooks/pre-push)
   sha=$(git rev-parse --verify -q 'HEAD^{commit}') ||
     fail "HEAD names no commit; commit once, then run gitlore-verify-hook again."
+
+  hooks_dir=$(git config gitlore.hooksDir) || hooks_dir=
+  if [ -z "$hooks_dir" ] || [ ! -x "$hooks_dir/pre-push" ]; then
+    fail "gitlore hooks not installed: gitlore.hooksDir (${hooks_dir:-unset}) names no executable pre-push, so the gate skips every push. Start a Claude Code session in this repo to rewrite it, then run gitlore-verify-hook again."
+  fi
 
   printf '%s\n' "gitlore-verify-hook: the repo's own hooks run for real during this probe push, against a temp remote that is deleted after."
 
@@ -30,7 +45,7 @@ main() {
   git init -q --bare -- "$work/remote.git"
   name="gitlore-verify-$$"
 
-  out=$(GITLORE_VERIFY_HOOK="$work/probe" git push -q -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
+  out=$(GITLORE_VERIFY_HOOK="$work/probe" git push -q --no-recurse-submodules --no-signed -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" >&2
     fail "push failed (output above): a pre-push hook that exits non-zero blocks every push. Fix the hook, then run gitlore-verify-hook again."

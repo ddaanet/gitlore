@@ -71,8 +71,9 @@ Each step is one commit, gated by `just precommit`, then a
    supersedes D25, D100, D101, D102 with one new decision (agent-wired hook,
    verified by outcome) listing the rejected alternatives by name: per-manager
    wiring scripts, refusing by `exec` heuristic, a subshell wrap of the body.
-   Update `docs/design.md`,
-   `docs/references/{configuration,session,workflows, testing,commit-gate,installation}.md`.
+   Update `docs/design.md` and, under `docs/references/`, `configuration.md`,
+   `session.md`, `workflows.md`, `testing.md`, `commit-gate.md` and
+   `installation.md`.
 
 ## Existing installs
 

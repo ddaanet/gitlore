@@ -81,6 +81,48 @@ assert_remote_gone() {
   [[ "$output" == *"run for real"* ]]
 }
 
+@test "verify-hook fails with 'gitlore hooks not installed' when gitlore.hooksDir is unset" {
+  write_hook "$HOOK" "$GATE"
+  git config --unset gitlore.hooksDir
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"gitlore hooks not installed"* ]]
+  [[ "$output" == *"Start a Claude Code session in this repo"* ]]
+  [[ "$output" != *"gitlore line not reached"* ]]
+}
+
+@test "verify-hook fails with 'gitlore hooks not installed' when gitlore.hooksDir has no executable pre-push" {
+  write_hook "$HOOK" "$GATE"
+  git config gitlore.hooksDir "$BATS_TEST_TMPDIR/gone dir"
+  run bash "$VERIFY"
+  [ "$status" -ne 0 ]
+  [ "$status" -ne 99 ]
+  [[ "$output" == *"gitlore hooks not installed"* ]]
+  [[ "$output" == *"gone dir"* ]]
+  [[ "$output" != *"gitlore line not reached"* ]]
+}
+
+# The probe push must not consult the submodule or signing settings: with
+# push.recurseSubmodules=check and a submodule commit no remote holds, a plain
+# push aborts before any hook runs.
+@test "verify-hook passes despite push.recurseSubmodules=check and an unpushed submodule commit" {
+  write_hook "$HOOK" "$GATE"
+  sub="$BATS_TEST_TMPDIR/sub"
+  git init -q "$sub"
+  git -C "$sub" commit -q --allow-empty -m s
+  git -c protocol.file.allow=always submodule add -q "$sub" s
+  git commit -q -m sub
+  git -C s commit -q --allow-empty -m unpushed
+  git add s
+  git commit -q -m bump
+  git config push.recurseSubmodules check
+  git config push.gpgSign true
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitlore line reached"* ]]
+}
+
 @test "verify-hook leaves no temp remote after a pass" {
   url_recording_hook "$GATE"
   run bash "$VERIFY"
