@@ -134,17 +134,13 @@ teardown() { teardown_tmp_repo; }
 }
 
 @test "install leaves every hook manager's files and the repo's own hook byte for byte" {
-  # A python3 that fails any import: wiring a YAML config would need it.
-  stub="$BATS_TEST_TMPDIR/nopython"
-  mkdir -p "$stub" .husky
-  printf '#!/bin/sh\nexit 1\n' > "$stub/python3"
-  chmod +x "$stub/python3"
+  mkdir -p .husky
   # One at a time: each is what a repo with that one system holds.
   for hook in lefthook.yml .overcommit.yml .husky/pre-push .git/hooks/pre-push; do
     printf '#!/bin/sh\nexec npm test\n' > "$hook"
     case "$hook" in *.yml) printf 'pre-commit: {}\n' > "$hook" ;; esac
     before=$(cksum "$hook")
-    run env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
+    run bash "$RUN_INSTALL" memory local
     [ "$status" -eq 0 ]
     [ "$(cksum "$hook")" = "$before" ]
     rm "$hook"

@@ -92,13 +92,13 @@ make_shims() {
   local tool extra
   IFS=' ' read -r -a extra <<< "${EXTRA_TOOLS:-}"
   # `${a[@]+…}`: an empty array is unbound to `set -u` before bash 4.4.
-  for tool in git jq shellcheck just rumdl lefthook overcommit ${extra[@]+"${extra[@]}"}; do borrow "$tool" optional; done
+  for tool in git jq shellcheck just rumdl ${extra[@]+"${extra[@]}"}; do borrow "$tool" optional; done
   borrow_python
 }
 
 # python3 is not a presence question: a Mac has /usr/bin/python3 and the
-# hygiene gate and the `wire-*` scripts need one that can `import yaml`, which
-# the repo declares in its dev group. Borrow the caller's when the system one
+# hygiene checker needs one that can `import yaml`, which the repo declares in
+# its dev group. Borrow the caller's when the system one
 # cannot — the venv on PATH under direnv is the one that carries it.
 #
 # A symlink will not do, the way it does for the other tools. A venv
@@ -121,7 +121,7 @@ borrow_python() {
     fi
     rm -f "$work/tools/python3"
   fi
-  python_note="  python3:     no PyYAML on the system python3 and none on PATH — run 'uv sync' (the hygiene and hook-wiring suites need it)"
+  python_note="  python3:     no PyYAML on the system python3 and none on PATH — run 'uv sync' (the hygiene suite needs it)"
 }
 
 # borrow <tool> <required|optional> — link a tool the system directories lack

@@ -57,11 +57,7 @@ so the stub stays while one does. The guard reads only the file
 goes anyway. That bound rests on the premise recorded in
 `plans/2026-11-20-retire-pre-commit-stub.md` (Settled: no other users): gitlore
 has no user besides my human partner, and the survey found no such config under
-`~/code`. Beyond the guard, `wire-direct.sh` removes the shim it once wrote and
-a hook whose whole content is the exec line the manual wiring once printed,
-strips the appended gitlore block from a hand-rolled hook, and leaves any other
-`pre-commit` hook alone. `write-settings.sh` deletes a leftover
-`gitlore.precommitCommand`.
+`~/code`. `write-settings.sh` deletes a leftover `gitlore.precommitCommand`.
 
 **D70 — The agent commits memory itself, with the summary passed in the call**
 

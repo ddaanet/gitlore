@@ -1,11 +1,12 @@
 #!/usr/bin/env bats
 # The parent pre-push hook refuses a pushed tip whose memory gitlink is not on
 # memory's `origin/live` (plans/2026-12-05-pre-push-foreign-pin.md).
-# Every push here is a real `git push` through the hook as install wires it:
-# the common-dir wrapper from emit-wrappers.sh, the `.git/hooks/pre-push` stub
-# from wire-direct.sh, `gitlore.hooksDir` naming this checkout's hooks. So the
-# hook sees git's own stdin, and a test that passes because the hook never ran
-# is caught by the first test, which needs the hook to publish memory.
+# Every push here is a real `git push` through the hook as an install leaves it:
+# the common-dir wrapper from emit-wrappers.sh, a `.git/hooks/pre-push` running
+# the gate line the install command gives the agent, `gitlore.hooksDir` naming
+# this checkout's hooks. So the hook sees git's own stdin, and a test that passes
+# because the hook never ran is caught by the first test, which needs the hook to
+# publish memory.
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
 # shellcheck disable=SC2154
 bats_require_minimum_version 1.5.0
@@ -39,12 +40,13 @@ teardown() {
   teardown_tmp_repo
 }
 
-# Wire the hook into the current repository as install does.
+# Wire the hook into the current repository as an install does.
 wire_hook() {
   git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
   bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
-  bash "$PLUGIN_ROOT/scripts/hook-manager/wire-direct.sh"
-  [ -x "$(git rev-parse --git-path hooks/pre-push)" ]
+  # shellcheck disable=SC2016  # literal hook text; the hook expands it
+  printf '#!/usr/bin/env sh\n"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"\n' > .git/hooks/pre-push
+  chmod +x .git/hooks/pre-push
   [ -x "$(git rev-parse --git-common-dir)/gitlore-pre-push" ]
 }
 

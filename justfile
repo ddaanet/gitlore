@@ -12,12 +12,10 @@ import 'plugin-dev/gates.just'
 trace := "false"
 
 # Tool versions folded into every gate's hash, because this repo does not pin
-# them. `python3` is for `scripts/hook-manager/wire-*.sh`, whose python3/PyYAML
-# probe decides what the hook-manager wiring suite asserts under the cached
-# `test` gate; with `.venv/bin` on PATH this is the venv's python. `lefthook`
-# and `overcommit` are the hook managers the wiring suite pushes through. The
-# hygiene checker runs uncached and needs no entry.
-export PLUGIN_DEV_GATE_TOOLS := "bats --version\nshellcheck --version\njq --version\npython3 --version\nlefthook version\novercommit --version"
+# them. `python3` is what the suites run the `tools/` checkers and inline test
+# code with, under the cached `test` gate; with `.venv/bin` on PATH this is the
+# venv's python.
+export PLUGIN_DEV_GATE_TOOLS := "bats --version\nshellcheck --version\njq --version\npython3 --version"
 
 # Each gate's inputs, and nothing else.
 #

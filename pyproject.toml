@@ -1,7 +1,7 @@
 # Dev tooling only; nothing here is a Python package. `uv sync` materializes
-# `.venv/bin`, which `.envrc` puts on PATH. PyYAML is there because the venv's
-# python3 shadows the system one, and `scripts/hook-manager/wire-*.sh` probe
-# `python3` for it — without it the wiring suite fails.
+# `.venv/bin`, which `.envrc` puts on PATH. PyYAML is there for
+# `tools/check-memory-hygiene.py` and `plugin-dev/check-frontmatter.sh`: the
+# venv's python3 shadows the system one, so the venv has to carry it.
 [project]
 name = "gitlore-dev"
 version = "0"
