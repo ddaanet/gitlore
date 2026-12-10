@@ -98,8 +98,15 @@ has no `.git` (registered but not checked out).
     `autoMemoryDirectory` to any settings file; the launcher injects it at
     launch (D10).
 12. Write `gitlore.hooksDir` (abs path to plugin hooks) to local git config.
-13. Run hook-manager detection script → apply idempotent wiring, write sentinel
-    file.
+13. The installing agent wires the repository's own hook system to run
+    `"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"`, the wrapper
+    `run.sh` emits ([hook-wrappers.md](hook-wrappers.md)), from the contract in
+    `commands/install.md`: the gate runs on every push, gets git's ref lines on
+    stdin whole and the hook's arguments, and its failure fails the hook. With
+    no hook, the agent writes one. `run.sh` wires none. Done is
+    `gitlore-verify-hook` exiting 0, which proves by a probe push that the gate
+    is reached with the pushed ref line; the repository's own hooks run for real
+    during it.
 14. Leave tracked changes staged for the user to commit.
 15. When step 6 migrated real facts — announced as
     `gitlore: migrated auto-memory from <src> into <path>`, which a store that

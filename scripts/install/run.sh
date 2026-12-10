@@ -51,26 +51,6 @@ if [ -n "$recorded" ] && [ "$mempath" != "$recorded" ]; then
   exit 2
 fi
 
-# Lefthook and overcommit wiring merge their YAML config through python3 and
-# PyYAML 5.1 or later (D102). Checked before the first write, so a missing or
-# too-old PyYAML leaves no half-installed repo behind. A config already carrying
-# the marker is not merged again (the wire scripts' own check), so a re-run
-# needs no PyYAML.
-manager=$(bash "$PLUGIN_ROOT/scripts/hook-manager/detect.sh")
-case "$manager" in
-  lefthook)   config=lefthook.yml; [ -f "$config" ] || config=.lefthook.yml ;;
-  overcommit) config=.overcommit.yml ;;
-  *)          config= ;;
-esac
-if [ -n "$config" ] && ! grep -q '# gitlore: managed' "$config"; then
-  # Redirect kept: this is a feature probe — the ImportError, or the TypeError
-  # of a PyYAML before 5.1 that has no sort_keys, IS the answer.
-  if ! python3 -c 'import yaml; yaml.dump({}, sort_keys=False)' 2>/dev/null; then
-    echo "gitlore: nothing was installed: $manager wiring merges its YAML config with python3 and PyYAML 5.1 or later, and python3 has no such PyYAML. Install PyYAML for the python3 on PATH (python3 -m pip install pyyaml, or brew install pyyaml), then re-run /gitlore:install." >&2
-    exit 1
-  fi
-fi
-
 # Sandbox probe: the install writes .gitmodules at the repo root and absorbs the
 # submodule gitdir under the git common dir, then pushes a remote. Under the
 # Claude Code command sandbox these writes fail with a raw "Permission denied"
@@ -113,15 +93,6 @@ bash "$PLUGIN_ROOT/scripts/install/write-settings.sh"
 bash "$PLUGIN_ROOT/scripts/install/emit-launcher.sh"
 bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
 
-case "$manager" in
-  lefthook)   bash "$PLUGIN_ROOT/scripts/hook-manager/wire-lefthook.sh"   ;;
-  husky)      bash "$PLUGIN_ROOT/scripts/hook-manager/wire-husky.sh"      ;;
-  overcommit) bash "$PLUGIN_ROOT/scripts/hook-manager/wire-overcommit.sh" ;;
-  direct)     bash "$PLUGIN_ROOT/scripts/hook-manager/wire-direct.sh"     ;;
-  manual)         bash "$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh" ;;
-  multi:*)        bash "$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh" "${manager#multi:}" ;;
-esac
-
 # Claude Code's project-scoped auto-memory dir, when init-submodule.sh copied
 # nothing from it. One with content is left alone: its facts exist nowhere else,
 # and SessionStart reports them. An empty one gets the note, since a session
@@ -135,11 +106,11 @@ if [ -d "$_old_memory" ] && _held=$(find "$_old_memory/" -mindepth 1 -print -qui
   gitlore_mark_migrated "$_old_memory"
 fi
 
-# Stage the tracked artifacts written by write-settings.sh and wire-*.sh so the
-# install's contract (commands/install.md) holds: everything we promise
+# Stage the tracked artifacts written by write-settings.sh and emit-launcher.sh so
+# the install's contract (commands/install.md) holds: everything we promise
 # as "staged for review" actually is. .gitmodules and $mempath are staged by
 # init-submodule.sh; settings.local.json is gitignored by design.
-git add .claude/settings.json .claude/gitlore-hook-setup .gitignore .gitlore/bin/claude .envrc
+git add .claude/settings.json .gitignore .gitlore/bin/claude .envrc
 
 if command -v direnv >/dev/null 2>&1; then
   direnv allow || true
@@ -148,4 +119,4 @@ else
 fi
 
 echo "gitlore: install complete." >&2
-echo "Review the staged changes (.gitmodules, $mempath/, .claude/settings.json, .claude/gitlore-hook-setup, .gitignore, .gitlore/bin/claude, .envrc) and commit when ready." >&2
+echo "Review the staged changes (.gitmodules, $mempath/, .claude/settings.json, .gitignore, .gitlore/bin/claude, .envrc) and commit when ready." >&2

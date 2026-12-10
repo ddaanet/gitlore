@@ -5,7 +5,6 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/gh-mock
-load helpers/old-pyyaml
 
 RUN_INSTALL="$PLUGIN_ROOT/scripts/install/run.sh"
 
@@ -89,11 +88,25 @@ teardown() { teardown_tmp_repo; }
   [[ "$url" == *"gitlore-placeholder"* ]]
 }
 
-@test "install wires pre-push only: no pre-commit hook is written" {
+@test "install emits the gate wrapper and leaves wiring the parent hook to the agent" {
   bash "$RUN_INSTALL" memory
   [ -x .git/gitlore-pre-push ]
-  [ -x .git/hooks/pre-push ]
+  [ ! -e .git/hooks/pre-push ]
   [ ! -e .git/hooks/pre-commit ]
+}
+
+@test "install's output is enough to meet the hook contract: the verifier passes once the gate line is written" {
+  bash "$RUN_INSTALL" memory local
+  git commit -q --no-verify --allow-empty -m base
+  verify="$PLUGIN_ROOT/bin/gitlore-verify-hook"
+  run "$verify"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"hook never ran"* ]]
+  # shellcheck disable=SC2016  # literal hook text; the hook expands it
+  printf '#!/usr/bin/env sh\n"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"\n' > .git/hooks/pre-push
+  chmod +x .git/hooks/pre-push
+  run "$verify"
+  [ "$status" -eq 0 ]
 }
 
 @test "install refuses when memory path exists with content" {
@@ -120,54 +133,23 @@ teardown() { teardown_tmp_repo; }
   [ ! -e memory ]
 }
 
-@test "install refuses a lefthook or overcommit repo without PyYAML, writing nothing" {
-  # A python3 whose `import yaml` fails, as on a Mac's system python.
-  stub="$BATS_TEST_TMPDIR/nopyyaml"
-  mkdir -p "$stub"
-  printf '#!/bin/sh\necho "ModuleNotFoundError: No module named yaml" >&2\nexit 1\n' > "$stub/python3"
-  chmod +x "$stub/python3"
-  for config in lefthook.yml .overcommit.yml; do
-    printf 'pre-commit: {}\n' > "$config"
-    git add "$config"
-    git commit -q --no-verify -m "add $config"
-    before=$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)
-    run --separate-stderr env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
-    [ "$status" -eq 1 ]
-    [[ "$stderr" == *"nothing was installed"*"PyYAML"* ]]
-    [ ! -e memory ]
-    [ ! -e .git/modules ]
-    [ "$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
-    git rm -q "$config"
-    git commit -q --no-verify -m "drop $config"
-  done
-}
-
-@test "install re-runs on a lefthook repo already wired, without PyYAML" {
-  # The marker means the merge is done; wire-lefthook.sh exits before its probe.
-  stub="$BATS_TEST_TMPDIR/nopyyaml"
-  mkdir -p "$stub"
+@test "install leaves every hook manager's files and the repo's own hook byte for byte" {
+  # A python3 that fails any import: wiring a YAML config would need it.
+  stub="$BATS_TEST_TMPDIR/nopython"
+  mkdir -p "$stub" .husky
   printf '#!/bin/sh\nexit 1\n' > "$stub/python3"
   chmod +x "$stub/python3"
-  printf 'pre-commit: {}\n\n# gitlore: managed\n' > lefthook.yml
-  run --separate-stderr env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
-  [ "$status" -eq 0 ]
-  [ -d memory ]
-  [ "$(cat .claude/gitlore-hook-setup)" = "lefthook install" ]
-}
-
-@test "install refuses a PyYAML older than 5.1, writing nothing" {
-  # A yaml module whose dump rejects sort_keys, as PyYAML before 5.1 does.
-  stub="$BATS_TEST_TMPDIR/oldpyyaml"
-  write_old_pyyaml "$stub"
-  printf 'pre-commit: {}\n' > lefthook.yml
-  git add lefthook.yml
-  git commit -q --no-verify -m "add lefthook.yml"
-  before=$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)
-  run --separate-stderr env PYTHONPATH="$stub" bash "$RUN_INSTALL" memory local
-  [ "$status" -eq 1 ]
-  [[ "$stderr" == *"nothing was installed"*"PyYAML 5.1 or later"* ]]
-  [ ! -e memory ]
-  [ "$(find . -path ./.git -prune -o -type f -exec cksum {} + | LC_ALL=C sort)" = "$before" ]
+  # One at a time: each is what a repo with that one system holds.
+  for hook in lefthook.yml .overcommit.yml .husky/pre-push .git/hooks/pre-push; do
+    printf '#!/bin/sh\nexec npm test\n' > "$hook"
+    case "$hook" in *.yml) printf 'pre-commit: {}\n' > "$hook" ;; esac
+    before=$(cksum "$hook")
+    run env PATH="$stub:$PATH" bash "$RUN_INSTALL" memory local
+    [ "$status" -eq 0 ]
+    [ "$(cksum "$hook")" = "$before" ]
+    rm "$hook"
+    [ "$hook" != .husky/pre-push ] || rmdir .husky
+  done
 }
 
 @test "install with no path argument uses the recorded path" {
@@ -212,14 +194,8 @@ teardown() { teardown_tmp_repo; }
 
 @test "install stages all artifacts it claims to leave staged" {
   bash "$RUN_INSTALL" memory
-  staged=$(git diff --cached --name-only)
-  [[ "$staged" == *".gitmodules"* ]]
-  [[ "$staged" == *"memory"* ]]
-  [[ "$staged" == *".claude/settings.json"* ]]
-  [[ "$staged" == *".claude/gitlore-hook-setup"* ]]
-  [[ "$staged" == *".gitignore"* ]]
-  [[ "$staged" == *".gitlore/bin/claude"* ]]
-  [[ "$staged" == *".envrc"* ]]
+  staged=$(git diff --cached --name-only | LC_ALL=C sort | paste -sd, -)
+  [ "$staged" = ".claude/settings.json,.envrc,.gitignore,.gitlore/bin/claude,.gitmodules,memory" ]
   [ -x .gitlore/bin/claude ]
 }
 
@@ -390,4 +366,13 @@ teardown() { teardown_tmp_repo; }
   [ "$(find .git/modules/gitlore-memory -type f | LC_ALL=C sort)" = "$before" ]
   [ -f .git/modules/gitlore-memory/leftover-marker ]
   [ ! -e store ]
+}
+
+@test "the install command states the wiring contract: the gate command, and the verifier by plugin path" {
+  cmd="$PLUGIN_ROOT/commands/install.md"
+  # shellcheck disable=SC2016  # literal text the command file holds
+  grep -qF '"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"' "$cmd"
+  # shellcheck disable=SC2016  # CC expands the variable, not this test
+  grep -qF '"${CLAUDE_PLUGIN_ROOT}/bin/gitlore-verify-hook"' "$cmd"
+  [ -x "$PLUGIN_ROOT/bin/gitlore-verify-hook" ]
 }

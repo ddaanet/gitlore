@@ -49,9 +49,8 @@ setup_eval_repo() {
   # reaches the `claude` subprocess and the Bash tool commands it runs.
   export PATH="$PATH:$PLUGIN_ROOT/bin"
 
-  # Install detects no hook manager and wires the direct pre-push stub itself,
-  # so the fixture carries the same git-hook wiring a real install does. The
-  # parent has no pre-commit hook: memory is committed by the agent's own act.
+  # The parent gets no git hook here: the install script wires none, and no
+  # scenario pushes the parent. Memory is committed by the agent's own act.
   bash "$PLUGIN_ROOT/scripts/install/run.sh" memory
 
   # Wire the CC hooks into settings.json, copied wholesale from the plugin's own
@@ -84,7 +83,7 @@ setup_eval_repo() {
   cp -R "$PLUGIN_ROOT/skills/." .claude/skills/
   cp "$PLUGIN_ROOT"/commands/*.md .claude/commands/
 
-  git add .claude/settings.json .claude/gitlore-hook-setup .claude/skills .claude/commands
+  git add .claude/settings.json .claude/skills .claude/commands
   git commit -q -m "Add project configuration"
 
   printf '%s\n' "$initial_memory" > memory/MEMORY.md

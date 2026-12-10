@@ -23,7 +23,23 @@ allowed-tools: ["Bash", "Read", "Edit", "Write", "Skill(gitlore:memory-writing)"
 
    If it exits non-zero with a "command sandbox is blocking install" message, re-run the exact command it prints (the same invocation, mode and url included, sandbox disabled). Surface stderr verbatim on non-zero exit and stop. Relay stdout and stderr to the user on success.
 
-4. **Review the migrated facts.** Only when the installer reported `gitlore: migrated auto-memory from <src> into <path>`. That store came from Claude Code's own auto-memory, written under generic memory instructions with no review gate and no index cap; a scaffolded store has nothing to review, so skip this step when the line is absent.
+4. **Wire the pre-push hook**, once the installer has exited 0. Run the verifier, and any command that writes or installs a hook, with the sandbox **disabled**. The repository's `pre-push` hook has to run this gate command:
+
+   ```sh
+   "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"
+   ```
+
+   - Tell the user that checking the wiring pushes a throwaway ref to a temporary local remote, and that their own pre-push hooks run for real during it.
+   - Run the verifier from the repo root: `"${CLAUDE_PLUGIN_ROOT}/bin/gitlore-verify-hook"`. On exit 0 the hook is wired: go to the next step.
+   - Otherwise wire the gate command into whatever runs this repository's `pre-push` hook (a hook manager's configuration, an existing hook script, a `core.hooksPath` directory), through that system's own source files and install command. With no `pre-push` hook, write one at the path `git rev-parse --git-path hooks/pre-push` prints, with a shebang, and make it executable.
+     - Run the gate on every push: no `exit` or `exec` in the existing body precedes it on any path.
+     - Give it git's pre-push ref lines on stdin, whole, and the hook's arguments. Leave stdin unread before it; where the existing body reads stdin, save stdin first and give both the gate and the body the saved copy.
+     - Make a non-zero exit from the gate fail the hook.
+     - Keep everything else the existing hook does as it is.
+   - Run the verifier again, acting on its message, until it exits 0. Two cases end the loop earlier, because the user's checks and first commit are theirs to change and make. When what fails is a check of the user's own hook, leave your wiring in place and report the failure. When the repository has no commit yet, wire the hook as above and ask the user to run the verifier after their first commit.
+   - Stage the tracked files you changed.
+
+5. **Review the migrated facts.** Only when the installer reported `gitlore: migrated auto-memory from <src> into <path>`. That store came from Claude Code's own auto-memory, written under generic memory instructions with no review gate and no index cap; a scaffolded store has nothing to review, so skip this step when the line is absent.
 
    Invoke the `gitlore:memory-writing` skill and hold every migrated fact against it — whether it should exist at all, whether another artifact owns it, whether the body survives the strip, and whether its index line carries the literal a future session arrives holding, or for a HOW line the task condition — then apply what it finds. The edits sit uncommitted on top of the installer's `Initial memory` commit and reach the user through the FR11 approval gate when memory is next committed, which is the intended path.
 
