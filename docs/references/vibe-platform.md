@@ -240,6 +240,8 @@ the session-start and relay machinery Claude Code provides:
 - The resolve skill's sub-agent step runs through `agents.spawn` and
   `agents.send_message` (D96). Slash commands are not loaded under Vibe; the
   skills are the entry points.
+- Install's `pre-push` wiring contract (D103) lives in a slash command, so a
+  Vibe agent is not given it.
 - A cloned repository without `--recurse-submodules` keeps the store
   unmaterialized; `scripts/vibe/install.sh` refuses it, wiring nothing, until
   `git submodule update --init -- <store>` has checked it out. The clone story

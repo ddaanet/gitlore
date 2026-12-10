@@ -15,12 +15,8 @@ lives in the store's gitdir.
 `gitlore.enabled: true`, the activation flag every hook guards on.
 `.gitlore/bin/claude` is the launcher shim and `.envrc` puts it on `PATH`
 (`source_up_if_exists` plus `PATH_add .gitlore/bin`) — see Memory Redirect
-Launcher. `.claude/gitlore-hook-setup` is the hook-manager sentinel — the setup
-command or keyword (`lefthook install`, `npm install`, `overcommit --install`,
-`direct`, `manual`) that `SessionStart` reads on a clone or a new machine: it
-re-runs the direct wiring, and prints a hook-manager installer for the user to
-run. Inside the memory submodule, `memory/.gitlore-tiers` lists the active tiers
-in precedence order (D30).
+Launcher. Inside the memory submodule, `memory/.gitlore-tiers` lists the active
+tiers in precedence order (D30).
 
 **Local git config — never tracked, re-pinned every session.** One key points at
 the installed plugin, whose cache path changes on every upgrade:
@@ -52,10 +48,10 @@ its own report) or by the seven-day sweep (D51).
 
 **Hook wrappers:** `SessionStart` writes `gitlore-pre-push` into the repo's
 **git common dir** on every startup. It delegates to the current plugin through
-`git config gitlore.hooksDir` — so hook-manager configs name a stable path and
-plugin updates are transparent. There is no `pre-commit` wrapper (D58).
-Resolving through `git rev-parse --git-common-dir` rather than a literal `.git/`
-is load-bearing (D11): the common dir is shared across worktrees, so one
+`git config gitlore.hooksDir` — so the repository's `pre-push` hook names a
+stable path and plugin updates are transparent. There is no `pre-commit` wrapper
+(D58). Resolving through `git rev-parse --git-common-dir` rather than a literal
+`.git/` is load-bearing (D11): the common dir is shared across worktrees, so one
 emission is reachable and executable from every worktree — including one where
 no Claude session has ever run — where `.git/` is a gitlink *file*. Every
 producer and every consumer resolves it that way; none hardcode it.

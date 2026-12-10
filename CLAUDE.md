@@ -50,8 +50,9 @@ from the script the node names.
   know what ran.
 - `just format-docs` (first step of `precommit`) hard-wraps `docs/` and `plans/`
   with the rumdl pinned in `uv.lock`; `uv sync` once materializes `.venv/bin`,
-  which `.envrc` puts on `PATH` — with PyYAML, so the wiring suite does not
-  depend on the system python. A pin mismatch stops the recipe rather than
+  which `.envrc` puts on `PATH` — with PyYAML, so the scripts that parse YAML
+  (`check-memory-hygiene.py`, `check-frontmatter.sh`) do not depend on the
+  system python. A pin mismatch stops the recipe rather than
   wrapping.
 - `just precommit` is the gate before every commit. One invocation (lint, the
   unit suite, the integration suite) runs ~9 minutes, past the Bash tool's

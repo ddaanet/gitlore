@@ -7,8 +7,8 @@ plugin it pins is unset or gone. Read it while debugging a git operation that
 fails or skips at a gitlore wrapper, or while changing how a wrapper is written
 or wired. What every `SessionStart` does around the emission is in
 [session.md](session.md); the install command is in
-[installation.md](installation.md), and the per-manager wiring that names the
-wrapper in [hook-managers.md](hook-managers.md).
+[installation.md](installation.md), which also holds how the repository's
+`pre-push` hook is wired to the wrapper (D103).
 
 - **D5** — wrapper scripts live in the git common dir, untracked
 - **D11** — wrapper paths are gitlink-aware, anchored at the git common dir, so
@@ -33,13 +33,13 @@ another worktree's hook is not read.
 The common dir is shared across all worktrees (`--git-common-dir` → `.git` in
 the main worktree, `<main>/.git` in a linked one), so one emission is reachable
 and executable from every worktree — including one where no Claude session has
-ever run. Every producer (`emit-wrappers`) and every consumer (the wired stubs
-and manager configs) resolves the wrapper through `--git-common-dir`; none
-hardcode `.git/`, which is a gitlink *file* in a linked worktree. See D11.
+ever run. Every producer (`emit-wrappers`) and every consumer (the wired hooks)
+resolves the wrapper through `--git-common-dir`; none hardcode `.git/`, which is
+a gitlink *file* in a linked worktree. See D11.
 
 The wrapper delegates to the current plugin via `git config gitlore.hooksDir`
 (regular git config, shared across worktrees via the common config). Stable
-paths for hook manager configs; plugin updates are transparent. The pin selects
+paths for the repository's hook; plugin updates are transparent. The pin selects
 which hook script a wrapper runs; the script itself sources the libraries beside
 its own path, so a hook script and its libraries always come from one tree even
 when the pin lags. If `gitlore.hooksDir` is unset (a plain `git push` outside
@@ -114,18 +114,18 @@ thing is the session's own process, which only its own relaunch replaces.
 support**
 
 A literal relative `.git/gitlore-<hook>` in the wrapper writer (`emit-wrappers`)
-and in the hook-manager consumers works only where `.git` is a directory — the
-main worktree. In a linked worktree `.git` is a gitlink *file*, so the path
-fails on both sides: `cat > .git/gitlore-*` aborts SessionStart under `set -e`,
-and the shared wired hook (which lives in the common dir and therefore fires in
-*every* worktree) `exec`s the literal path and **blocks the git operation**
+and in the wired hooks works only where `.git` is a directory — the main
+worktree. In a linked worktree `.git` is a gitlink *file*, so the path fails on
+both sides: `cat > .git/gitlore-*` aborts SessionStart under `set -e`, and the
+shared wired hook (which lives in the common dir and therefore fires in *every*
+worktree) `exec`s the literal path and **blocks the git operation**
 (`exec: … not found`). Both verified empirically against git 2.47.3.
 
 The wrapper is therefore anchored at
 `$(git rev-parse --git-common-dir)/gitlore-<hook>` on both the write and exec
-sides, across all managers (direct, husky, lefthook, overcommit, manual). The
-common dir is shared, so one emission covers every worktree, including a
-session-less linked worktree (plain `git worktree add` + `git commit`).
+sides, whatever runs the hook. The common dir is shared, so one emission covers
+every worktree, including a session-less linked worktree (plain
+`git worktree add` + `git commit`).
 
 Considered and rejected: a **per-worktree** anchor via
 `git rev-parse --git-path gitlore-<hook>` (which resolves to

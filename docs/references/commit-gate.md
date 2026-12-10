@@ -1,4 +1,4 @@
-# Approval wording and repo gates — decisions D19, D22, D67, D82, D101
+# Approval wording and repo gates — decisions D19, D22, D67, D82
 
 The wording of the FR11 approval, and the repo's own gate and tooling. The
 commit the agent makes once the user approves a summary, and why no gate stands
@@ -12,17 +12,14 @@ stays in `design.md`.
   request to commit memory, not on an edited store
 - Repo gates — **D22** the memory-hygiene checker is a repo-local gate, not
   shipped surface · **D67** the repo's own gate and dev tooling lives in
-  `tools/`, outside `dist.include` · **D101** the hook-manager wiring tests run
-  real lefthook and overcommit in every run, and a missing one fails the suite
-  with its install command
+  `tools/`, outside `dist.include`
 
 ---
 
-## Decisions — D19, D22, D67, D82, D101
+## Decisions — D19, D22, D67, D82
 
-Why the approval has one wording, why the hygiene checker stays repo-local,
-where the repo's own tooling lives, and why the hook-manager tests need the
-managers installed.
+Why the approval has one wording, why the hygiene checker stays repo-local, and
+where the repo's own tooling lives.
 
 **D19 — Memory-approval wording: one canonical copy, in the `gitlore:commit`
 skill**
@@ -86,10 +83,7 @@ store. It stays in gitlore's own `tools/`; the plugin ships none of it.
 
 **Shipping it would make python3 and PyYAML a user-facing dependency.** The
 install surface is bash, git and jq, and every hook and script on the runtime
-path stays within that, with one exception: lefthook and overcommit wiring merge
-the user's YAML config through python3 and PyYAML 5.1 or later, which install
-checks for before it writes anything when it detects either manager with an
-unwired config (D102). A gate that runs at *this* repo's commit time may reach
+path stays within that. A gate that runs at *this* repo's commit time may reach
 for a parser; a gate distributed to every consumer repo may not, and hand-rolled
 frontmatter regex would trade a real dependency for a worse one.
 
@@ -119,24 +113,6 @@ with docstrings saying they do not ship leaves the shipping to the author's
 memory. The runtime scripts stay in `scripts/`; the checkers scan `tools/` for
 citations.
 
-**D101 — The hook-manager wiring tests run real lefthook and overcommit, in
-every run**
-
-What a manager hands its command is the manager's behaviour, not the config's
-shape, and a test reading back the YAML a `wire-*.sh` script writes cannot see
-it: lefthook gives a command no stdin without `use_stdin: true`, and overcommit
-rejects a hook named `gitlore` as a Ruby constant and fails every push. Both
-shipped behind green YAML tests. `tests/hook_manager_push.bats` therefore pushes
-through each wiring in a temp fixture with the wrapper replaced by a stub that
-records its stdin, and the lefthook and overcommit cases run the real tools. A
-missing tool fails its test with the install command; it is never skipped. A
-skip on absence turns the machine without the tool into the one that reports
-green, and a skip in `just test` that `just precommit` forbids makes the two
-recipes disagree about the same suite. `lefthook version` and
-`overcommit --version` join `PLUGIN_DEV_GATE_TOOLS`, so a tool upgrade
-invalidates the gates. The alternative to requiring the tools is dropping
-explicit lefthook and overcommit support, not testing it less.
-
 ## Rejected alternatives
 
 **A per-file `dist.include` exclude or allowlist for the tooling.** Drifts
@@ -148,9 +124,3 @@ the author's memory (D67).
 **A state condition as the skill's trigger.** "Memory files were edited and are
 not yet committed" holds after every edit, so it starts a commit attempt the
 user did not ask for (D82).
-
-**Skipping the hook-manager push tests when a tool is absent.** The machine
-without the tool reports green for wiring it never ran (D101).
-
-**Skipping them in `just test` but requiring them in `just precommit`.** Two
-recipes disagree about one suite (D101).

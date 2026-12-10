@@ -33,33 +33,29 @@ unsetting it — a suite asserting on it there passes against stale text. Both
 guards `exit` rather than `return`: bats acts on a `load`ed file's return value
 only from 1.13, so under 1.11 a returned refusal prints its remedy and every
 test still reports `ok`. Neither floor is a pin. `gate-inputs-hash` folds
-`bats --version`, `shellcheck --version`, `jq --version`, `python3 --version`,
-`lefthook version` and `overcommit --version` into every gate hash because this
-repo pins no tool versions; the floors say what a version has to do, and the
-hash makes a change of one invalidate the gates. A macOS run therefore drives
-bats with a modern bash. `tools/test-macos.sh` is that run: it narrows `PATH` to
-the system directories plus the tools the platform lacks, and sets
-`GITLORE_TEST_BASH_DIR`, which `setup_tmp_repo` puts first on `PATH` so the
-scripts a test execs meet the system's 3.2 while the assertions stay real. It
-runs every unit suite by default, exits with bats' status, and records no gate
-sentinel, since `test-unit`'s hash does not know which bash ran the scripts. It
-is run by hand on a Mac; no CI job runs it.
-`plans/2026-09-21-macos-check/run.sh` is the one-shot diagnostic it grew out of,
-with the assertion probe and the baseline/mixed/all-old comparison. On Linux the
-BSD behaviour the system tools would have contributed comes from the stubs
-`tests/bsd_portability.bats` installs instead.
+`bats --version`, `shellcheck --version`, `jq --version` and `python3 --version`
+into every gate hash because this repo pins no tool versions; the floors say
+what a version has to do, and the hash makes a change of one invalidate the
+gates. A macOS run therefore drives bats with a modern bash.
+`tools/test-macos.sh` is that run: it narrows `PATH` to the system directories
+plus the tools the platform lacks, and sets `GITLORE_TEST_BASH_DIR`, which
+`setup_tmp_repo` puts first on `PATH` so the scripts a test execs meet the
+system's 3.2 while the assertions stay real. It runs every unit suite by
+default, exits with bats' status, and records no gate sentinel, since
+`test-unit`'s hash does not know which bash ran the scripts. It is run by hand
+on a Mac; no CI job runs it. `plans/2026-09-21-macos-check/run.sh` is the
+one-shot diagnostic it grew out of, with the assertion probe and the
+baseline/mixed/all-old comparison. On Linux the BSD behaviour the system tools
+would have contributed comes from the stubs `tests/bsd_portability.bats`
+installs instead.
 
 The narrowing is about the platform, not the toolchain, so the dev tools the
-gate itself needs are borrowed back: `bats`, `git`, `jq`, `shellcheck`, `just`,
-`rumdl`, `lefthook` and `overcommit`, plus whatever `EXTRA_TOOLS` names.
-`lefthook` and `overcommit` are required, not optional:
-`tests/hook_manager_push.bats` pushes through each and fails, naming the install
-command, when one is missing (D101). `python3` is borrowed on a capability
-rather than on presence — a Mac has `/usr/bin/python3` and it carries no PyYAML,
-which the hygiene gate and the `wire-*` scripts both need, so the probe is
-`import yaml` and the venv's interpreter is what satisfies it. Without one the
-header says so, because the alternative is forty-odd suite failures with no
-stated cause.
+gate itself needs are borrowed back: `bats`, `git`, `jq`, `shellcheck`, `just`
+and `rumdl`, plus whatever `EXTRA_TOOLS` names. `python3` is borrowed on a
+capability rather than on presence — a Mac has `/usr/bin/python3` and it carries
+no PyYAML, which the hygiene gate needs, so the probe is `import yaml` and the
+venv's interpreter is what satisfies it. Without one the header says so, because
+the alternative is suite failures with no stated cause.
 
 Two path shapes belong to the same platform and are handled in the fixtures.
 macOS `$TMPDIR` is a `/var/folders/…` path reached through a symlink, and git

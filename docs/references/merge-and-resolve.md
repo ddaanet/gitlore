@@ -178,11 +178,11 @@ to fail on: any number of worktrees can sit on the same commit.
 
 **D7 — Scripts decide, agent handles language**
 
-Detection and branching logic (hook-manager type, remote provider, merge state,
-divergence flavor) lives in shell scripts that output structured results. The
-agent handles language-level work: summarizing memory changes, synthesizing
-merged memory content, communicating with the user, and answering clarification
-questions for sub-agents.
+Detection and branching logic (remote provider, merge state, divergence flavor)
+lives in shell scripts that output structured results. The agent handles
+language-level work: summarizing memory changes, synthesizing merged memory
+content, communicating with the user, and answering clarification questions for
+sub-agents.
 
 Benefits:
 

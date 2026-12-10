@@ -2,29 +2,32 @@
 
 The literal setup detail `design.md`'s Architecture points at — the install
 command's own steps — followed by the decisions that argue for that shape (D45,
-D85). Motivation stays in `design.md`; this file is what you need while
+D85, D103). Motivation stays in `design.md`; this file is what you need while
 installing or debugging an install, or while proposing a change to how any of it
 is wired. The memory remote the install creates is in
 [memory-remote.md](memory-remote.md). The launcher shim and its two placements
 are in [memory-redirect.md](memory-redirect.md); the hook wrapper files are in
-[hook-wrappers.md](hook-wrappers.md), the per-manager wiring and its sentinel in
-[hook-managers.md](hook-managers.md), and what every `SessionStart` does is in
+[hook-wrappers.md](hook-wrappers.md), and what every `SessionStart` does is in
 [session.md](session.md).
 
-- **D45** — `SessionStart` never runs a command from the tracked sentinel; it
-  prints the installer for the user to run
+- **D45** — `SessionStart` runs no command the repository supplies and wires no
+  hook of the repository's
 - **D85** — a skill or command that runs a command on the memory store, or opens
   a file in it, takes the store's path from the session-start line, which names
   it absolute every session, or from the subagent-start line in a subagent
   (D87); prose naming the default location keeps `memory/`
+- **D103** — the install agent wires the repository's `pre-push` hook from a
+  contract, and `gitlore-verify-hook` verifies the outcome by a probe push
 
 *Rejected:* a strictly non-empty initial commit · a separate
-`gitlore.memoryPath` config key · running the sentinel as a shell command ·
-running the three installers at session start · a hardcoded `memory/` in a step
-that opens the store · deriving the path from `.gitmodules` in each call that
-uses it · taking the path from the directory the harness memory instructions
-name · deriving the path in prose that only names the store · moving Claude
-Code's auto-memory directory aside on a re-run.
+`gitlore.memoryPath` config key · running a setup command the repository names
+at session start · running a hook manager's installer at session start ·
+per-manager wiring scripts · refusing by an `exec` heuristic · a subshell wrap
+of the body · a hardcoded `memory/` in a step that opens the store · deriving
+the path from `.gitmodules` in each call that uses it · taking the path from the
+directory the harness memory instructions name · deriving the path in prose that
+only names the store · moving Claude Code's auto-memory directory aside on a
+re-run.
 
 ---
 
@@ -101,12 +104,13 @@ has no `.git` (registered but not checked out).
 13. The installing agent wires the repository's own hook system to run
     `"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"`, the wrapper
     `run.sh` emits ([hook-wrappers.md](hook-wrappers.md)), from the contract in
-    `commands/install.md`: the gate runs on every push, gets git's ref lines on
-    stdin whole and the hook's arguments, and its failure fails the hook. With
-    no hook, the agent writes one. `run.sh` wires none. Done is
-    `gitlore-verify-hook` exiting 0, which proves by a probe push that the gate
-    is reached with the pushed ref line; the repository's own hooks run for real
-    during it.
+    `commands/install.md` (D103): the gate runs on every push, gets git's ref
+    lines on stdin whole and the hook's arguments, and its failure fails the
+    hook. With no hook, the agent writes one. `run.sh` wires none. Done is
+    `gitlore-verify-hook` exiting 0. The loop ends short of that in two cases: a
+    check of the user's own hook fails, which the agent reports with its wiring
+    left in place, or the repository has no commit yet, and the user runs the
+    verifier after the first one.
 14. Leave tracked changes staged for the user to commit.
 15. When step 6 migrated real facts — announced as
     `gitlore: migrated auto-memory from <src> into <path>`, which a store that
@@ -122,34 +126,37 @@ differs; migration → only a first install copies, and a re-run leaves Claude
 Code's auto-memory directory as it is when it holds anything, saying nothing
 about it, writes the stub into an empty one and creates no missing one —
 `SessionStart` is what reports files left there
-([session.md](session.md#files-in-the-default-directory)); existing hook-manager
-wiring with our marker → skip; existing remote → skip creation, and repair a
+([session.md](session.md#files-in-the-default-directory)); a hook the verifier
+passes → left as it is; existing remote → skip creation, and repair a
 placeholder `.gitmodules` url under a real origin by recording origin's https
 form and staging it. A partial install (user aborted mid-flow) is recovered by
 re-running.
 
-## Decisions — D45, D85
+## Decisions — D45, D85, D103
 
-Why `SessionStart` runs nothing from the sentinel, and why agent-facing text
-takes the store's path from the line `SessionStart` names it in.
+Why `SessionStart` wires no hook, why agent-facing text takes the store's path
+from the line `SessionStart` names it in, and why an agent wires the `pre-push`
+hook and a probe push judges it.
 
-**D45 — `SessionStart` never runs a command from the tracked sentinel**
+**D45 — `SessionStart` runs no command the repository supplies and wires no hook
+of the repository's**
 
-The sentinel is tracked, so it arrives with every clone. Running it with
-`sh -c "$line"` made the first `SessionStart` in a freshly cloned repo execute
-whatever line the clone brought in, gated only by `gitlore.enabled` in the
-equally tracked `.claude/settings.json` — an arbitrary-code path that a
-contributor, a compromised upstream, or a careless hand edit could reach, and
-that ran before the user had read anything. The manager commands gitlore
-recognizes run nothing either: the installer wires hooks whose content the clone
-controls (`npm install` runs the repo's own `prepare` script and its
-dependencies' install scripts), so the user runs it. Each session start reports
-the command on `systemMessage`, names the sentinel, and says that setting its
-first line to `manual` stops the notice; no check whether the hooks are already
-wired. Anything else runs nothing and is reported as unrecognized, with the same
-`manual` off switch and no advice to run the line. The cost is a notice at every
-session until the user sets `manual`, which is the right cost: a command gitlore
-runs on a stranger's clone should not exist.
+Whatever a tracked file names arrives with every clone, and `gitlore.enabled` is
+itself tracked, so running it would execute the clone's choice before the user
+had read anything: an arbitrary-code path open to a contributor, a compromised
+upstream or a careless hand edit. A hook manager's installer is the same path
+one step removed, since it wires hooks whose content the clone controls
+(`npm install` runs the repository's own `prepare` script and its dependencies'
+install scripts). `SessionStart` therefore writes only gitlore's own wrapper
+into the git common dir and leaves the repository's hook system to install
+(D103).
+
+The cost is that a fresh clone is not wired by opening it. A hook under
+`.git/hooks` is untracked and does not travel, and a tracked hook source or
+manager config still needs whatever installs it in that clone. `SessionStart`
+neither re-creates such a hook nor reports its absence, so parent pushes from
+the clone publish no memory until it is wired. Re-running `/gitlore:install`
+repairs it.
 
 **D85 — Agent-facing text takes the memory store's path from the session-start
 line**
@@ -177,17 +184,44 @@ that names the default location, as a noun rather than as a path to act on,
 keeps `memory/`: it is the common case and naming the path would cost the reader
 a lookup for nothing.
 
+**D103 — The install agent wires the `pre-push` hook from a contract; a probe
+push verifies it**
+
+Repositories run `pre-push` through any hook system or a hand-written script,
+and a body can leave the gate unreached in many shapes: an `exit`, an `exec`, a
+function, a conditional, a read that drains stdin. Such a miss is silent: the
+push passes and memory is never published. So the install states what the hook
+has to do, the installing agent edits whatever system it finds, and the result
+is judged by what a push does, which covers every shape the push goes through
+without parsing any of them. The script decides whether the wiring holds and the
+agent does the editing (D7).
+
+`gitlore-verify-hook` pushes a throwaway ref of `HEAD` to a temporary bare
+repository through the hooks git really runs, `core.hooksPath` and linked
+worktrees included, with `GITLORE_VERIFY_HOOK` naming a file. `pre-push` then
+writes its stdin and arguments there and exits 0 before doing anything else. The
+verifier fails, naming which, when `HEAD` names no commit, gitlore's hooks
+directory is not installed, the probe push fails, no executable hook exists, the
+gate is not reached, its stdin is empty or its stdin lacks the pushed ref line.
+The user's own hooks run for real during the probe.
+
+It observes one push. Argument forwarding, propagation of the gate's exit status
+and a path the probe push does not take rest on the contract alone.
+
+The contract is part of `commands/install.md`, a Claude Code slash command.
+Mistral Vibe loads no slash commands ([vibe-platform.md](vibe-platform.md)), so
+a Vibe agent is not given it.
+
 ## Rejected alternatives
 
-**Running the sentinel as a shell command.** The `*) sh -c "$cmd"` arm was the
-original design, so a user could wire an unsupported manager by writing its
-install command into the sentinel by hand. That flexibility is what made the
-file an execution vector; `manual` plus a copy-paste snippet covers the same
-need without gitlore running the line.
+**Running a setup command the repository names at session start.** It lets a
+user wire any manager by naming its installer in a tracked file, which makes
+that file an execution vector (D45).
 
-**Running the three installers at session start.** The allow-list kept the clone
-from choosing the command, but the installer still wires hooks the clone
-controls, without the person who cloned asking for it; the notice replaces it.
+**Running a hook manager's installer at session start.** An allow-list of
+installers keeps the clone from choosing the command, but the installer still
+wires hooks the clone controls, without the person who cloned asking for it
+(D45).
 
 **A strictly non-empty initial commit at install.** Install passes
 `--allow-empty` as a safety net: the commit normally carries migrated
@@ -202,3 +236,17 @@ looks, so install leaves the directory alone.
 **A separate `gitlore.memoryPath` config key.** `.gitmodules` plus the fixed
 submodule name `gitlore-memory` is already canonical; a second source is a
 divergence risk.
+
+**Per-manager wiring scripts.** Each manager is its own syntax and stdin
+behaviour to code and to test against the real tool, merging YAML configs adds a
+parser to the install surface, and a system with no script is left unwired
+(D103).
+
+**Refusing by an `exec` heuristic.** Reading a hook body for lines that would
+make an appended gate unreachable has to anticipate every shell shape
+(`exec 9>lock && exec npm test`, a trailing `exit 0`, an `exec` inside a
+function). A miss is silent and a false positive refuses a sound hook (D103).
+
+**A subshell wrap of the body.** `( body ) || exit $?` ahead of the gate
+rewrites the user's control flow and changes what an `exit 0` meant as "skip the
+rest" (D103).

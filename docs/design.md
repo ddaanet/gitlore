@@ -37,9 +37,11 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
    the user *(D49)* — before the merge lands, locally, under a canned message.
    Only `/gitlore:push` publishes *(D86)*.
 6. One-command install configures the entire system.
-7. After `git clone`, the first `SessionStart` restores working state
-   automatically. Running `/gitlore:install` again is not required; the plugin's
-   own install is the only prerequisite.
+7. After `git clone`, the first `SessionStart` restores working memory
+   automatically, the plugin's own install being its only prerequisite. The
+   repository's `pre-push` hook is the exception: an untracked one does not
+   travel, nothing re-wires or reports it, and re-running `/gitlore:install`
+   repairs it *(D45)*.
 8. Memory is pushed to a dedicated remote repository with double-commit
    semantics — memory `live` is pushed before the parent push on every
    `git push`. It is also publishable on its own, with no parent push and no
@@ -95,18 +97,18 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
 3. **Idempotent install.** `/gitlore:install` is safe to re-run after clone, on
    a new machine, or after a partial prior run.
 4. **Scripts decide, agent handles language.** Detection and branching logic
-   (hook manager, remote provider, merge state, divergence flavor) lives in
-   shell scripts; the agent handles summarization, synthesis and user
-   interaction.
+   (remote provider, merge state, divergence flavor) lives in shell scripts; the
+   agent handles summarization, synthesis and user interaction.
 5. **Double-commit semantics.** Memory is published before the parent push
    (`pre-push`), so the parent remote always points to a memory SHA reachable on
    the memory remote. The gitlink a parent commit records is an ancestor of
    memory's `live`, and floats behind it between commits.
 6. **No tracked-file churn on plugin updates.** Hook scripts live in the plugin
-   cache, not in the repo. Only stable wiring (hook manager config, sentinel
-   file, `.claude/settings.json` flag) is committed.
-7. **Works with common git hook managers.** Husky, Lefthook, Overcommit, or
-   plain `.git/hooks/`. Unknown managers fall back to a copy-paste snippet.
+   cache, not in the repo. Only stable wiring (a tracked hook source, the
+   `.claude/settings.json` flag) is committed.
+7. **Works with any git hook system.** A hook manager, a `core.hooksPath`
+   directory or plain `.git/hooks/`: the install agent wires it, and a probe
+   push proves the result *(D103)*.
 8. **Graceful degradation.** If memory is in a broken state, guard clauses
    (`.gitmodules` check, memory submodule init check, hooks-installed check)
    keep parent git operations unblocked.
@@ -193,13 +195,13 @@ crossing and the rebuild are in
 ### Configuration
 
 Configuration splits three ways by what has to travel. Tracked state — the
-activation flag, the launcher shim and `.envrc`, the hook-manager sentinel, the
-tier manifest (D30) — travels with the repo. The one git-config key,
-`gitlore.hooksDir`, is per-clone and machine-local, points at the installed
-plugin, and is re-pinned every `SessionStart`, which is what makes it
-self-healing (D5). No IPC file remains: the add-tier intent, like the commit
-summary, travels as stdin to a `bin/` entry point (D70, D71). Every file and key
-is in [configuration.md](references/configuration.md).
+activation flag, the launcher shim and `.envrc`, the tier manifest (D30) —
+travels with the repo. The one git-config key, `gitlore.hooksDir`, is per-clone
+and machine-local, points at the installed plugin, and is re-pinned every
+`SessionStart`, which is what makes it self-healing (D5). No IPC file remains:
+the add-tier intent, like the commit summary, travels as stdin to a `bin/` entry
+point (D70, D71). Every file and key is in
+[configuration.md](references/configuration.md).
 
 ### Memory Redirect Launcher
 
@@ -243,17 +245,15 @@ on, is in
 
 ### Install-time surfaces
 
-Hook-manager wiring and memory-remote creation are install-time concerns, read
-when changing `/gitlore:install` rather than when reasoning about memory itself.
-Wiring detects Lefthook, Husky, Overcommit or nothing, defaults to `direct` so
-FR8 holds out of the box, and reaches the wrapper through the git common dir
-(D11); `SessionStart` runs no command from the sentinel and prints the three
-installer commands the wire scripts write for the user to run (D45). The remote
-inherits name, owner and visibility from the parent's `origin`, is disclosed
-before creation (FR10), and a parent with no remote is a supported local-only
-end state, as is a memory store with no remote of its own (D86). The detection
-table and each manager's syntax are in
-[hook-managers.md](references/hook-managers.md); the disclosure text and the
+Hook wiring and memory-remote creation are install-time concerns, read when
+changing `/gitlore:install` rather than when reasoning about memory itself. The
+installing agent wires the repository's `pre-push` hook to the wrapper in the
+git common dir (D11) from a contract, and `gitlore-verify-hook` proves it by a
+probe push (D103); `SessionStart` wires none (D45). The remote inherits name,
+owner and visibility from the parent's `origin`, is disclosed before creation
+(FR10), and a parent with no remote is a supported local-only end state, as is a
+memory store with no remote of its own (D86). The contract and the verifier are
+in [installation.md](references/installation.md); the disclosure text and the
 per-provider creation methods are in
 [memory-remote.md](references/memory-remote.md).
 
@@ -290,7 +290,7 @@ summary); publish without a parent push (`/gitlore:push` over `gitlore-push`);
 take without publishing (`/gitlore:merge`, tiers first and root last, D49, D77);
 resolve, primary when the agent reads a gate's stderr and resolves inline,
 fallback when a plain terminal sends the user to Claude Code; clone (the first
-`SessionStart` restores settings, `live` and wiring); worktree creation
+`SessionStart` restores settings, `live` and the wrapper); worktree creation
 (`SessionStart` adds the memory worktree, detached).
 
 ---

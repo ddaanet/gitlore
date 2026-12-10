@@ -15,8 +15,9 @@ wires them is in
 ## The Session
 
 Everything install wires is re-pinned, re-emitted or re-run at the start of
-every session, except hook-manager wiring: `SessionStart` runs no command the
-clone supplies, so it prints the recorded installer for the user to run.
+every session, except the repository's own `pre-push` hook: `SessionStart` runs
+no command the clone supplies and neither wires nor checks that hook (D45, in
+[installation.md](installation.md)).
 
 **`SessionStart`.** Guards: if `gitlore.enabled` is not `true`, or `.gitmodules`
 has no memory submodule entry, no-op.
@@ -37,28 +38,24 @@ has no memory submodule entry, no-op.
    `pre-commit` hook names it. The emission is idempotent and worktree-agnostic
    (D11, in [hook-wrappers.md](hook-wrappers.md)); the stub check reads the hook
    of the worktree the session runs in.
-4. **Read the hook-manager sentinel** after a clone or a new machine (`direct`
-   re-runs the direct wiring; `manual` is a keyword; the three manager commands
-   are printed for the user to run and nothing else is run, D45 — see
-   [Hook Manager Support](hook-managers.md#hook-manager-support)).
-5. **Materialize the store.** Initialize the submodule if needed; add a memory
+4. **Materialize the store.** Initialize the submodule if needed; add a memory
    worktree for a linked parent worktree; create local `live` from the
    checked-out gitlink (HEAD) after a clone without `--recurse-submodules`,
    since the branch model references `live` as a local ref — never from
    `origin/live`, which may be ahead of the gitlink (D59).
-6. **Report where memory stands.** The retired store gate's `pre-commit` wrapper
+5. **Report where memory stands.** The retired store gate's `pre-commit` wrapper
    is removed from the memory store and each checked-out tier (D70).
    `report_memory_position` reads where it sits against the authority's `live`,
    the remote's or else its own, for the position line (D84). It moves nothing,
    detaches nothing and is never fatal; the pass continues whatever it reports.
-7. **Repair a missing root index.** A store with no `MEMORY.md` — an install
+6. **Repair a missing root index.** A store with no `MEMORY.md` — an install
    seeded from an auto-memory dir that existed but held nothing committed an
    empty tree — gets the `# Memory Index` scaffold written back as an
    uncommitted file, so it lands in the next FR11 commit under review rather
    than in a commit of its own, and `systemMessage` says so. Every step below
    assumes the file exists: composition places tier lines into it, a merge
    continuation stages it, and the dangling report reads pointers out of it.
-8. **Report the tiers.** A tier that is not checked out is cloned at the commit
+7. **Report the tiers.** A tier that is not checked out is cloned at the commit
    the memory store's index records. A tier holding an unfinished merge is left
    as it is and named. Every other mounted tier stays on the commit it is on,
    its remote `live` is fetched read-only, bounded by `GITLORE_FETCH_TIMEOUT`
@@ -82,11 +79,11 @@ has no memory submodule entry, no-op.
    silently, and the session goes on. Install writes the same block into the
    memory store it creates and `add-tier` into the tier it creates or mounts, so
    a store made mid-session has it before a later commit in it.
-9. **Report the store's diagnostics** and write no index (D74, in
+8. **Report the store's diagnostics** and write no index (D74, in
    [session-decisions.md](session-decisions.md)): the rule problems of the
    indexes, a pending compose, then the dangling-pointer report (D34), which
    runs on every store.
-10. **Drain this session's relay reports, then sweep by age.** A hook firing
+9. **Drain this session's relay reports, then sweep by age.** A hook firing
    inside a subagent reports only to that subagent, so it writes its report to a
    file keyed by session and agent (D51, [cc-platform.md](cc-platform.md)). This
    folds in every report addressed to *this* session that no parent-side batch
@@ -98,7 +95,7 @@ has no memory submodule entry, no-op.
    ended is undeliverable, so it goes by age rather than into a stranger's
    session. No earlier step ends the pass, so a resume or compaction of the same
    session always collects what is waiting.
-11. **Emit the standing orientation** on `additionalContext`: the
+10. **Emit the standing orientation** on `additionalContext`: the
    two-sentence commit protocol (FR11, D70), the memory store's absolute path
    (D85) and, when tiers are mounted, one routing sentence (a portable fact goes
    in the tier's directory, its index line in the root index) followed by the
@@ -128,7 +125,7 @@ so there is nothing to set up until the first session needs it.
 The wrapper paths being gitlink-aware (D11, in
 [hook-wrappers.md](hook-wrappers.md)) is what makes this *reachable* in a linked
 worktree: a literal `.git/gitlore-*` aborts `emit-wrappers` under `set -e`
-before step 5 runs, and blocks committing in the worktree outright.
+before step 4 runs, and blocks committing in the worktree outright.
 
 > **Why not a `WorktreeCreate` hook.** Verified against CC 2.1.150
 > (`claude-code-guide`, 2026-05-25): it is an **override** hook that fires

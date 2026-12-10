@@ -13,7 +13,7 @@ the git and decides (D7).
 
 - **Commands** — `/gitlore:install`, one-time idempotent setup that runs from
   the **main worktree** only and leaves the remote, submodule, settings keys,
-  launcher and hook wiring staged for the user to commit
+  launcher and any tracked hook wiring staged for the user to commit
   ([installation.md](installation.md)); and `/gitlore:add-tier`, which mounts an
   existing shared tier or creates a new one by calling `gitlore-add-tier`
   directly, the intent as `key=value` lines on stdin through a quoted heredoc;

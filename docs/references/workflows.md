@@ -94,8 +94,10 @@ Code and run `/gitlore:resolve`. The primary path resumes from there.
 **Clone**
 
 `git clone --recurse-submodules <repo>` → the first `SessionStart` configures
-settings, reports where memory stands, and reports any hook-manager installer
-the sentinel records.
+settings and reports where memory stands. It wires no `pre-push` hook and says
+nothing about a missing one: an untracked hook does not travel with the clone,
+and re-running `/gitlore:install` repairs it (D45 in
+[installation.md](installation.md)).
 
 Without `--recurse-submodules`: `SessionStart` detects the uninitialized
 submodule and runs `git submodule update --init`. That leaves the memory
