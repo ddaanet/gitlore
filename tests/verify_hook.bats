@@ -88,7 +88,8 @@ assert_remote_gone() {
   [ "$status" -ne 0 ]
   [ "$status" -ne 99 ]
   [[ "$output" == *"gitlore hooks not installed"* ]]
-  [[ "$output" == *"Start a Claude Code session in this repo"* ]]
+  [[ "$output" == *"Claude Code session in this repo, outside the sandbox"* ]]
+  [[ "$output" == *"scripts/vibe/install.sh"* ]]
   [[ "$output" != *"gitlore line not reached"* ]]
 }
 
@@ -118,6 +119,16 @@ assert_remote_gone() {
   git commit -q -m bump
   git config push.recurseSubmodules check
   git config push.gpgSign true
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitlore line reached"* ]]
+}
+
+# A push option the temp remote does not advertise fails the push before any
+# hook runs: the probe resets push.pushOption.
+@test "verify-hook passes despite a user push.pushOption" {
+  write_hook "$HOOK" "$GATE"
+  git config push.pushOption foo
   run bash "$VERIFY"
   [ "$status" -eq 0 ]
   [[ "$output" == *"gitlore line reached"* ]]
@@ -175,7 +186,8 @@ assert_remote_gone() {
   run bash "$VERIFY"
   [ "$status" -ne 0 ]
   [ "$status" -ne 99 ]
-  [[ "$output" == *"push failed"* ]]
+  [[ "$output" == *"probe push failed"* ]]
+  [[ "$output" == *"one cause"* ]]
 }
 
 @test "verify-hook passes for a hook under a core.hooksPath with a space" {

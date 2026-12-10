@@ -16,11 +16,13 @@
 # `gitlore.hooksDir`, or one naming no executable pre-push, makes the wrapper
 # exit 0 with its notice hidden in the push output, which would read as
 # "gitlore line not reached". It is reported as "gitlore hooks not installed";
-# a Claude Code session started in the repo rewrites the config.
+# the config is rewritten by a Claude Code session started in the repo outside
+# the sandbox, or, in a Vibe repo, by re-running scripts/vibe/install.sh.
 #
-# The probe push passes --no-recurse-submodules and --no-signed: the user's
-# push.recurseSubmodules and push.gpgSign would otherwise fail the push before
-# any hook runs, or push submodules to their real remotes.
+# The probe push ignores user push settings that would fail it before the hook
+# runs, or reach past the temp remote: --no-recurse-submodules, --no-signed and
+# an empty push.pushOption. That set cannot be closed, so a failed probe push
+# is reported as such, with a failing pre-push hook named as one cause only.
 #
 # The repo's own hooks run for real during the probe push.
 set -euo pipefail
@@ -34,7 +36,7 @@ main() {
 
   hooks_dir=$(git config gitlore.hooksDir) || hooks_dir=
   if [ -z "$hooks_dir" ] || [ ! -x "$hooks_dir/pre-push" ]; then
-    fail "gitlore hooks not installed: gitlore.hooksDir (${hooks_dir:-unset}) names no executable pre-push, so the gate skips every push. Start a Claude Code session in this repo to rewrite it, then run gitlore-verify-hook again."
+    fail "gitlore hooks not installed: gitlore.hooksDir (${hooks_dir:-unset}) names no executable pre-push, so the gate skips every push. Rewrite it by starting a Claude Code session in this repo, outside the sandbox, or in a Vibe repo by re-running scripts/vibe/install.sh, then run gitlore-verify-hook again."
   fi
 
   printf '%s\n' "gitlore-verify-hook: the repo's own hooks run for real during this probe push, against a temp remote that is deleted after."
@@ -45,10 +47,10 @@ main() {
   git init -q --bare -- "$work/remote.git"
   name="gitlore-verify-$$"
 
-  out=$(GITLORE_VERIFY_HOOK="$work/probe" git push -q --no-recurse-submodules --no-signed -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
+  out=$(GITLORE_VERIFY_HOOK="$work/probe" git -c push.pushOption= push -q --no-recurse-submodules --no-signed -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" >&2
-    fail "push failed (output above): a pre-push hook that exits non-zero blocks every push. Fix the hook, then run gitlore-verify-hook again."
+    fail "probe push failed (output above). A pre-push hook that exits non-zero is one cause; the output names the actual one. Fix it, then run gitlore-verify-hook again."
   fi
   if [ ! -x "$hook" ]; then
     fail "hook never ran: no executable pre-push hook at $hook. Create it with a line running \`\"\$(git rev-parse --git-common-dir)/gitlore-pre-push\" \"\$@\"\`, make it executable, then run gitlore-verify-hook again."
