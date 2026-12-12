@@ -1,12 +1,6 @@
 # Shrink the always-on ddaanet tier
 
-The shrink-the-tier project: what is left of it, then its orchestration record.
-The rest is in `TODO.md`.
-
-## Left
-
-- `owned-projects.md`'s edify row gains `skills/requirements/` and
-  `agents/guides/` once edify commits content there (both empty on 2026-11-24).
+The shrink-the-tier project's orchestration record.
 
 ## Record
 
@@ -158,7 +152,7 @@ the `release-preflight.sh` comment about a gitlore pre-commit hook is fixed in
 claude-plugin-dev's source (gitlore's vendored copy at toolkit 0.13.0 still
 carries it until the next `just update-plugin-dev`). Carried here from them,
 gitlore's own: the clause, gone with the second cut, and the `owned-projects.md`
-row, under `## Left`.
+row, handed to edify by a brief in its `inbox/` dated 2026-12-11.
 
 ### The second cut
 

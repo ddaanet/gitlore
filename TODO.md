@@ -3,8 +3,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 
 
-- Shrink-the-tier leftover: `owned-projects.md`'s edify row gains `skills/requirements/` and `agents/guides/` once edify commits content there (both still empty on 2026-11-24). Detail and record: plans/2026-11-23-tier-shrink.md.
-
 - Agent-wired pre-push hook (D103), release: the five steps of plans/2026-12-09-agent-wired-hooks.md are committed on `dev`; release them through edify:release when my human partner asks for it, after the unwired-clone notice below.
 
 - Unwired-clone notice at session start, before the D103 release: a fresh clone has no `pre-push` gate and nothing says so (plans/2026-12-09-agent-wired-hooks.md, step 3). Claude Code: SessionStart reports it; open: how an unwired clone is detected.
