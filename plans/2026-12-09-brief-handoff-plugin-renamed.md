@@ -1,5 +1,7 @@
 # The autodrive-handoff plugin is now handoff
 
+Status, 2026-12-13: done; the `.gitignore` comment names handoff.
+
 From a handoff-plugin session, 2026-12-09. The Claude Code plugin
 `autodrive-handoff` is renamed back to `handoff` (the GitHub repo is now
 `ddaanet/handoff`, and the old URL redirects).
