@@ -230,7 +230,9 @@ instead of reporting ok, since the install takes its success as done.
 
 `SessionStart` reports an absent key on both channels and claims only that there
 is no record: a wired clone holds none until it pushes a ref or passes the
-verifier. There is no off switch.
+verifier. Its remedy for a wired clone is the verifier, which records a pass or
+names the fault; a push is not offered, since one records nothing from a command
+sandbox or behind a hook that drained stdin. There is no off switch.
 
 The record is never withdrawn: a hook removed or overwritten after it is written
 is not noticed.

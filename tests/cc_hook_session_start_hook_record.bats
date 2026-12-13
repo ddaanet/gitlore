@@ -32,6 +32,14 @@ session_start_with_record() {
   [[ "$ctx" == *'`gitlore-verify-hook`'*"sandbox disabled"* ]] || false
 }
 
+# A push records nothing from a command sandbox or behind a hook that drained
+# stdin, so the remedy is the verifier and no channel promises a push clears it.
+@test "the notice does not offer a push as its remedy" {
+  session_start_with_record ""
+  assert_lacks_on_both_channels "git push\` that"
+  assert_lacks_on_both_channels "clears"
+}
+
 @test "a clone with the record gets no notice" {
   session_start_with_record true
   assert_lacks_on_both_channels "$NOTICE"
