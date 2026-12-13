@@ -265,3 +265,36 @@ assert_remote_gone() {
   run env -u GITLORE_VERIFY_HOOK bash "$PRE_PUSH" </dev/null
   [ "$status" -eq 0 ]
 }
+
+# gitlore.hookVerified, the record SessionStart reads (D104).
+
+recorded() { git config --local --get gitlore.hookVerified; }
+
+@test "a passing verify records gitlore.hookVerified" {
+  write_hook "$HOOK" "$GATE"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [ "$(recorded)" = true ]
+}
+
+@test "a failing verify records nothing" {
+  local body
+  for body in "exit 0" "cat > /dev/null; $GATE" "exit 1"; do
+    write_hook "$HOOK" "$body"
+    run bash "$VERIFY"
+    [ "$status" -eq 1 ]
+    run ! recorded
+  done
+}
+
+# A held config.lock refuses the write the way a sandbox does, root included.
+@test "a verify whose record cannot be written does not print ok" {
+  write_hook "$HOOK" "$GATE"
+  : > .git/config.lock
+  run bash "$VERIFY"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *"gitlore-verify-hook: ok:"* ]] || false
+  [[ "$output" == *"gitlore.hookVerified"* ]] || false
+  [[ "$output" == *"outside the sandbox"* ]] || false
+  run ! recorded
+}

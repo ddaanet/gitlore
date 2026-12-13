@@ -40,9 +40,9 @@ making a claim about the mechanism it argues. Plans and specs live in `plans/`.
 7. After `git clone`, the first `SessionStart` restores working memory
    automatically, the plugin's own install being its only prerequisite. The
    repository's `pre-push` hook is the exception: a hook under `.git/hooks` does
-   not travel, a tracked hook source still needs installing in each clone,
-   nothing re-wires or reports either, and re-running `/gitlore:install` repairs
-   it *(D45)*.
+   not travel, a tracked hook source still needs installing in each clone, and
+   nothing re-wires either: `SessionStart` reports a clone with no record of the
+   gate running, and `/gitlore:install` wires it *(D45, D104)*.
 8. Memory is pushed to a dedicated remote repository with double-commit
    semantics — memory `live` is pushed before the parent push on every
    `git push` from a clone whose `pre-push` hook is wired. It is also
@@ -252,11 +252,12 @@ Hook wiring and memory-remote creation are install-time concerns, read when
 changing `/gitlore:install` rather than when reasoning about memory itself. The
 installing agent wires the repository's `pre-push` hook to the wrapper in the
 git common dir (D11) from a contract, and `gitlore-verify-hook` proves it by a
-probe push (D103); `SessionStart` wires none (D45). The remote inherits name,
-owner and visibility from the parent's `origin`, is disclosed before creation
-(FR10), and a parent with no remote is a supported local-only end state, as is a
-memory store with no remote of its own (D86). The contract and the verifier are
-in [installation.md](references/installation.md); the disclosure text and the
+probe push (D103); `SessionStart` wires none (D45) and reports a clone whose
+gate has no record of running (D104). The remote inherits name, owner and
+visibility from the parent's `origin`, is disclosed before creation (FR10), and
+a parent with no remote is a supported local-only end state, as is a memory
+store with no remote of its own (D86). The contract and the verifier are in
+[installation.md](references/installation.md); the disclosure text and the
 per-provider creation methods are in
 [memory-remote.md](references/memory-remote.md).
 

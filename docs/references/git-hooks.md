@@ -40,7 +40,9 @@ parent git operation for those. A checkout whose `.gitmodules` names no memory
 path while the module store exists still gets the foreign-pin check (D99), which
 can refuse ([pre-push-foreign-pin.md](pre-push-foreign-pin.md)). Its refusals
 branch on `$CLAUDECODE`: agent-facing text naming the next action, user-facing
-text directing them to open the project in Claude Code.
+text directing them to open the project in Claude Code. Given any ref line, it
+records `gitlore.hookVerified` before anything else runs (D104, in
+[installation.md](installation.md)).
 
 **`pre-push`** publishes in a before-and-alongside order: each tier's `live` to
 its own remote, then memory's. Failure is fatal — a tier that silently stops

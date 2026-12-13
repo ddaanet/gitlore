@@ -25,6 +25,9 @@
 # is reported as such, with a failing pre-push hook named as one cause only.
 #
 # The repo's own hooks run for real during the probe push.
+#
+# A pass records gitlore.hookVerified in the clone's config, which SessionStart
+# reads; a pass that cannot be recorded is a failure.
 set -euo pipefail
 unset CDPATH
 
@@ -64,6 +67,8 @@ main() {
   # Local ref spells HEAD's sha or a name; the remote ref and the zero old sha are fixed.
   grep -Eq -- "^[^ ]+ $sha refs/heads/$name 0+\$" "$work/probe" ||
     fail "stdin lacks the pushed ref line: the gate's stdin does not hold the pushed ref line. Pass git's stdin to the gate unmodified, then run gitlore-verify-hook again."
+  git config --local gitlore.hookVerified true ||
+    fail "the hook passed, but gitlore.hookVerified could not be written to this clone's git config (a command sandbox refuses that write). Run gitlore-verify-hook again, outside the sandbox."
   printf '%s\n' "gitlore-verify-hook: ok: hook ran, gitlore line reached, stdin holds the pushed ref."
 }
 

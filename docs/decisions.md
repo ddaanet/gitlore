@@ -171,8 +171,8 @@ moves riding the approved commit unmentioned.
 remote, the hook wrappers, the upgrade notice, a Claude Code workaround or the
 Mistral Vibe port, not while reasoning about memory itself. Each node opens with
 its conclusions and names its rejected alternatives: install and `pre-push`
-wiring (D45, D85, D103) in [installation.md](references/installation.md), the
-memory remote (D8, D64, D65, D80) in
+wiring (D45, D85, D103, D104) in [installation.md](references/installation.md),
+the memory remote (D8, D64, D65, D80) in
 [memory-remote.md](references/memory-remote.md), the hook wrappers (D5, D11) in
 [hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade notice (D21)
 in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md), the Claude

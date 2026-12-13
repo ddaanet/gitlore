@@ -126,6 +126,15 @@ report_stray_memory
 git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
 bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
 
+# No record that the repository's pre-push hook reaches the gate (D104). The
+# gate and gitlore-verify-hook write it; this hook only reads it. The user's
+# half spells the verifier's path: bin/ is on the agent's PATH, not theirs.
+if ! git config --local --get gitlore.hookVerified >/dev/null; then
+  unrecorded="gitlore: there is no record that this clone's pre-push gate has run, so \`git push\` may publish no memory."
+  add_report_each "$unrecorded If this clone was never wired, run /gitlore:install; otherwise the next \`git push\` that sends a ref clears this, as does \`bash $(printf '%q' "$PLUGIN_ROOT/bin/gitlore-verify-hook")\`." \
+    "$unrecorded Tell the user. If this clone was never wired, run /gitlore:install; otherwise a \`git push\` that sends a ref clears it, or run \`gitlore-verify-hook\` with the command sandbox disabled."
+fi
+
 # Branch model: submodule init, then report where it stands.
 # Memory working tree missing in this worktree. Two cases:
 #  - submodule never initialized (main worktree, fresh clone) → submodule update;

@@ -3,9 +3,7 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 
 
-- Agent-wired pre-push hook (D103), release: the five steps of plans/2026-12-09-agent-wired-hooks.md are committed on `dev`; release them through edify:release when my human partner asks for it, after the unwired-clone notice below.
-
-- Unwired-clone notice at session start, before the D103 release: a fresh clone has no `pre-push` gate and nothing says so (plans/2026-12-09-agent-wired-hooks.md, step 3). Claude Code: SessionStart reports it; open: how an unwired clone is detected.
+- Agent-wired pre-push hook (D103), release: the five steps of plans/2026-12-09-agent-wired-hooks.md are committed on `dev`; release them through edify:release when my human partner asks for it.
 
 - Unwired-clone notice on harnesses without SessionStart (Vibe): add gitlore's entry once a claude-plugin-dev dist tag ships the shared session-start runner (brief dated 2026-12-10 in its inbox).
 

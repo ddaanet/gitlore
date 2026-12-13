@@ -5,10 +5,12 @@
 # shellcheck disable=SC2034   # used by callers' @test bodies
 SESSION_START="$PLUGIN_ROOT/scripts/cc-hooks/session-start.sh"
 
-# Enable gitlore in the fixture repo, as a launched session sees it.
+# Enable gitlore in the fixture repo, as a launched session in a clone whose
+# pre-push gate has run sees it: without the record every session reports it.
 enable_gitlore() {
   mkdir -p .claude
   printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
+  git config --local gitlore.hookVerified true
 }
 
 # Run SessionStart in the fixture as a launched, enabled session does.

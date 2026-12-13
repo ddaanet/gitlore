@@ -2,9 +2,9 @@
 
 The literal setup detail `design.md`'s Architecture points at — the install
 command's own steps — followed by the decisions that argue for that shape (D45,
-D85, D103). Motivation stays in `design.md`; this file is what you need while
-installing or debugging an install, or while proposing a change to how any of it
-is wired. The memory remote the install creates is in
+D85, D103, D104). Motivation stays in `design.md`; this file is what you need
+while installing or debugging an install, or while proposing a change to how any
+of it is wired. The memory remote the install creates is in
 [memory-remote.md](memory-remote.md). The launcher shim and its two placements
 are in [memory-redirect.md](memory-redirect.md); the hook wrapper files are in
 [hook-wrappers.md](hook-wrappers.md), and what every `SessionStart` does is in
@@ -18,16 +18,20 @@ are in [memory-redirect.md](memory-redirect.md); the hook wrapper files are in
   (D87); prose naming the default location keeps `memory/`
 - **D103** — the install agent wires the repository's `pre-push` hook from a
   contract, and `gitlore-verify-hook` verifies the outcome by a probe push
+- **D104** — the gate and the verifier record in the clone's config that the
+  gate has been seen to run, and `SessionStart` reports a clone with no record
 
 *Rejected:* a strictly non-empty initial commit · a separate
 `gitlore.memoryPath` config key · running a setup command the repository names
 at session start · running a hook manager's installer at session start ·
 per-manager wiring scripts · refusing by an `exec` heuristic · a subshell wrap
-of the body · a hardcoded `memory/` in a step that opens the store · deriving
-the path from `.gitmodules` in each call that uses it · taking the path from the
-directory the harness memory instructions name · deriving the path in prose that
-only names the store · moving Claude Code's auto-memory directory aside on a
-re-run.
+of the body · reading the hook file for the gate command · running the verifier
+at session start · a record written by the verifier alone · a post-tool hook on
+harnesses without `SessionStart` · a hardcoded `memory/` in a step that opens
+the store · deriving the path from `.gitmodules` in each call that uses it ·
+taking the path from the directory the harness memory instructions name ·
+deriving the path in prose that only names the store · moving Claude Code's
+auto-memory directory aside on a re-run.
 
 ---
 
@@ -107,10 +111,10 @@ has no `.git` (registered but not checked out).
     `commands/install.md` (D103): the gate runs on every push, gets git's ref
     lines on stdin whole and the hook's arguments, and its failure fails the
     hook. With no hook, the agent writes one. `run.sh` wires none. Done is
-    `gitlore-verify-hook` exiting 0. The loop ends short of that in two cases: a
-    check of the user's own hook fails, which the agent reports with its wiring
-    left in place, or the repository has no commit yet, and the user runs the
-    verifier after the first one.
+    `gitlore-verify-hook` exiting 0, which records the pass (D104). The loop
+    ends short of that in two cases: a check of the user's own hook fails, which
+    the agent reports with its wiring left in place, or the repository has no
+    commit yet, and the user runs the verifier after the first one.
 14. Leave tracked changes staged for the user to commit.
 15. When step 6 migrated real facts — announced as
     `gitlore: migrated auto-memory from <src> into <path>`, which a store that
@@ -132,11 +136,11 @@ placeholder `.gitmodules` url under a real origin by recording origin's https
 form and staging it. A partial install (user aborted mid-flow) is recovered by
 re-running.
 
-## Decisions — D45, D85, D103
+## Decisions — D45, D85, D103, D104
 
 Why `SessionStart` wires no hook, why agent-facing text takes the store's path
 from the line `SessionStart` names it in, and why an agent wires the `pre-push`
-hook and a probe push judges it.
+hook and a probe push judges it, and how a clone nobody wired is noticed.
 
 **D45 — `SessionStart` runs no command the repository supplies and wires no hook
 of the repository's**
@@ -154,9 +158,9 @@ into the git common dir and leaves the repository's hook system to install
 The cost is that a fresh clone is not wired by opening it. A hook under
 `.git/hooks` is untracked and does not travel, and a tracked hook source or
 manager config still needs whatever installs it in that clone. `SessionStart`
-neither re-creates such a hook nor reports its absence, so parent pushes from
-the clone publish no memory until it is wired. Re-running `/gitlore:install`
-repairs it.
+does not re-create such a hook: parent pushes from the clone publish no memory
+until it is wired, which re-running `/gitlore:install` does, and `SessionStart`
+reports the missing record (D104).
 
 **D85 — Agent-facing text takes the memory store's path from the session-start
 line**
@@ -212,7 +216,41 @@ The contract is part of `commands/install.md`, a Claude Code slash command.
 Mistral Vibe loads no slash commands ([vibe-platform.md](vibe-platform.md)), so
 a Vibe agent is not given it.
 
+**D104 — A clone records that its gate has run, and `SessionStart` reports a
+clone with no record**
+
+A clone whose `pre-push` hook does not reach the gate pushes code and publishes
+no memory, with nothing printed. What a clone's hook does is known only from a
+run of it, so the runs leave the evidence: the clone-local git config key
+`gitlore.hookVerified`, whose presence is the signal. `pre-push` writes it once
+it holds git's ref lines, so a hook that drained stdin records nothing, and a
+refused write never fails the push. `gitlore-verify-hook` writes it after every
+assertion has passed; when the write fails, as in a command sandbox, it fails
+instead of reporting ok, since the install takes its success as done.
+
+`SessionStart` reports an absent key on both channels and claims only that there
+is no record: a wired clone holds none until it pushes a ref or passes the
+verifier. There is no off switch.
+
+The record is never withdrawn: a hook removed or overwritten after it is written
+is not noticed.
+
 ## Rejected alternatives
+
+**Reading the hook file for the gate command.** A hook manager reaches the gate
+through its own configuration, and an `exit` ahead of the call leaves the
+command in the file and unreached (D104).
+
+**Running the verifier at session start.** It runs the user's hooks, which the
+clone supplies (D45, D104).
+
+**A record written by the verifier alone.** A clone already wired would be
+reported until someone ran the verifier, though its pushes publish memory
+(D104).
+
+**A post-tool hook on harnesses without `SessionStart`.** It would repeat the
+report from a point that fires on every tool call, to stand in for a session
+start the harness lacks (D104).
 
 **Running a setup command the repository names at session start.** It lets a
 user wire any manager by naming its installer in a tracked file, which makes

@@ -14,6 +14,12 @@ fi
 # fetches, pushes and may ssh, and any of them can consume it.
 pushed_refs=$(cat)
 
+# Ref lines in hand are the proof SessionStart reads: this clone's hook reaches
+# the gate with git's stdin. A hook that drained stdin records nothing. A refused
+# write (a command sandbox) never fails the user's push.
+[ -z "$pushed_refs" ] ||
+  git config --local gitlore.hookVerified true >/dev/null 2>&1 || true
+
 # Git exports its repo-local env vars into the hook env, scoped to the PARENT
 # repo. Any `git -C <submodule>` below inherits them: GIT_DIR/GIT_INDEX_FILE
 # break submodule resolution ("fatal: .git/index: ... Not a directory"), and in

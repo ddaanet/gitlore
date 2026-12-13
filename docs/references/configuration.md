@@ -18,13 +18,17 @@ lives in the store's gitdir.
 Launcher. Inside the memory submodule, `memory/.gitlore-tiers` lists the active
 tiers in precedence order (D30).
 
-**Local git config — never tracked, re-pinned every session.** One key points at
-the installed plugin, whose cache path changes on every upgrade:
+**Local git config — never tracked.** One key, re-pinned every session, points
+at the installed plugin, whose cache path changes on every upgrade:
 `gitlore.hooksDir` (the hook scripts the wrappers exec). It is seeded at install
 and re-written by every `SessionStart`, which is what makes it self-healing;
 each consumer verifies the resolved path before using it rather than trusting
 the key (D5). The three entry points are reached by the plugin `bin/` names
 `gitlore-commit`, `gitlore-push` and `gitlore-merge`, which need no key (D70).
+
+`gitlore.hookVerified` (`true`) records that this clone's `pre-push` hook has
+been seen to reach the gate. The gate and `gitlore-verify-hook` write it,
+`SessionStart` only reads it, and its presence is the whole signal (D104).
 
 **Hook-owned state — the store's gitdir.** The hooks and the `bin/` scripts
 write it and the agent never edits it directly, so it lives in the store's

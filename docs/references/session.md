@@ -16,7 +16,7 @@ wires them is in
 
 Everything install wires is re-pinned, re-emitted or re-run at the start of
 every session, except the repository's own `pre-push` hook: `SessionStart` runs
-no command the clone supplies and neither wires nor checks that hook (D45, in
+no command the clone supplies, so it neither wires nor runs that hook (D45, in
 [installation.md](installation.md)).
 
 **`SessionStart`.** Guards: if `gitlore.enabled` is not `true`, or `.gitmodules`
@@ -37,7 +37,9 @@ has no memory submodule entry, no-op.
    the `gitlore-pre-commit` stub an earlier install left there, once no
    `pre-commit` hook names it. The emission is idempotent and worktree-agnostic
    (D11, in [hook-wrappers.md](hook-wrappers.md)); the stub check reads the hook
-   of the worktree the session runs in.
+   of the worktree the session runs in. With no `gitlore.hookVerified` in the
+   clone's config, both channels then say there is no record that the `pre-push`
+   gate has run (D104, in [installation.md](installation.md)).
 4. **Materialize the store.** Initialize the submodule if needed; add a memory
    worktree for a linked parent worktree; create local `live` from the
    checked-out gitlink (HEAD) after a clone without `--recurse-submodules`,
