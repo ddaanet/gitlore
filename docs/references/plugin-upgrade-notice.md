@@ -26,16 +26,20 @@ the plugin root (D5 in [hook-wrappers.md](hook-wrappers.md)). The
 `PostToolBatch` hook `plugin-upgrade-batch.sh` notices the disagreement and
 names the remedy, once per episode.
 
-**Everything frozen at process start is re-read on a resume, so `claude -c` is
-the entire remedy.** Verified 2026-07-31 by a two-run `--plugin-dir` probe whose
-`SessionStart` hook logged its root and the payload's `source`, with
-`hooks.json` rewritten between runs: the second run fired `SessionStart` with
-`source=resume` and ran the **new** command, under the **same** `session_id`.
-The transcript records no plugin path or version, so a resumed process has no
-stale root to restore — it re-resolves the root from the install record, re-pins
-the key, and re-emits the wrappers exactly as a cold start does, and the
-conversation survives. Nothing available inside a live session substitutes for
-it.
+**Everything frozen at process start is re-read on a resume, so `/restart` is
+the entire remedy.** It replaces the process with one resuming the same
+conversation. Verified on 2026-12-13 with Claude Code 2.1.346: `/restart` ran a
+`--plugin-dir` plugin's `SessionStart` hook again with `source=resume`, under
+the same `session_id`, with the rewritten `hooks.json` command, and kept the
+launch's `--settings` and `--plugin-dir`. The resume itself was verified
+2026-07-31 by a two-run `--plugin-dir` probe whose `SessionStart` hook logged
+its root and the payload's `source`, with `hooks.json` rewritten between runs:
+the second run fired `SessionStart` with `source=resume` and ran the **new**
+command, under the **same** `session_id`. The transcript records no plugin path
+or version, so a resumed process has no stale root to restore — it re-resolves
+the root from the install record, re-pins the key, and re-emits the wrappers
+exactly as a cold start does, and the conversation survives. Nothing available
+inside a live session substitutes for it.
 
 **Why reporting is the whole fix.** Both ways of making a live session adopt the
 upgrade produce a *split-version* session, strictly worse than uniform

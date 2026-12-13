@@ -87,6 +87,9 @@ ctx_of() { printf '%s' "$1" | jq -r '.hookSpecificOutput.additionalContext'; }
   [[ "$sys" == *"$NEW_VER"* ]]
   [[ "$ctx" == *"$CTX_TRIGGER"* ]]
   [[ "$ctx" == *"$NEW_VER"* ]]
+  [[ "$sys" == *"\`/restart\`"* ]]
+  [[ "$ctx" == *"\`/restart\`"* ]]
+  [[ "$sys$ctx" != *"claude -c"* ]]
   [ "$(printf '%s' "$output" | jq -r '.hookSpecificOutput.hookEventName')" = "PostToolBatch" ]
 }
 

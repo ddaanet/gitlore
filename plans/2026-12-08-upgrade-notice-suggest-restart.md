@@ -1,5 +1,8 @@
 # Upgrade notice: suggest `/restart`, not "exit and `claude -c`"
 
+Status, 2026-12-13: done; the notice names `/restart`, probed as recorded in
+`docs/references/plugin-upgrade-notice.md`.
+
 From a devddaanet session, 2026-12-08.
 
 ## Problem

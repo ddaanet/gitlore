@@ -4,8 +4,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Codex unasked push: after an approved memory commit the agent asked to run `gitlore-push`. Decide whether that is wanted; the candidate cause is the `gitlore:push` description's end-of-session trigger. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
 
-- Upgrade notice suggests `/restart`, before the D103 release: probe that `/restart` re-fires SessionStart and keeps the conversation first. inbox/2026-12-08-upgrade-notice-suggest-restart.md.
-
 - Migrate to claude-plugin-dev dist-v0.21.0, before the D103 release: breaking, unsandboxed update, restart after. inbox/2026-12-10-brief-migrate-plugin-dev-0.21.0.md.
 
 - `tests/install_remote.bats` "auto mode with no gh leaves a local-only install" failed once in a full run on 2026-12-13, passed alone and in later gates; cause unknown. Actionable on its next failure.
