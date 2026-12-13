@@ -106,9 +106,9 @@ the shim runs, not when it is emitted: one shim in the common dir serves every
 worktree, and the worktree that emitted it may since have been removed. The
 command runs outside the sandbox, since `SessionStart` writes git config and the
 common dir. The push is then repeated: the skipped one published no memory. The
-upgrade notice names `claude -c` instead (D21,
+upgrade notice names `/restart` instead (D21,
 [plugin-upgrade-notice.md](plugin-upgrade-notice.md)), because there the stale
-thing is the session's own process, which only its own relaunch replaces.
+thing is the session's own process, which only its own restart replaces.
 
 **D11 — Gitlink-aware wrapper paths (common-dir anchor) for linked-worktree
 support**

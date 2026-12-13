@@ -38,8 +38,8 @@ the second run fired `SessionStart` with `source=resume` and ran the **new**
 command, under the **same** `session_id`. The transcript records no plugin path
 or version, so a resumed process has no stale root to restore — it re-resolves
 the root from the install record, re-pins the key, and re-emits the wrappers
-exactly as a cold start does, and the conversation survives. Nothing available
-inside a live session substitutes for it.
+exactly as a cold start does, and the conversation survives. No reload within
+the running process substitutes for it.
 
 **Why reporting is the whole fix.** Both ways of making a live session adopt the
 upgrade produce a *split-version* session, strictly worse than uniform
@@ -66,11 +66,11 @@ record under a different `projectPath`, where a bare match would read as
 **Both channels, and the user-facing one carries the instruction.** D14's house
 style keeps `systemMessage` curt and free of actionable phrases, leaving
 remedies to `additionalContext`. This is the deliberate exception, on D7
-grounds: only the user can exit and relaunch, and a hot-path notice routed
-through the agent is model-dependent. So the user's line names the remedy
-directly. The agent's line is mostly a prohibition — `/plugin`,
-`/reload-plugins` and rewriting the `gitlore.*` keys are all dead ends, none of
-them re-fires `SessionStart`.
+grounds: only the user can restart, and a hot-path notice routed through the
+agent is model-dependent. So the user's line names the remedy directly. The
+agent's line is mostly a prohibition — `/plugin`, `/reload-plugins` and
+rewriting the `gitlore.*` keys are all dead ends, none of them re-fires
+`SessionStart`.
 
 **Once per episode, re-armed by a fresh or condensed context.** A marker in the
 memory store's gitdir, keyed by session and swept after seven days, mirrors the
