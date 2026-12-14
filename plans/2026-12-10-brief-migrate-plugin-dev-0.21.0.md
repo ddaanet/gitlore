@@ -1,5 +1,8 @@
 ## Brief: migrate gitlore to claude-plugin-dev 0.21.0
 
+Status, 2026-12-14: steps 1 to 4 done. The `/hooks` check of step 5 is a
+`TODO.md` entry.
+
 2026-12-10, from a claude-plugin-dev session.
 
 ### Decisions
@@ -7,8 +10,8 @@
 - Move gitlore to `dist-v0.21.0`. The release is **breaking**: hooks now come
   from the project-scoped `plugin-rig` plugin, and a repo that updates without
   migrating fires each hook twice. `plugin-dev/VERSION` is gone.
-- The other consumers are migrated. gitlore was left untouched because a
-  session was busy in it.
+- The other consumers are migrated. gitlore was left untouched because a session
+  was busy in it.
 
 ### State when written
 
@@ -20,11 +23,11 @@
 
 ### Steps
 
-1. From the repository root, unsandboxed:
-   `just update-plugin-dev dist-v0.21.0`.
+1. From the repository root, unsandboxed: `just update-plugin-dev dist-v0.21.0`.
 2. Follow `plugin-dev/migrations/v0.21.0.md` (present after step 1). Skip its
    marketplace step: `ddaanet` is already registered on this machine.
-3. Run the gate: `env -u VIRTUAL_ENV PATH="$PWD/.venv/bin:$PATH" just precommit`.
+3. Run the gate:
+   `env -u VIRTUAL_ENV PATH="$PWD/.venv/bin:$PATH" just precommit`.
 4. Commit `.claude/settings.json` alone. No push is part of this.
 5. Restart any session already open in the repo, and check that `/hooks` lists
    the version guard and the two dogfood hooks once each. No migrated repo has
