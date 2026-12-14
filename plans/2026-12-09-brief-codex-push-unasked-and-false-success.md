@@ -1,8 +1,8 @@
 # Under Codex, gitlore pushed unasked and a sandboxed push reported success
 
-Status, 2026-12-13: promoted from `inbox/`. The brief follows as received; what
-a probe established and what is left come after it. The failure-wording item
-waits for a decision, so this plan has no steps yet.
+Status, 2026-12-14: promoted from `inbox/`. The brief follows as received; what
+the probes established and what is left come after it. The sandboxed-publish
+item waits for a decision, so this plan has no steps yet.
 
 From a handoff-plugin session, 2026-12-09. Two findings about gitlore's own
 skills, seen while live-testing the handoff plugin's Codex port with gitlore
@@ -63,8 +63,10 @@ remotes, `pre-push` run directly with a ref line on stdin. "Patched" adds
 `scripts/lib/resolve-push.sh`. Fetch refspec present or absent made no
 difference.
 
-- `dev`, `gitlore-push`: the commit reaches the remote, exit 128. Memory and
-  tier alike.
+- `dev`, `gitlore-push`: the commit reaches the remote, exit 128. The exit comes
+  from memory's own `update-ref`; in the tier runs memory had a commit to push
+  too. A tier's failed `update-ref` does not abort, its push being called under
+  `if !`.
 - Patched, `gitlore-push`: exit 0, then "every store was already up to date;
   nothing needed publishing" for a run that published. The report compares
   `origin/live` before and after, and it cannot move.
@@ -73,6 +75,10 @@ difference.
   calls `gitlore_push_stores` under `||`, so the failed `update-ref` does not
   abort it, and the pin check reads the stale `origin/live`.
 - Every run prints git's `FETCH_HEAD` and `update_ref failed` lines.
+
+Not probed: a local-only memory store with a tier. By reading, `gitlore-push`
+there exits 0 and says nothing needed publishing after publishing the tier, and
+`pre-push` skips the pin check.
 
 ## Open: a sandboxed publish reported as a failure
 
