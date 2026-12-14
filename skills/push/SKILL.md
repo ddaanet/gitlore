@@ -1,6 +1,6 @@
 ---
 name: push
-description: Publish committed gitlore memory and every mounted tier to their remotes, not the parent repo. Use when the user runs /gitlore:push, asks to push, publish or share memory or whether it reached its remote, and at the end of a session that committed memory but makes no parent push.
+description: Publish committed gitlore memory and every mounted tier to their remotes, not the parent repo. Use when the user runs /gitlore:push, asks to push, publish or share memory, or asks whether it reached its remote.
 allowed-tools: ["Bash", "Skill"]
 ---
 
@@ -8,10 +8,9 @@ allowed-tools: ["Bash", "Skill"]
 
 You are publishing memory to its remote with no parent push.
 
-Memory `live` advances locally on every memory commit, but nothing reaches the
-memory remote until a `git push` of the parent runs its pre-push hook. A session
-that commits memory and ends leaves every fact in the local clone only. This
-skill closes that gap on its own.
+A `git push` of the parent publishes memory through its pre-push hook; that is
+the primary publication path. This skill publishes on request, with no parent
+push.
 
 There is no approval step here. FR11 gated this content when it was committed;
 publishing an already-approved commit adds no disclosure decision. A take in the

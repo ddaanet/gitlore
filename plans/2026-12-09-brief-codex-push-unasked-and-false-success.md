@@ -1,8 +1,8 @@
 # Under Codex, gitlore pushed unasked and a sandboxed push reported success
 
 Status, 2026-12-13: promoted from `inbox/`. The brief follows as received; what
-a probe established and what is left come after it. Both open items wait for a
-decision, so this plan has no steps yet.
+a probe established and what is left come after it. The failure-wording item
+waits for a decision, so this plan has no steps yet.
 
 From a handoff-plugin session, 2026-12-09. Two findings about gitlore's own
 skills, seen while live-testing the handoff plugin's Codex port with gitlore
@@ -64,12 +64,8 @@ A sandboxed push that reaches the remote ends in a raw git error and exit 128,
 so the agent reads a completed publish as failed. Undecided: whether gitlore
 words that failure.
 
-## Open: the unasked push
+## The unasked push
 
-`skills/commit/SKILL.md` does not tell the agent to push. The unverified
-candidate is the `gitlore:push` description's trigger, "at the end of a session
-that committed memory but makes no parent push": both observed sessions
-committed memory and made no parent push. The trigger is there on purpose, for
-the gap D20 (standalone push entry point) describes in
-`docs/references/memory-entry-points.md`. No run tested whether removing or
-narrowing it stops the push request. Undecided: whether the request is wanted.
+The push request is unwanted: the parent's pre-push hook is the primary
+publication path, and the `gitlore:push` description triggers on a request alone
+(D20). No Codex run has checked that this stops the request.

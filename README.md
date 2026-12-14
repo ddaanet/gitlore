@@ -97,10 +97,9 @@ the memory store and prints a `composed <file>` line for each one it wrote.
     /gitlore:push
 
 Publishes committed memory and every mounted tier to their own remotes, with no
-parent push. Memory `live` advances locally on every memory commit but reaches
-its remote only when a `git push` of the parent runs the pre-push hook, so a
-session that commits memory and then ends leaves those facts in the local clone
-alone. There is no approval step: the commit gate already approved this content.
+parent push. Memory `live` advances locally on every memory commit and reaches
+its remote when a `git push` of the parent runs the pre-push hook; use this to
+publish without one. There is no approval step: the commit gate already approved this content.
 The same hook refuses to push a branch or tag whose memory commit is not on
 memory's remote `live`, so no clone receives a memory pointer it cannot fetch.
 

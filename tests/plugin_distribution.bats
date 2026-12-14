@@ -146,11 +146,10 @@ load helpers/setup
   grep -qF 'gitlore: memory merge prepared' <<<"$fm"
 }
 
-# D20: push is a skill, not a command, for the same reason resolve is -- it is
-# user-initiated at the front door (/gitlore:push) but must ALSO be reachable
-# from context, at the end of a session that committed memory and will make no
-# parent push. Only a skill description is matched against context. It stays out
-# of commands/ so the two namespaces cannot collide on the name.
+# D20: push is a skill, not a command -- /gitlore:push is the front door, but a
+# request to publish memory in plain words has to reach it too, and only a skill
+# description is matched against context. It stays out of commands/ so the two
+# namespaces cannot collide on the name.
 @test "distribution: push is a skill (not a command) and its script is executable" {
   skill="$PLUGIN_ROOT/skills/push/SKILL.md"
   [ -f "$skill" ]

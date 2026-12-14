@@ -152,16 +152,16 @@ of the store local for a reason that does not apply to it.
 ### The `push` skill
 
 Publish every store to its own remote with no parent push. Front door is
-`/gitlore:push`, but it is a skill rather than a command because its second
-entry is contextual: a session that committed memory and will make no parent
-push has to reach for it unprompted, and only a description is matched against
-context. The body makes one call — `gitlore-push` — and reads the exit: `0`
-relays the report, a non-zero carrying `gitlore: memory merge prepared` loops
-through `/gitlore:resolve` and pushes again, any other non-zero is surfaced
-verbatim. A store whose remote is ahead is taken in the run rather than left as
-a `/gitlore:merge` errand: it has nothing of its own to publish, and the commit
-the memory pointer records is already contained in the remote, so the lockstep
-holds.
+`/gitlore:push`, but it is a skill rather than a command because a request to
+publish memory in plain words has to reach it too, and only a description is
+matched against context. The parent's `pre-push` hook is the primary publication
+path, so the description triggers on a request alone. The body makes one call —
+`gitlore-push` — and reads the exit: `0` relays the report, a non-zero carrying
+`gitlore: memory merge prepared` loops through `/gitlore:resolve` and pushes
+again, any other non-zero is surfaced verbatim. A store whose remote is ahead is
+taken in the run rather than left as a `/gitlore:merge` errand: it has nothing
+of its own to publish, and the commit the memory pointer records is already
+contained in the remote, so the lockstep holds.
 
 Every store is checked for HEAD and `live` naming the same commit *before*
 anything is published — the push sends `live` while the enclosing commit's
@@ -220,11 +220,9 @@ through a trigger file**
 
 Memory `live` advances locally on every memory commit, but nothing reaches a
 remote until a parent `git push` runs `pre-push`. A commit that no parent git
-operation carries (D16, D58) makes that gap routine rather than rare: a session
-can commit memory at an interactive moment and end without any parent push,
-leaving every fact in the local clone only. `push-memory.sh` closes it, and the
-split with `pre-push` is a shared body in the lib with the guards specific to
-each caller.
+operation carries (D16, D58) can therefore sit in the local clone alone.
+`push-memory.sh` publishes it on request, and the split with `pre-push` is a
+shared body in the lib with the guards specific to each caller.
 
 **Why the skill calls the script directly.** Both entry points are called
 directly (D70). The classifier's objection to a submodule push does not survive
@@ -277,6 +275,10 @@ gate.
 individual edits instead of to commit intent. (D31's `PostToolBatch` composition
 is a different use of the same event: structural placement, no commit
 semantics.)
+
+**An end-of-session trigger in the `push` skill's description.** It has the
+agent ask to publish right after an approved memory commit, unasked; the next
+parent `git push` publishes that commit (D20).
 
 **An interactive prompt inside the `pre-commit` hook.** Blocks non-interactive
 commits from CI and scripts; agent-mediated confirmation costs nothing there.

@@ -133,7 +133,8 @@ in flight.
 the sentinel, `push HEAD:live` and merge-state logic in a caller · a caller that
 pre-writes the commit-message file · a `Stop` hook to generate the commit
 message · `PostToolUse` on every memory `Write`/`Edit` · an interactive prompt
-inside the `pre-commit` hook · an in-session diff dump for commit review.
+inside the `pre-commit` hook · an in-session diff dump for commit review · an
+end-of-session trigger in the `push` skill's description.
 
 **Who commits memory** — the agent's own act, never a parent-commit side effect
 or a hook's.

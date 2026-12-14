@@ -2,8 +2,6 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Codex sandboxed push: v0.18.0 publishes, then exits 128 on git's raw "update_ref failed". Decide whether gitlore words that failure; probe `dev` first. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
 
-- Codex unasked push: after an approved memory commit the agent asked to run `gitlore-push`. Decide whether that is wanted; the candidate cause is the `gitlore:push` description's end-of-session trigger. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
-
 - After the plugin-dev 0.21.0 migration, on the next session started in this repo: check that `/hooks` lists the version guard and the two dogfood hooks once each, under `plugin-rig`. plans/2026-12-10-brief-migrate-plugin-dev-0.21.0.md.
 
 - `tests/install_remote.bats` "auto mode with no gh leaves a local-only install" failed once in a full run on 2026-12-13, passed alone and in later gates; cause unknown. Actionable on its next failure.
