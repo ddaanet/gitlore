@@ -93,16 +93,6 @@ bash "$PLUGIN_ROOT/scripts/install/write-settings.sh"
 bash "$PLUGIN_ROOT/scripts/install/emit-launcher.sh"
 bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
 
-manager=$(bash "$PLUGIN_ROOT/scripts/hook-manager/detect.sh")
-case "$manager" in
-  lefthook)   bash "$PLUGIN_ROOT/scripts/hook-manager/wire-lefthook.sh"   ;;
-  husky)      bash "$PLUGIN_ROOT/scripts/hook-manager/wire-husky.sh"      ;;
-  overcommit) bash "$PLUGIN_ROOT/scripts/hook-manager/wire-overcommit.sh" ;;
-  direct)     bash "$PLUGIN_ROOT/scripts/hook-manager/wire-direct.sh"     ;;
-  manual)         bash "$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh" ;;
-  multi:*)        bash "$PLUGIN_ROOT/scripts/hook-manager/wire-manual.sh" "${manager#multi:}" ;;
-esac
-
 # Claude Code's project-scoped auto-memory dir, when init-submodule.sh copied
 # nothing from it. One with content is left alone: its facts exist nowhere else,
 # and SessionStart reports them. An empty one gets the note, since a session
@@ -116,11 +106,11 @@ if [ -d "$_old_memory" ] && _held=$(find "$_old_memory/" -mindepth 1 -print -qui
   gitlore_mark_migrated "$_old_memory"
 fi
 
-# Stage the tracked artifacts written by write-settings.sh and wire-*.sh so the
-# install's contract (commands/install.md) holds: everything we promise
+# Stage the tracked artifacts written by write-settings.sh and emit-launcher.sh so
+# the install's contract (commands/install.md) holds: everything we promise
 # as "staged for review" actually is. .gitmodules and $mempath are staged by
 # init-submodule.sh; settings.local.json is gitignored by design.
-git add .claude/settings.json .claude/gitlore-hook-setup .gitignore .gitlore/bin/claude .envrc
+git add .claude/settings.json .gitignore .gitlore/bin/claude .envrc
 
 if command -v direnv >/dev/null 2>&1; then
   direnv allow || true
@@ -129,4 +119,4 @@ else
 fi
 
 echo "gitlore: install complete." >&2
-echo "Review the staged changes (.gitmodules, $mempath/, .claude/settings.json, .claude/gitlore-hook-setup, .gitignore, .gitlore/bin/claude, .envrc) and commit when ready." >&2
+echo "Review the staged changes (.gitmodules, $mempath/, .claude/settings.json, .gitignore, .gitlore/bin/claude, .envrc) and commit when ready." >&2

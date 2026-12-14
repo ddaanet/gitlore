@@ -165,7 +165,7 @@ $revert" >&2
 
   pin=$(gitlore_parent_pin_absent "$mempath")
   if [ -n "$pin" ]; then
-    gitlore_git -C "$mempath" fetch -q --no-recurse-submodules origin live || true
+    gitlore_git -C "$mempath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
     pin=$(gitlore_parent_pin_absent "$mempath")
   fi
   if [ -n "$pin" ]; then
@@ -177,14 +177,15 @@ $revert" >&2
   [ "$found" -eq 0 ]
 }
 
-# Fetch `origin live` into tier checkout $1, passing git's message through.
+# Fetch the remote's `live` into tier checkout $1's `origin/live`
+# (`GITLORE_LIVE_REFSPEC`), passing git's message through.
 # Return 1 when the fetch failed, so the remote was never read; a tier with no
 # remote, or a remote with no `live` yet, holds nothing more and returns 0.
 # Args: $1 = tier checkout path.
 gitlore_tier_fetch_live() {
   local tierpath="$1" err
   [ -n "$(git -C "$tierpath" config --get remote.origin.url || true)" ] || return 0
-  if err=$(LC_ALL=C gitlore_git -C "$tierpath" fetch -q --no-recurse-submodules origin live 2>&1); then
+  if err=$(LC_ALL=C gitlore_git -C "$tierpath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
     return 0
   fi
   [ -z "$err" ] || printf '%s\n' "$err" >&2

@@ -111,7 +111,7 @@ report_memory_position() {
   # with git's own reason, ahead of the session line.
   if ! gitlore_store_has_no_remote "$mempath"; then
     rc=0
-    gitlore_fetch_bounded "$mempath" -q --no-recurse-submodules origin live || rc=$?
+    gitlore_fetch_bounded "$mempath" -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || rc=$?
     fetch_err="$GITLORE_FETCH_OUT"
     if [ "$rc" -eq 0 ]; then
       remote=$(git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live) || remote=""

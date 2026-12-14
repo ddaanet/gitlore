@@ -52,7 +52,12 @@ gitlore_is_placeholder_url() {
 gitlore_store_has_no_remote() {
   local url
   url=$(git -C "$1" config --get remote.origin.url || true)
-  [ -z "$url" ] || gitlore_is_placeholder_url "$url"
+  gitlore_url_is_no_remote "$url"
+}
+
+# True when origin url $1 names no remote: empty, or the placeholder.
+gitlore_url_is_no_remote() {
+  [ -z "$1" ] || gitlore_is_placeholder_url "$1"
 }
 
 # Marker phrase in the in-tree migration breadcrumb. Single source of truth,

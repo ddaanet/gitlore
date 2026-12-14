@@ -61,12 +61,13 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
         "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier."
       continue
     fi
-    # Fetch read-only: `origin live` with no refspec moves no local branch, and
-    # the remote tip is still in hand to compare against. Non-fatal — a session
-    # must start whatever a tier's remote says — but NOT silent: a tier that has
-    # quietly stopped talking to its remote is indistinguishable from one with
-    # nothing new, so the reason is reported ahead of the session line. No
-    # remote, or a remote with no `live` yet, reads against local `live`.
+    # Fetch read-only: `GITLORE_LIVE_REFSPEC` moves `origin/live` and no local
+    # branch, and the remote tip is still in hand to compare against.
+    # Non-fatal — a session must start whatever a tier's remote says — but NOT
+    # silent: a tier that has quietly stopped talking to its remote is
+    # indistinguishable from one with nothing new, so the reason is reported
+    # ahead of the session line. No remote, or a remote with no `live` yet,
+    # reads against local `live`.
     auth=""
     fetched=1
     url=$(git -C "$tierpath" config --get remote.origin.url || true)
@@ -74,7 +75,7 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The outcome goes to the fetch memo, so the pin guard's yield checks
       # reuse it instead of fetching this remote again.
       rc=0
-      gitlore_fetch_bounded "$tierpath" origin live || rc=$?
+      gitlore_fetch_bounded "$tierpath" origin "$GITLORE_LIVE_REFSPEC" || rc=$?
       fetch_err="$GITLORE_FETCH_OUT"
       gitlore_fetch_memo_record "$rc" "$tierpath"
       if [ "$rc" -eq 0 ]; then

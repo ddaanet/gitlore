@@ -24,6 +24,16 @@ under `~/.gitlore/bin/` and install prints the one-line `PATH` addition to add t
 your shell rc. Either way, Claude Code's auto-memory redirects into the submodule on
 the next session.
 
+Install also wires the repository's `pre-push` hook to run gitlore's gate, which
+publishes memory with each parent push:
+
+    "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"
+
+Each clone needs that wiring: re-run `/gitlore:install` in a new one.
+`gitlore-verify-hook` checks it by pushing a throwaway ref to a temporary
+remote: the hook must run, reach the gate, and give it the pushed ref line on
+stdin.
+
 ## Mistral Vibe
 
 The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
@@ -46,6 +56,23 @@ with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
 
+The Vibe install does not wire the parent's `pre-push` hook. In each clone, from
+the repository root, write the gate wrapper:
+
+    bash ~/.vibe/plugins/gitlore/scripts/emit-wrappers.sh
+
+Then add the gate command to the `pre-push` hook (with a shebang and the execute
+bit, if the hook is new):
+
+    "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"
+
+The gate must be reached on every push, with git's stdin whole, and its failure
+must fail the hook. If anything else runs in the hook, save stdin to a file and
+redirect it into each command. If the hook lives outside the repository (a global
+`core.hooksPath`), the line runs for every repository on the machine and fails
+pushes where the wrapper is absent. Check with
+`bash ~/.vibe/plugins/gitlore/bin/gitlore-verify-hook`.
+
 Vibe has no session start and no launcher, so there post-batch index
 composition and the worktree-drift guard have no subject. Vibe
 preloads no memory index: the first `/gitlore:recall` in a session reads it.
@@ -60,7 +87,6 @@ needing recall carries the line. Everything else behaves as documented above.
 - `bash` ≥ 3.2 for the shipped scripts.
 - `git` 2.29 or later (`fetch --no-write-fetch-head`).
 - `jq`
-- `mikefarah/yq` v4 OR `python3` with PyYAML — required for `wire-lefthook.sh` and `wire-overcommit.sh` to safely merge user YAML configs without clobbering existing keys. Note: yq-based wiring will strip pre-existing YAML comments from `lefthook.yml` / `.overcommit.yml` (the gitlore marker is preserved, user comments are not).
 
 ## Development
 
@@ -98,10 +124,9 @@ the memory store and prints a `composed <file>` line for each one it wrote.
     /gitlore:push
 
 Publishes committed memory and every mounted tier to their own remotes, with no
-parent push. Memory `live` advances locally on every memory commit but reaches
-its remote only when a `git push` of the parent runs the pre-push hook, so a
-session that commits memory and then ends leaves those facts in the local clone
-alone. There is no approval step: the commit gate already approved this content.
+parent push. Memory `live` advances locally on every memory commit and reaches
+its remote when a `git push` of the parent runs the pre-push hook; use this to
+publish without one. There is no approval step: the commit gate already approved this content.
 The same hook refuses to push a branch or tag whose memory commit is not on
 memory's remote `live`, so no clone receives a memory pointer it cannot fetch.
 

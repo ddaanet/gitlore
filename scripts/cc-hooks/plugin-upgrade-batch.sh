@@ -14,9 +14,9 @@ set -euo pipefail
 #
 # So this hook reports and never repairs. Repointing the git-config key at the
 # new root would leave CC-side registration on the old one — a split-version
-# session, strictly worse than uniform staleness. Exit and relaunch with
-# `claude -c` is the whole remedy: it is a full process restart that re-fires
-# SessionStart (source=resume) and keeps the conversation.
+# session, strictly worse than uniform staleness. `/restart` is the whole
+# remedy: it is a full process restart that re-fires SessionStart
+# (source=resume) and keeps the conversation.
 
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-}"
 [ -n "$PLUGIN_ROOT" ] || exit 0
@@ -114,15 +114,15 @@ touch "$marker" || true
 
 # Both channels (D14). systemMessage is user-only and additionalContext is
 # model-only, and here each audience needs something the other cannot act on:
-# only the user can exit and relaunch, and only the agent needs telling which
+# only the user can restart, and only the agent needs telling which
 # repairs are dead ends. Routing the remedy through the agent alone would make a
 # hot-path notice model-dependent, which D7 rules out — so the user-facing line
 # names the remedy directly, departing from the usual no-instructions style.
-sysmsg="gitlore: this session runs $old_ver, but $new_ver is what is installed for this repo. A mid-session upgrade does not take effect: hook registration, skill bodies and the gitlore.hooksDir git-config key are all fixed at process start. Exit Claude and relaunch with \`claude -c\` — it resumes this conversation."
+sysmsg="gitlore: this session runs $old_ver, but $new_ver is what is installed for this repo. A mid-session upgrade does not take effect: hook registration, skill bodies and the gitlore.hooksDir git-config key are all fixed at process start. Run \`/restart\` — it keeps this conversation."
 
 # The prohibition is the load-bearing half: the session that prompted this ran
 # two full cycles of exactly those remedies before the cause was found.
-ctx="gitlore: the plugin was upgraded to $new_ver since this session started; this session still runs $old_ver and its gitlore.hooksDir git-config key points into $old_ver. Nothing in this session can adopt it. Do not attempt a repair with /plugin, /reload-plugins, or by rewriting gitlore.* git config — none of them re-fire SessionStart. Tell the user to exit and relaunch with \`claude -c\`."
+ctx="gitlore: the plugin was upgraded to $new_ver since this session started; this session still runs $old_ver and its gitlore.hooksDir git-config key points into $old_ver. Nothing in this session can adopt it. Do not attempt a repair with /plugin, /reload-plugins, or by rewriting gitlore.* git config — none of them re-fire SessionStart. Tell the user to run \`/restart\`."
 
 jq -n --arg s "$sysmsg" --arg c "$ctx" \
   '{systemMessage: $s, suppressOutput: true,
