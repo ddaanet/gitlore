@@ -32,7 +32,7 @@ gitlore: the commit was aborted because git could not read the status of $file. 
 # ordering guarantee below cannot drift between the two entry points.
 # Args: $1 = memory worktree path.
 gitlore_push_stores() {
-  local mempath="$1" tier tierpath tier_err push_err
+  local mempath="$1" tier tierpath tier_err push_err pushed
 
   # Never publish on top of a half-finished merge, at any level, nor past a dirty
   # tier that has something to take: the same preflight every take runs.
@@ -155,13 +155,19 @@ gitlore_push_stores() {
   # committing on top of what it fetched, entirely in that tier's local
   # `live`, with no push of its own to send it out. One more pass over every
   # tier, before memory's remote is even considered (a memory kept local still
-  # publishes every tier), catches anything left behind this way. The loop
-  # above's own pushes already moved each tier's `origin/live`, so a tier
-  # already out is not pushed again here.
+  # publishes every tier), catches anything left behind this way. A tier whose
+  # `live` is still what the loop above pushed is not pushed again; that is
+  # read from the push record, not `origin/live`, which a read-only gitdir
+  # leaves stale or absent.
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     tierpath="$mempath/$tier"
     [ -e "$tierpath/.git" ] || continue
+    pushed=$(gitlore_pushed_range "$tierpath")
+    if [ -n "$pushed" ] && \
+       [ "${pushed#* }" = "$(git -C "$tierpath" rev-parse -q --verify live || true)" ]; then
+      continue
+    fi
     # A tier another process checked out after the first pass skipped it holds
     # nothing of ours, and has no local `live` unless its remote's HEAD names
     # `live`: with none, leave it; the next push's first pass makes one.

@@ -202,3 +202,30 @@ check_pre_push_memory_commit() {
   [[ "$output" != *"already up to date"* ]]
   [[ "$output" != *"published "* ]]
 }
+
+# A tier this checkout did not mount has no `live`; the push makes it from HEAD,
+# which the remote already holds, so nothing is published and nothing is held.
+@test "gitlore-push calls a tier with no live, already on its remote, up to date" {
+  take_base_store ddaanet
+  git -C memory/ddaanet checkout -q --detach
+  git -C memory/ddaanet branch -q -D live
+  run bash "$CMD"
+  printf '%s\n' "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"already up to date"* ]]
+  [[ "$output" != *"published "* ]]
+}
+
+# Without the tracking ref, the pass after the tier loop cannot tell that the
+# loop already pushed the tier: it must not push it again, or say git's fatal.
+@test "gitlore-push from a read-only tier with no origin/live does not re-push it" {
+  take_base_store ddaanet
+  local_tier_commit_recorded ddaanet fresh.md
+  git -C memory/ddaanet config --unset-all remote.origin.fetch
+  git -C memory/ddaanet update-ref -d refs/remotes/origin/live
+  freeze_stores ddaanet
+  run bash "$CMD"
+  assert_quiet_success
+  assert_remote_live "$TMP_REPO/.bare-ddaanet.git" memory/ddaanet
+  [[ "$output" == *"memory/ddaanet — published 1 commit(s)"* ]]
+}

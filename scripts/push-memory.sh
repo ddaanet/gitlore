@@ -73,7 +73,10 @@ fi
 store_state() {
   local p="$1" sha live
   sha=$(git -C "$p" rev-parse -q --verify refs/remotes/origin/live) || sha="-"
-  live=$(git -C "$p" rev-parse -q --verify live) || live="-"
+  # A store with no `live` gets one from HEAD before its push, so HEAD is
+  # what it held.
+  live=$(git -C "$p" rev-parse -q --verify live) ||
+    live=$(git -C "$p" rev-parse -q --verify HEAD) || live="-"
   printf '%s\t%s\t%s\n' "$sha" "$live" "$p"
 }
 

@@ -37,10 +37,11 @@ tier push runs inside `$(...)`. One run can push a store more than once, so the
 range a store moved is the first `<old>` to the last `<new>`.
 
 `push-memory.sh` reports a store as published from that range. For a store it
-sent nothing to, a remote tip that the store's `live` did not hold before the
-run is someone else's, brought in by the run's fetch or take, and suppresses the
-"already up to date" line. `pre-push` judges each pin against the memory sha
-this run pushed, and against `origin/live` when it pushed none.
+sent nothing to, a remote tip that the store's `live`, or its HEAD when it had
+no `live`, did not hold before the run is someone else's, brought in by the
+run's fetch or take, and suppresses the "already up to date" line. `pre-push`
+judges each pin against the memory sha this run pushed, and against
+`origin/live` when it pushed none.
 
 Before a fetch or an `update-ref` of `origin/live`, the push path tests that the
 store's git common dir is writable (`gitlore_store_writable`) and skips the call
