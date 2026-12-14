@@ -68,7 +68,9 @@ bit, if the hook is new):
 
 The gate must be reached on every push, with git's stdin whole, and its failure
 must fail the hook. If anything else runs in the hook, save stdin to a file and
-redirect it into each command. Check with
+redirect it into each command. If the hook lives outside the repository (a global
+`core.hooksPath`), the line runs for every repository on the machine and fails
+pushes where the wrapper is absent. Check with
 `bash ~/.vibe/plugins/gitlore/bin/gitlore-verify-hook`.
 
 Vibe has no session start and no launcher, so there post-batch index

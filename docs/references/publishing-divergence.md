@@ -28,8 +28,9 @@ reports, which it reads, is in [session.md](session.md).
 A command sandbox can mount a store's gitdir read-only while its remote stays
 writable: the push lands, and nothing local can record it.
 `scripts/lib/resolve-push-result.sh` holds the one push every store goes
-through, `gitlore_push_live`: `git push --porcelain origin live`, without `-q`,
-which drops the status line of a successful push. Each successful push appends
+through, `gitlore_push_live`:
+`git push --porcelain origin <sha>:refs/heads/live`, without `-q`, which drops
+the status line of a successful push. Each successful push appends
 `<old> <new> <store path>` to the file `GITLORE_PUSH_RECORD` names: `<old>` is
 the remote's tip from the status line, `-` for a branch the push created,
 `<new>` the pushed sha when the remote was up to date. It is a file because a
