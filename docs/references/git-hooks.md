@@ -83,10 +83,10 @@ reachable as its second parent, and it survives any number of merge rounds.
 `pre-push` reconciles only inside a take: a tier behind its remote is taken by
 the pass `/gitlore:merge` runs, root's reconcile included, and a store it
 publishes with HEAD forked from `live` is refused and the user sent to
-`/gitlore:resolve`. A push of `live` publishes every ancestor, so `origin/live`
-contains the gitlink the moment that push succeeds, and `pre-push` orders memory
-before the parent, so a parent push that goes through implies its gitlink is
-public. A push refused by divergence is therefore resolved and pushed again,
+`/gitlore:resolve`. A push of `live` publishes every ancestor, so the remote's
+`live` contains the gitlink the moment that push succeeds, and `pre-push` orders
+memory before the parent, so a parent push that goes through implies its gitlink
+is public. A push refused by divergence is therefore resolved and pushed again,
 however many times `origin/live` moves while a merge is under review; the parent
 commit — tagged or not — is never rewritten to name the merged memory (D46).
 

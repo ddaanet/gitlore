@@ -358,11 +358,14 @@ STUB
   git config gitlore.hooksDir "$plugin/scripts/git-hooks"
 }
 
-@test "memory with no origin/live tracking ref is refused in gitlore's words, naming the fetch" {
+@test "the module-store arm with no origin/live tracking ref is refused in gitlore's words, naming the fetch" {
+  # The module-store arm: it pushes nothing to memory, so origin/live is all
+  # there is to judge a pin by.
   stub_no_tracking_ref
   git -C memory config --unset-all remote.origin.fetch
   git -C memory update-ref -d refs/remotes/origin/live
   git commit -q --allow-empty -m "something to push"
+  printf 'garbage line\n' >> .gitmodules
   run --separate-stderr git push -q origin main
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"origin/live"* ]]

@@ -22,6 +22,7 @@
 #   resolve-commit-takes.sh land the tier moves a take staged in their own
 #                            bookkeeping commit, ahead of the approved one
 #   resolve-push.sh         publish every store to its own remote
+#   resolve-push-result.sh  one store's push and the record of what it published
 #   resolve-merge-stores.sh take whatever each store's remote holds, without
 #                            publishing
 #   resolve-take-tiers.sh   the tier half of a take: the dirty-tier refusal and
@@ -54,6 +55,8 @@ source "${BASH_SOURCE[0]%/*}/resolve-sync-memory.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-commit-takes.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-push.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-push-result.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-merge-stores.sh"
 # shellcheck disable=SC1091

@@ -1,11 +1,12 @@
-# Publishing a divergence — decisions D75, D76, D86
+# Publishing a divergence — decisions D75, D76, D86, D105
 
 Why a divergence is published rather than carried, what the position report
 hints because of it, and what publishes: a push publishes each store as soon as
 it is ready (D75), the position line names `/gitlore:push` for any divergence,
 `/gitlore:merge` only for a take that is a fast-forward (D76), and only
-`/gitlore:push` publishes (D86). The three share one argument. The divergence
-path they sit on, `gitlore_reconcile_one` and the prepared merge, is in
+`/gitlore:push` publishes (D86). Those three share one argument. What a publish
+is known by is the push's own result (D105). The divergence path they sit on,
+`gitlore_reconcile_one` and the prepared merge, is in
 [merge-and-resolve.md](merge-and-resolve.md); what `live` is and which side of a
 merge is authoritative are in [branch-model.md](branch-model.md). The one-line
 report of every store's position (D84) is argued in
@@ -17,8 +18,39 @@ reports, which it reads, is in [session.md](session.md).
   divergence names `/gitlore:push`; `/gitlore:merge` is named only for a
   fast-forward take · **D86** only `/gitlore:push` publishes; `/gitlore:resolve`
   lands locally
+- Knowing what was published — **D105** the report and the pin check read the
+  push's own result, never `origin/live`
 
 ---
+
+## Mechanism — what a push published
+
+A command sandbox can mount a store's gitdir read-only while its remote stays
+writable: the push lands, and nothing local can record it.
+`scripts/lib/resolve-push-result.sh` holds the one push every store goes
+through, `gitlore_push_live`: `git push --porcelain origin live`, without `-q`,
+which drops the status line of a successful push. Each successful push appends
+`<old> <new> <store path>` to the file `GITLORE_PUSH_RECORD` names: `<old>` is
+the remote's tip from the status line, `-` for a branch the push created,
+`<new>` the pushed sha when the remote was up to date. It is a file because a
+tier push runs inside `$(...)`. One run can push a store more than once, so the
+range a store moved is the first `<old>` to the last `<new>`.
+
+`push-memory.sh` reports a store as published from that range. For a store it
+sent nothing to, a remote tip that the store's `live` did not hold before the
+run is someone else's, brought in by the run's fetch or take, and suppresses the
+"already up to date" line. `pre-push` judges each pin against the memory sha
+this run pushed, and against `origin/live` when it pushed none.
+
+Before a fetch or an `update-ref` of `origin/live`, the push path tests that the
+store's git common dir is writable (`gitlore_store_writable`) and skips the call
+when it is not, so git prints no `FETCH_HEAD` or `update_ref failed` error and
+`origin/live` stays stale. The push then runs against the remote's own refs; a
+refusal is read against the stale ref, and a take in such a run fails at its own
+fetch.
+
+`tests/push_sandboxed_gitdir.bats` covers both entry points with the gitdirs
+read-only.
 
 ## The argument
 
@@ -40,7 +72,7 @@ state to resolve and publish, not as a fault to prevent.
 The only exception to "a divergence names `/gitlore:push`" is a take that is a
 fast-forward plus the canned bookkeeping commit.
 
-## Decisions — D75, D76, D86
+## Decisions — D75, D76, D86, D105
 
 **D75 — A push publishes each store as soon as it is ready**
 
@@ -114,7 +146,24 @@ The rule is my human partner's: only `/gitlore:push` publishes. A landing that
 published according to who prepared the merge would make its outcome depend on
 who started it.
 
+**D105 — What was published is read from the push itself**
+
+`origin/live` is a local record of the remote, written only where the gitdir is
+writable. Read as evidence of a publish, a stale one turns a successful push
+into "nothing needed publishing" in the report, and into "its memory pin is not
+on the memory remote's live" in `pre-push`, which then blocks a parent push
+whose pointer the remote already holds. The push's own exit status and porcelain
+line are true wherever the remote took the commits.
+
 ## Rejected alternatives
+
+**Ignoring the `update-ref` failure alone.** The push exits 0 and reports that
+every store was already up to date for a run that published, and `pre-push`
+still refuses the pin against the stale `origin/live`.
+
+**Silencing the read-only errors by their text or with `2>/dev/null`.** Either
+hides the same command's other failures; testing that the gitdir is writable
+skips only the calls that cannot succeed.
 
 **Holding a repaired tier back until memory can record it.** The push would
 publish nothing until every store is ready, so a failure in a later store

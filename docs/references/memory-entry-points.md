@@ -106,7 +106,8 @@ Exit 1 carries a message on stderr naming any next action, including a prepared
 merge routed to `/gitlore:resolve` when a remote has diverged.
 
 On success it reports what moved, per store — commits published and where
-`origin/live` now sits — from remote-tracking refs captured before the push.
+`origin/live` now sits — from each push's own result (D105, in
+[publishing-divergence.md](publishing-divergence.md)).
 Uncommitted changes are named as **not** published rather than left to be
 assumed so: a push publishes commits, and the one wrong inference available to
 someone who just asked to publish is that dirty work went with it.

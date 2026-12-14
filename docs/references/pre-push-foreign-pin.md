@@ -17,14 +17,16 @@ A maintainer who merges locally a PR whose pin sits only on the contributor's
 memory repo and pushes publishes a gitlink no clone resolves (`not our ref`, a
 recursive clone exits 128). The hook reads its stdin whole into a variable
 first, since `gitlore_push_stores` runs fetches, pushes and ssh that can consume
-it, and skips deleted refs and non-commits. After the push returns, which leaves
-`origin/live` current, each tip's gitlink must be `origin/live` or an ancestor;
-a pin memory's store lacks counts as foreign. The gitlink is read at the path
-the tip's own `.gitmodules` records for `submodule.gitlore-memory.path`, not
-this checkout's memory path: the gitlore-memory entry is memory's identity, so a
-tip without `.gitmodules` or without that entry has no memory and is skipped,
-and memory recorded under another submodule name is not checked, by design. A
-`.gitmodules` blob that does not parse aborts the push in gitlore's words:
+it, and skips deleted refs and non-commits. After the push returns, each tip's
+gitlink must be the memory sha this run pushed or an ancestor of it, or, when
+the run pushed no memory, `origin/live` or an ancestor of it (D105, in
+[publishing-divergence.md](publishing-divergence.md)); a pin memory's store
+lacks counts as foreign. The gitlink is read at the path the tip's own
+`.gitmodules` records for `submodule.gitlore-memory.path`, not this checkout's
+memory path: the gitlore-memory entry is memory's identity, so a tip without
+`.gitmodules` or without that entry has no memory and is skipped, and memory
+recorded under another submodule name is not checked, by design. A `.gitmodules`
+blob that does not parse aborts the push in gitlore's words:
 `git config --blob --get` exits 1 on a malformed blob as on a missing key, so
 the blob is parsed whole with `--list` first, and a malformed one is never read
 as a tip with no memory. A checkout whose working-tree `.gitmodules` names no
@@ -41,9 +43,10 @@ longer carries publishes nothing. A memory origin `submodule sync` made has no
 fetch refspec, so neither a bare `fetch origin live` nor a push moves its
 `refs/remotes/origin/live`: every fetch of a store's `live` names that
 destination explicitly (`GITLORE_LIVE_REFSPEC`), and a successful memory or tier
-push sets it to the `live` it published. Memory left without the ref anyway
-cannot judge any held pin, since `merge-base` exits 128 on the missing ref; the
-hook refuses naming the fetch that restores it:
+push sets it to the `live` it published where the gitdir is writable. A run that
+pushed no memory and finds no such ref cannot judge any held pin, since
+`merge-base` exits 128 on the missing ref; the hook refuses naming the fetch
+that restores it:
 `git -C <memory> fetch origin +refs/heads/live:refs/remotes/origin/live`, or,
 when it runs against the module store, the same fetch addressed with `--git-dir`
 and `--work-tree` on that store, quoted to run as printed. A worktree without

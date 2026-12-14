@@ -131,7 +131,10 @@ fi
 if [ -n "$mempath" ]; then
   # Everything from here on is shared with push-memory.sh, the standalone entry
   # point (D20): tiers first, then memory, with one divergence policy at each level.
+  GITLORE_PUSH_RECORD=$(mktemp "${TMPDIR:-/tmp}/gitlore-pushed.XXXXXX")
+  trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
   gitlore_push_stores "$mempath" || exit 1
+  pushed=$(gitlore_pushed_range "$mempath")
   store_git=(git -C "$mempath")
   store_shown=$(printf -- '-C %q' "$mempath")
 elif [ -e "$modstore/HEAD" ]; then
@@ -141,8 +144,12 @@ else
   exit 0
 fi
 
-# Pin check: each pushed tip's memory gitlink must be memory's origin/live or an
-# ancestor of it. Skipped when memory has no remote, which push_stores accepts.
+# Pin check: each pushed tip's memory gitlink must be on the memory remote's live,
+# which is the commit this run pushed there, or origin/live when it pushed none:
+# a read-only gitdir leaves origin/live short of what was pushed. Skipped when
+# memory has no remote, which push_stores accepts.
+authority=refs/remotes/origin/live
+[ -z "${pushed:-}" ] || authority=${pushed#* }
 store_url=$("${store_git[@]}" config --get remote.origin.url || true)
 if [ -n "$store_url" ] && ! gitlore_is_placeholder_url "$store_url"; then
   # push_stores fetched memory's live above; the module-store arm has not, and
@@ -168,7 +175,7 @@ if [ -n "$store_url" ] && ! gitlore_is_placeholder_url "$store_url"; then
     if "${store_git[@]}" cat-file -e "$pin"; then
       # Without the tracking ref `merge-base` exits 128 on every held pin, so
       # nothing can be judged: say so once and stop.
-      if ! "${store_git[@]}" rev-parse -q --verify refs/remotes/origin/live >/dev/null; then
+      if ! "${store_git[@]}" rev-parse -q --verify "$authority" >/dev/null; then
         shown=$(gitlore_url_for_display "$store_url")
         gitlore_say_for_agent_or_user \
           "gitlore: refused to push $rref: memory has no remote-tracking ref origin/live, so its pin ${pin:0:7} cannot be checked against the memory remote's live. Fetch live from the memory remote with \`git $store_shown fetch origin +refs/heads/live:refs/remotes/origin/live\`, then push again. The user has the memory remote's url." \
@@ -176,7 +183,7 @@ if [ -n "$store_url" ] && ! gitlore_is_placeholder_url "$store_url"; then
         exit 1
       fi
       rc=0
-      "${store_git[@]}" merge-base --is-ancestor "$pin" refs/remotes/origin/live || rc=$?
+      "${store_git[@]}" merge-base --is-ancestor "$pin" "$authority" || rc=$?
       case "$rc" in
         0) continue ;;
         1) ;;

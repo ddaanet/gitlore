@@ -1,8 +1,8 @@
 # Under Codex, gitlore pushed unasked and a sandboxed push reported success
 
-Status, 2026-12-14: promoted from `inbox/`. The brief follows as received; what
-the probes established and what is left come after it. The sandboxed-publish
-item waits for a decision, so this plan has no steps yet.
+Status: the sandboxed publish is implemented (D105,
+`docs/references/publishing-divergence.md`). What is left is under "The unasked
+push". The brief follows as received, then the probes of the code before D105.
 
 From a handoff-plugin session, 2026-12-09. Two findings about gitlore's own
 skills, seen while live-testing the handoff plugin's Codex port with gitlore
@@ -55,7 +55,7 @@ under Codex's `workspaceWrite` sandbox with network access off. Check 4c's
 remote was a local bare repository (handoff's report, "Check 4c"). That report
 does not show how "had not been published" was observed.
 
-## Probe of `dev`, 2026-12-14
+## Probe before D105, 2026-12-14
 
 Shape: the memory gitdir `chmod a-w` (tiers included), writable local bare
 remotes, `pre-push` run directly with a ref line on stdin. "Patched" adds
@@ -80,11 +80,13 @@ Not probed: a local-only memory store with a tier. By reading, `gitlore-push`
 there exits 0 and says nothing needed publishing after publishing the tier, and
 `pre-push` skips the pin check.
 
-## Open: a sandboxed publish reported as a failure
+## The sandboxed publish
 
-A silent success needs the report and the pin check to learn what was pushed
-from the push itself, not from `origin/live`; ignoring the `update-ref` failure
-is not enough. Undecided: whether to do that.
+With a store's gitdir read-only and its remote writable, `gitlore-push` exits 0
+and reports what each store published, and `pre-push` lets the parent push
+through, for memory and tiers, a local-only memory with a shared tier included
+(`tests/push_sandboxed_gitdir.bats`). The fixtures use `chmod -R a-w`; no run
+under Codex's sandbox has checked it.
 
 ## The unasked push
 

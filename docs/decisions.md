@@ -61,17 +61,23 @@ merge is first parent. [branch-model.md](references/branch-model.md)
   `/gitlore:resolve` lands locally, so a push that met a divergence is finished
   by pushing again; only install and add-tier create remotes
   ([publishing-divergence.md](references/publishing-divergence.md))
+- **D105** — `gitlore-push`'s report and `pre-push`'s pin check read what was
+  published from the push's own result, never from `origin/live`, which a
+  read-only gitdir leaves stale
+  ([publishing-divergence.md](references/publishing-divergence.md))
 
-*Rejected:* `git commit-tree` plus `git update-ref` for the resolve merge · a
-temporary worktree for resolve · `claude --print` for conflict resolution ·
-single-agent resolve with a post-hoc context refresh · holding a repaired tier
-back until memory can record it · resolve publishes what it lands · a no-publish
-mark on the merge state · publishing from `/gitlore:merge` · hinting
-`/gitlore:merge` for a divergence · hinting `/gitlore:resolve` for a `HEAD`
-forked from local `live` · a fallback base for the compose · a reset of memory's
-`live` past the commit that recorded a lost pin · reverting only the gitlink
-line · a command or a url change for the parent's pin · a healthy report over an
-unresolvable pin · a hand-rolled keep, drop or refuse list for the abort.
+*Rejected:* ignoring the `update-ref` failure alone · silencing the read-only
+errors by their text or with `2>/dev/null` · `git commit-tree` plus
+`git update-ref` for the resolve merge · a temporary worktree for resolve ·
+`claude --print` for conflict resolution · single-agent resolve with a post-hoc
+context refresh · holding a repaired tier back until memory can record it ·
+resolve publishes what it lands · a no-publish mark on the merge state ·
+publishing from `/gitlore:merge` · hinting `/gitlore:merge` for a divergence ·
+hinting `/gitlore:resolve` for a `HEAD` forked from local `live` · a fallback
+base for the compose · a reset of memory's `live` past the commit that recorded
+a lost pin · reverting only the gitlink line · a command or a url change for the
+parent's pin · a healthy report over an unresolvable pin · a hand-rolled keep,
+drop or refuse list for the abort.
 
 **History rewrites** — read while changing what a rewritten store publishes, or
 what a clone on the old history does. The node opens with its conclusions and

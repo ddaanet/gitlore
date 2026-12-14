@@ -89,8 +89,10 @@ gitlore_push_stores() {
     gitlore_check_head_live_agree "$tierpath" "tier '$tier'" "$tier" || return 1
     # `origin/live` has to be current before it can serve as the merge authority.
     # Non-fatal, exactly as memory's is: the push below is what decides.
-    git -C "$tierpath" fetch -q origin "$GITLORE_LIVE_REFSPEC" || true
-    if ! tier_err=$(gitlore_push_tier_live "$tierpath"); then
+    if gitlore_store_writable "$tierpath"; then
+      git -C "$tierpath" fetch -q origin "$GITLORE_LIVE_REFSPEC" || true
+    fi
+    if ! tier_err=$(gitlore_push_live "$tierpath"); then
       # Same discriminator as memory's push below: git's parenthesized reason
       # separates divergence from policy/credential/quota refusals, and ancestry
       # then separates the two states that share the divergence reason.
@@ -117,7 +119,7 @@ gitlore_push_stores() {
               # whose iteration already finished is left to the post-loop pass
               # below; one to a later tier goes out with that tier's own push.
               if ! git -C "$tierpath" merge-base --is-ancestor live origin/live; then
-                if ! tier_err=$(gitlore_push_tier_live "$tierpath"); then
+                if ! tier_err=$(gitlore_push_live "$tierpath"); then
                   gitlore_report_tier_push_failure "$tier" "$tier_err" "$tierpath"
                   return 1
                 fi
@@ -165,7 +167,7 @@ gitlore_push_stores() {
     # `live`: with none, leave it; the next push's first pass makes one.
     git -C "$tierpath" rev-parse -q --verify live >/dev/null || continue
     if ! git -C "$tierpath" merge-base --is-ancestor live origin/live; then
-      if ! tier_err=$(gitlore_push_tier_live "$tierpath"); then
+      if ! tier_err=$(gitlore_push_live "$tierpath"); then
         gitlore_report_tier_push_failure "$tier" "$tier_err" "$tierpath"
         return 1
       fi
@@ -196,7 +198,9 @@ gitlore_push_stores() {
   # No redirect: `-q` already silences progress, so anything fetch writes here is a
   # real problem. Non-fatal (`|| true`) — the push below is the operation that counts.
   # The destination is explicit, as for the tiers: the pin check reads origin/live.
-  git -C "$mempath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
+  if gitlore_store_writable "$mempath"; then
+    git -C "$mempath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
+  fi
 
   gitlore_compose_moved_tiers_for_push "$mempath" || return 1
 
@@ -207,11 +211,7 @@ gitlore_push_stores() {
   # resolution with git's actual explanation thrown away. Keeping the text lets the
   # fall-through report the real cause.
   push_err=""
-  if push_err=$(gitlore_git -C "$mempath" push -q origin live 2>&1); then
-    # The remote's live is now ours. A push moves origin/live only through a
-    # fetch refspec, which a `submodule sync` origin lacks, and the parent's pin
-    # check reads it next.
-    git -C "$mempath" update-ref refs/remotes/origin/live live
+  if push_err=$(gitlore_push_live "$mempath"); then
     return 0
   fi
 
@@ -278,22 +278,6 @@ $push_err" >&2
 
   # HEAD-vs-remote divergence. Prepare and yield; the yield refuses a dirty root.
   gitlore_yield_merge "$mempath" origin/live head-vs-remote live || return 1
-  return 1
-}
-
-# Push tier checkout $1's `live` to its origin, and on success set the tier's
-# `origin/live` to what it published: an origin `submodule sync` made has no
-# fetch refspec, so the push moves no tracking ref, and the ancestry checks and
-# push-memory's before/after comparison would read the tier as unpublished.
-# Prints git's output on failure, for the caller's `$(...)` capture.
-# Args: $1 = tier checkout path.
-gitlore_push_tier_live() {
-  local tierpath="$1" out
-  if out=$(gitlore_git -C "$tierpath" push -q origin live 2>&1); then
-    git -C "$tierpath" update-ref refs/remotes/origin/live live
-    return 0
-  fi
-  printf '%s\n' "$out"
   return 1
 }
 

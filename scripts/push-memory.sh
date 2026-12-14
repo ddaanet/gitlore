@@ -64,12 +64,10 @@ if [ ! -e "$mempath/.git" ]; then
   exit 0
 fi
 
-# Record where each store's remote AND its local `live` sit BEFORE the push, so
-# the report can say what actually moved rather than restating the refs. The
-# local sha is what separates publishing from taking: a store that was behind is
-# fast-forwarded by this run, which advances `live` onto the remote's tip, and
-# reading `live` afterwards would then credit the take as a publication. Only a
-# tip the store already held before the run is something this run sent.
+# Record where each store's remote-tracking ref AND its local `live` sit BEFORE
+# the push. The local sha is what separates publishing from taking: a store that
+# was behind is fast-forwarded by this run, which advances `live` onto the
+# remote's tip, so reading `live` afterwards cannot tell the two apart.
 # Tab-separated with the path LAST: a tier path may contain spaces, and only the
 # final field can absorb them.
 store_state() {
@@ -110,31 +108,38 @@ gitlore_reconcile_one "$mempath" memory
 
 # The publish itself — shared verbatim with pre-push, so the tier-before-memory
 # ordering and the divergence policy cannot drift between the two entry points.
+GITLORE_PUSH_RECORD=$(mktemp "${TMPDIR:-/tmp}/gitlore-pushed.XXXXXX")
+trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
 gitlore_push_stores "$mempath"
 
 # Reached only on success: gitlore_push_stores returns non-zero on every failure
 # and `set -e` stops us above, so nothing below can report a push that did not
-# happen. `origin/live` has been fetched and advanced by now, so old..new is what
-# this run put on the remote.
+# happen. What was published comes from the pushes' own results, never from
+# `origin/live`, which a read-only gitdir leaves where it was.
 published=0
 held=0
 i=0
 while [ "$i" -lt "${#store_paths[@]}" ]; do
   p="${store_paths[$i]}"
-  old="${store_shas[$i]}"
-  live_sha="${store_lives[$i]}"
+  before="${store_shas[$i]}"
+  live_before="${store_lives[$i]}"
   i=$((i + 1))
-  new=$(git -C "$p" rev-parse -q --verify refs/remotes/origin/live) || new="-"
-  [ "$old" = "$new" ] && continue
-  # origin/live also moves when the push's own fetch takes in what SOMEONE ELSE
-  # published — the store is behind, this run sent nothing, and old..new is
-  # their commits. Credit only a tip the store's `live` held BEFORE this run: a
-  # behind store is taken here (D49), which advances `live` onto exactly those
-  # commits, so the reading after the fact cannot tell a take from a push.
-  [ "$live_sha" = "-" ] && live_sha=""
-  if [ "$new" != "-" ] && \
-     { [ -z "$live_sha" ] || ! git -C "$p" merge-base --is-ancestor "$new" "$live_sha"; }; then
-    held=1
+  range=$(gitlore_pushed_range "$p")
+  old=${range% *}
+  new=${range#* }
+  if [ -z "$range" ] || [ "$old" = "$new" ]; then
+    # Nothing sent. A remote tip the store's `live` did not hold before the run
+    # is someone else's: the run's fetch or take brought it in. The tip is the
+    # one the push found, or `origin/live` for a store not pushed.
+    tip=$new
+    if [ -z "$range" ]; then
+      tip=$(git -C "$p" rev-parse -q --verify refs/remotes/origin/live) || tip="-"
+      [ "$before" != "$tip" ] || continue
+    fi
+    if [ "$tip" != "-" ] && \
+       { [ "$live_before" = "-" ] || ! git -C "$p" merge-base --is-ancestor "$tip" "$live_before"; }; then
+      held=1
+    fi
     continue
   fi
   published=1

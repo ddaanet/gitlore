@@ -82,7 +82,7 @@ HOOK
   bb_fact=$(push_tier_fact bb "- [B](b.md) — y")
 
   # A `git` stub on PATH for the command under test only. It logs which tier
-  # each `push -q origin live` names, and fails the second one naming `aa` as a
+  # each `push --porcelain origin live` names, and fails the second one naming `aa` as a
   # non-fast-forward; every other call goes to the real git. `aa`'s own
   # iteration pushes P before `bb`'s is reached, and neither `bb`'s behind arm
   # nor the take it runs sends `aa` to its remote, so an `aa` push logged after
@@ -95,14 +95,14 @@ HOOK
   cat > "$fakebin/git" <<EOF
 #!/bin/sh
 case " \$* " in
-  *"/aa push -q origin live ")
+  *"/aa push --porcelain origin live ")
     echo aa >> "$pushes"
     if [ "\$(grep -c '^aa\$' "$pushes")" -eq 2 ]; then
       echo " ! [rejected]        live -> live (non-fast-forward)" >&2
       exit 1
     fi
     ;;
-  *"/bb push -q origin live ") echo bb >> "$pushes" ;;
+  *"/bb push --porcelain origin live ") echo bb >> "$pushes" ;;
 esac
 exec "$real_git" "\$@"
 EOF

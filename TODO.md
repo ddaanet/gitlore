@@ -1,6 +1,6 @@
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Codex sandboxed push: with a read-only memory gitdir and a memory remote, `dev` publishes, then `gitlore-push` exits 128 and `pre-push` refuses the pin as unpublished. Make both succeed quietly, reporting from the push's own result (approved). plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
+- Read-only memory gitdir: by reading only, `gitlore-push` may report a tier that is merely behind its remote as "already up to date". Probe with a bats case in tests/push_sandboxed_gitdir.bats and fix if it reproduces. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
 
 - After the plugin-dev 0.21.0 migration, on the next session started in this repo: check that `/hooks` lists the version guard and the two dogfood hooks once each, under `plugin-rig`. plans/2026-12-10-brief-migrate-plugin-dev-0.21.0.md.
 

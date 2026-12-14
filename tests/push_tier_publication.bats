@@ -123,7 +123,7 @@ HOOK
   cat > "$fakebin/git" <<EOF
 #!/bin/sh
 case " \$* " in
-  *"/ddaanet push -q origin live ")
+  *"/ddaanet push --porcelain origin live ")
     echo ddaanet >> "$pushes"
     if [ "\$(grep -c '^ddaanet\$' "$pushes")" -eq 2 ]; then
       echo " ! [rejected]        live -> live (non-fast-forward)" >&2

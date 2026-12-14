@@ -53,7 +53,7 @@ if [ -e "$SHIM_STATE/alpha-pushed" ] && [ ! -e "$SHIM_STATE/init-ran" ]; then
 fi
 "$SHIM_REAL_GIT" "$@"; rc=$?
 case "$*" in
-  "-C "*"memory/alpha push -q origin live") : > "$SHIM_STATE/alpha-pushed" ;;
+  "-C "*"memory/alpha push --porcelain origin live") : > "$SHIM_STATE/alpha-pushed" ;;
   # Every probe of beta's `live`, with its status: the skip's own probe is the
   # one the test expects, and it fails.
   "-C "*"memory/beta rev-parse -q --verify live")
