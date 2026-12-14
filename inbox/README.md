@@ -23,4 +23,7 @@ Triaging an inbox file ends one of three ways:
 - It is reference material for work already scheduled: move it into `plans/`
   as it is.
 
+When a brief still in `inbox/` is implemented, its move into `plans/` goes in the
+implementation commit.
+
 Git does not track empty directories, which is why this file exists.

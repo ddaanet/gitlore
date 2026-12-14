@@ -1,1 +1,1 @@
-Triaging the four briefs in inbox/, in the order my human partner approved on 2026-12-13: the Codex push brief, then the upgrade notice and the handoff rename, then the plugin-dev 0.21.0 migration; each ends the way inbox/README.md says. The Codex brief is promoted to plans/2026-12-09-brief-codex-push-unasked-and-false-success.md. The four briefs are triaged; restart sessions here and check `/hooks`.
+# No current task
