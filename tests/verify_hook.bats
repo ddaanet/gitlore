@@ -263,6 +263,80 @@ assert_remote_gone() {
   [ "$status" -eq 0 ]
 }
 
+# The temp remote: it takes a shallow push, and borrows the repo's objects.
+
+# source_repo: a repo whose HEAD~1 holds a blob that HEAD no longer does.
+source_repo() {
+  SRC="$BATS_TEST_TMPDIR/source repo"
+  git init -q "$SRC"
+  git -C "$SRC" config uploadpack.allowFilter true
+  local text
+  for text in old new; do
+    printf '%s\n' "$text" > "$SRC/f"
+    git -C "$SRC" add f
+    git -C "$SRC" commit -q -m "$text"
+  done
+}
+
+# wire_clone <clone option>: a clone of source_repo, wired, as the cwd.
+wire_clone() {
+  CLONE="$BATS_TEST_TMPDIR/the clone"
+  git -c protocol.file.allow=always clone -q "$1" "file://$SRC" "$CLONE"
+  cd "$CLONE" || return
+  git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
+  bash "$EMIT"
+  write_hook .git/hooks/pre-push "$GATE"
+}
+
+# A blob:none clone of source_repo with its promisor remote gone: any fetch of
+# a missing blob fails.
+offline_partial_clone() {
+  source_repo
+  wire_clone --filter=blob:none
+  git remote set-url origin "file://$BATS_TEST_TMPDIR/gone"
+  local missing
+  missing=$(git rev-list --objects --missing=print --all)
+  [[ "$missing" == *'?'* ]] || false
+}
+
+@test "verify-hook passes in a shallow clone" {
+  source_repo
+  wire_clone --depth=1
+  [ "$(git rev-parse --is-shallow-repository)" = true ]
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitlore line reached"* ]]
+}
+
+@test "verify-hook passes in an offline partial clone" {
+  offline_partial_clone
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitlore line reached"* ]]
+}
+
+@test "verify-hook passes from a linked worktree of an offline partial clone" {
+  offline_partial_clone
+  git worktree add -q --no-checkout --detach "$BATS_TEST_TMPDIR/linked wt"
+  cd "$BATS_TEST_TMPDIR/linked wt"
+  run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gitlore line reached"* ]]
+}
+
+# The temp remote's template hook counts the objects the push left in it.
+@test "verify-hook copies none of the repo's objects into the temp remote" {
+  local template="$BATS_TEST_TMPDIR/template"
+  mkdir -p "$template/hooks"
+  write_hook "$template/hooks/post-receive" \
+    "git count-objects -v > \"$BATS_TEST_TMPDIR/count\""
+  write_hook "$HOOK" "$GATE"
+  GIT_TEMPLATE_DIR="$template" run bash "$VERIFY"
+  [ "$status" -eq 0 ]
+  grep -qx 'count: 0' "$BATS_TEST_TMPDIR/count"
+  grep -qx 'in-pack: 0' "$BATS_TEST_TMPDIR/count"
+}
+
 # gitlore.hookVerified, the record SessionStart reads (D104).
 
 @test "a passing verify records gitlore.hookVerified" {

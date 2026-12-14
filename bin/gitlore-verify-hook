@@ -12,6 +12,11 @@
 # is "gitlore line not reached" (an exit or exec before it, or a gate command
 # that is not the wrapper). A file whose stdin section is empty is "stdin empty".
 #
+# The temp remote borrows the repo's object directory (the common one) through
+# objects/info/alternates, so its ref tips are advertised as haves: a HEAD they
+# reach sends no objects, and a partial clone fetches no missing blob. It takes
+# shallow updates, which a shallow clone's push is.
+#
 # Before pushing, the wrapper's own skip conditions are checked: an unset
 # `gitlore.hooksDir`, or one naming no executable pre-push, makes the wrapper
 # exit 0 with its notice hidden in the push output, which would read as
@@ -32,7 +37,7 @@ set -euo pipefail
 unset CDPATH
 
 main() {
-  local hook hooks_dir root work name sha out rc=0
+  local hook hooks_dir root work name sha objects out rc=0
   hook=$(git rev-parse --git-path hooks/pre-push)
   sha=$(git rev-parse --verify -q 'HEAD^{commit}') ||
     fail "HEAD names no commit; commit once, then run gitlore-verify-hook again."
@@ -49,6 +54,13 @@ main() {
   # shellcheck disable=SC2064  # expand now: $work is fixed for the run
   trap "rm -rf -- '$work'" EXIT
   git init -q --bare -- "$work/remote.git"
+  # Two steps: nested, a failed rev-parse would leave `cd ""` in the cwd.
+  objects=$(git rev-parse --git-path objects)
+  objects=$(cd -P -- "$objects" && pwd)
+  # One path per line: a path holding a newline cannot be named here.
+  printf '%s\n' "$objects" > "$work/remote.git/objects/info/alternates"
+  # --file: an inherited GIT_DIR cannot redirect the write to the repo's config.
+  git config --file "$work/remote.git/config" receive.shallowUpdate true
   name="gitlore-verify-$$"
 
   out=$(GITLORE_VERIFY_HOOK="$work/probe" git -c push.pushOption= push -q --no-recurse-submodules --no-signed -- "$work/remote.git" "$sha:refs/heads/$name" 2>&1) || rc=$?
