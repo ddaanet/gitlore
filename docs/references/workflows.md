@@ -43,8 +43,7 @@ bound for project memory.
 
 **Publish without a parent push**
 
-1. The user runs `/gitlore:push`, or a session that committed memory is ending
-   with no parent push in sight.
+1. The user runs `/gitlore:push`, or asks to publish memory.
 2. The skill runs `gitlore-push`.
 3. Each tier's `live` goes to its own remote, then memory's — the same order
    `pre-push` uses, from the same shared body.
