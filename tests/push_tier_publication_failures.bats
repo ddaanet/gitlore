@@ -95,14 +95,14 @@ HOOK
   cat > "$fakebin/git" <<EOF
 #!/bin/sh
 case " \$* " in
-  *"/aa push --porcelain origin live ")
+  *"/aa push --porcelain origin "*":refs/heads/live ")
     echo aa >> "$pushes"
     if [ "\$(grep -c '^aa\$' "$pushes")" -eq 2 ]; then
       echo " ! [rejected]        live -> live (non-fast-forward)" >&2
       exit 1
     fi
     ;;
-  *"/bb push --porcelain origin live ") echo bb >> "$pushes" ;;
+  *"/bb push --porcelain origin "*":refs/heads/live ") echo bb >> "$pushes" ;;
 esac
 exec "$real_git" "\$@"
 EOF

@@ -13,7 +13,10 @@ gitlore_start_push_record() {
   trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
 }
 
-# Push store $1's `live` to its origin. On success, record what the remote took
+# Push store $1's `live` to its origin. The push names the sha read here, not the
+# branch: `live` is shared by every worktree of the store and can advance during
+# the push, and the remote, the record and `origin/live` must name one commit.
+# On success, record what the remote took
 # and set the store's `origin/live` to it: an origin `submodule sync` made has
 # no fetch refspec, so the push moves no tracking ref, and the ancestry checks
 # would read the store as unpublished. A store whose gitdir is read-only keeps
@@ -23,9 +26,10 @@ gitlore_start_push_record() {
 # Args: $1 = store worktree path.
 gitlore_push_live() {
   local store="$1" out new
-  # Silent on a store with no `live`: the push then fails and says so.
-  new=$(git -C "$store" rev-parse -q --verify live) || new="-"
-  if out=$(gitlore_git -C "$store" push --porcelain origin live 2>&1); then
+  # A store with no `live` leaves `new` empty; the source is then the name, and
+  # the push fails and says so.
+  new=$(git -C "$store" rev-parse -q --verify refs/heads/live) || new=""
+  if out=$(gitlore_git -C "$store" push --porcelain origin "${new:-live}:refs/heads/live" 2>&1); then
     gitlore_record_push "$store" "$new" "$out"
     if gitlore_store_writable "$store"; then
       git -C "$store" update-ref refs/remotes/origin/live "$new"
@@ -44,7 +48,7 @@ gitlore_push_live() {
 gitlore_record_push() {
   local store="$1" new="$2" flag refs summary old
   while IFS=$'\t' read -r flag refs summary; do
-    case "$refs" in refs/heads/live:*) ;; *) continue ;; esac
+    case "$refs" in *:refs/heads/live) ;; *) continue ;; esac
     case "$flag" in
       "=") old="$new" ;;
       "*") old="-" ;;

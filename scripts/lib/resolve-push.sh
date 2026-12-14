@@ -231,9 +231,9 @@ gitlore_push_stores() {
   # fix; anything else (policy hook, protected branch, quota, credentials) is not,
   # and used to be misdiagnosed as divergence with git's explanation discarded.
   # The discriminator is git's parenthesized reason, verified against real output:
-  #   divergence → " ! [rejected]        HEAD -> live (fetch first)"
+  #   divergence → " ! [rejected]        <sha>:refs/heads/live (fetch first)"
   #                (or "(non-fast-forward)")
-  #   policy     → " ! [remote rejected] HEAD -> live (pre-receive hook declined)"
+  #   policy     → " ! [remote rejected] <sha>:refs/heads/live (pre-receive hook declined)"
   case "$push_err" in
     *"(fetch first)"*|*"(non-fast-forward)"*) ;;
     *)
