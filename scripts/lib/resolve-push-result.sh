@@ -3,6 +3,16 @@
 # result, and whether the store's gitdir can take the refs that follow.
 # Part of lib/resolve.sh; source that, not this file.
 
+# Start this run's push record: a fresh file named by GITLORE_PUSH_RECORD,
+# removed when the script exits. Every entry point that reaches
+# gitlore_push_live calls this first. Call it bare: in a `$(...)` the trap fires
+# with the subshell. Its EXIT trap replaces any the caller owns, so a caller
+# with its own removes the record there instead.
+gitlore_start_push_record() {
+  GITLORE_PUSH_RECORD=$(mktemp "${TMPDIR:-/tmp}/gitlore-pushed.XXXXXX")
+  trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
+}
+
 # Push store $1's `live` to its origin. On success, record what the remote took
 # and set the store's `origin/live` to it: an origin `submodule sync` made has
 # no fetch refspec, so the push moves no tracking ref, and the ancestry checks
@@ -33,7 +43,6 @@ gitlore_push_live() {
 # Args: $1 = store, $2 = the sha pushed, $3 = `git push --porcelain` output.
 gitlore_record_push() {
   local store="$1" new="$2" flag refs summary old
-  [ -n "${GITLORE_PUSH_RECORD:-}" ] || return 0
   while IFS=$'\t' read -r flag refs summary; do
     case "$refs" in refs/heads/live:*) ;; *) continue ;; esac
     case "$flag" in

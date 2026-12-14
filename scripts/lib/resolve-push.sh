@@ -89,9 +89,7 @@ gitlore_push_stores() {
     gitlore_check_head_live_agree "$tierpath" "tier '$tier'" "$tier" || return 1
     # `origin/live` has to be current before it can serve as the merge authority.
     # Non-fatal, exactly as memory's is: the push below is what decides.
-    if gitlore_store_writable "$tierpath"; then
-      git -C "$tierpath" fetch -q origin "$GITLORE_LIVE_REFSPEC" || true
-    fi
+    gitlore_fetch_live_if_writable "$tierpath"
     if ! tier_err=$(gitlore_push_live "$tierpath"); then
       # Same discriminator as memory's push below: git's parenthesized reason
       # separates divergence from policy/credential/quota refusals, and ancestry
@@ -204,9 +202,7 @@ gitlore_push_stores() {
   # No redirect: `-q` already silences progress, so anything fetch writes here is a
   # real problem. Non-fatal (`|| true`) — the push below is the operation that counts.
   # The destination is explicit, as for the tiers: the pin check reads origin/live.
-  if gitlore_store_writable "$mempath"; then
-    git -C "$mempath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
-  fi
+  gitlore_fetch_live_if_writable "$mempath"
 
   gitlore_compose_moved_tiers_for_push "$mempath" || return 1
 
@@ -285,6 +281,15 @@ $push_err" >&2
   # HEAD-vs-remote divergence. Prepare and yield; the yield refuses a dirty root.
   gitlore_yield_merge "$mempath" origin/live head-vs-remote live || return 1
   return 1
+}
+
+# Fetch the remote's `live` into store $1's `origin/live`, unless its gitdir is
+# read-only. A failed fetch is not fatal; git's message passes through.
+# Args: $1 = store worktree path.
+gitlore_fetch_live_if_writable() {
+  if gitlore_store_writable "$1"; then
+    git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
+  fi
 }
 
 # Words a failed tier push by git's parenthesized reason, the discriminator

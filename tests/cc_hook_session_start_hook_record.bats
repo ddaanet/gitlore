@@ -47,11 +47,7 @@ session_start_with_record() {
 
 # Another repo's record, or one set by hand for every repo, says nothing here.
 @test "a global gitlore.hookVerified does not silence the notice" {
-  export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/global"
   git config --global gitlore.hookVerified true
-  git config --global user.email t@t
-  git config --global user.name t
-  git config --global protocol.file.allow always
   session_start_with_record ""
   assert_report_on_both_channels "$NOTICE"
 }

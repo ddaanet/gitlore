@@ -34,12 +34,6 @@ freeze_stores() {
   done
 }
 
-# The origin `git submodule sync` leaves: no fetch refspec, so a push moves no
-# tracking ref of its own.
-drop_refspec() {
-  git -C memory config --unset-all remote.origin.fetch
-}
-
 commit_memory_fact() {
   printf 'fact\n' > memory/FACT.md
   commit_memory_state "a fact"
@@ -70,7 +64,7 @@ assert_remote_live() {
 check_push_memory_commit() {
   assert_quiet_success
   assert_remote_live "$MEMORY_REMOTE" memory
-  [[ "$output" == *"memory — published 1 commit(s), origin/live now $(git -C memory rev-parse --short live)"* ]]
+  [[ "$output" == *"memory — published 1 commit(s), remote live now $(git -C memory rev-parse --short live)"* ]]
   [[ "$output" != *"already up to date"* ]]
 }
 
@@ -91,7 +85,7 @@ check_pre_push_memory_commit() {
 @test "gitlore-push reports it with no fetch refspec on origin" {
   wire_memory_remote
   commit_memory_fact
-  drop_refspec
+  drop_fetch_refspec memory
   freeze_stores
   run bash "$CMD"
   check_push_memory_commit
@@ -132,7 +126,7 @@ check_pre_push_memory_commit() {
 @test "pre-push lets that pin through with no fetch refspec on origin" {
   wire_memory_remote
   commit_memory_fact
-  drop_refspec
+  drop_fetch_refspec memory
   freeze_stores
   run_pre_push
   check_pre_push_memory_commit
@@ -141,7 +135,7 @@ check_pre_push_memory_commit() {
 @test "pre-push judges a pin it published with no origin/live ref at all" {
   wire_memory_remote
   commit_memory_fact
-  drop_refspec
+  drop_fetch_refspec memory
   git -C memory update-ref -d refs/remotes/origin/live
   freeze_stores
   run_pre_push
@@ -221,7 +215,7 @@ check_pre_push_memory_commit() {
 @test "gitlore-push from a read-only tier with no origin/live does not re-push it" {
   take_base_store ddaanet
   local_tier_commit_recorded ddaanet fresh.md
-  git -C memory/ddaanet config --unset-all remote.origin.fetch
+  drop_fetch_refspec memory/ddaanet
   git -C memory/ddaanet update-ref -d refs/remotes/origin/live
   freeze_stores ddaanet
   run bash "$CMD"

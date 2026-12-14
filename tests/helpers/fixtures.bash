@@ -227,3 +227,11 @@ relay_marker_for() {
   fi
   printf '%s\n' "$found"
 }
+
+# Remove every fetch refspec of store $1's origin.
+# A caller declares bats_require_minimum_version 1.5.0, for `run !`.
+# Args: $1 = store path (memory or memory/<tier>).
+drop_fetch_refspec() {
+  git -C "$1" config --unset-all remote.origin.fetch
+  run ! git -C "$1" config --get remote.origin.fetch
+}

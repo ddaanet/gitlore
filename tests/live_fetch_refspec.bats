@@ -19,13 +19,6 @@ load helpers/session-line
 load helpers/push-fixtures
 load helpers/take-order
 
-# Remove every fetch refspec of store $1's origin.
-# Args: $1 = store path (memory or memory/<tier>).
-drop_fetch_refspec() {
-  git -C "$1" config --unset-all remote.origin.fetch
-  run ! git -C "$1" config --get remote.origin.fetch
-}
-
 # Run `gitlore_tier_fetch_memoized`-style library functions in a fresh bash.
 # Args: $1 = function and its arguments, as one shell string.
 in_lib() {

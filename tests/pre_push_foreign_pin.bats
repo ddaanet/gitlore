@@ -13,6 +13,7 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/fixtures
+load helpers/gate-hook
 
 setup() {
   setup_tmp_repo
@@ -44,9 +45,7 @@ teardown() {
 wire_hook() {
   git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
   bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
-  # shellcheck disable=SC2016  # literal hook text; the hook expands it
-  printf '#!/usr/bin/env sh\n"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"\n' > .git/hooks/pre-push
-  chmod +x .git/hooks/pre-push
+  write_gate_hook "$GATE_COMMAND"
   [ -x "$(git rev-parse --git-common-dir)/gitlore-pre-push" ]
 }
 
@@ -320,7 +319,7 @@ EOF
 # The same origin while another clone has published to memory's live: the
 # refused push is told apart as behind only off an origin/live the fetch moved.
 @test "memory with no fetch refspec takes a remote live that moved, then pushes" {
-  git -C memory config --unset-all remote.origin.fetch
+  drop_fetch_refspec memory
   local other="$BATS_TEST_TMPDIR/other-memory"
   git clone -q -b live "$MEMORY_REMOTE" "$other"
   git -C "$other" commit -q --allow-empty -m "another clone's fact"
@@ -336,7 +335,7 @@ EOF
 # a plain fetch nor the push moves origin/live: the push must still judge the
 # pin against what it just published, not a tracking ref left behind.
 @test "memory with no fetch refspec passes a pin the push just published" {
-  git -C memory config --unset-all remote.origin.fetch
+  drop_fetch_refspec memory
   advance_memory 1
   pin_memory "$(git -C memory rev-parse live)"
   run --separate-stderr git push -q origin main
@@ -362,7 +361,7 @@ STUB
   # The module-store arm: it pushes nothing to memory, so origin/live is all
   # there is to judge a pin by.
   stub_no_tracking_ref
-  git -C memory config --unset-all remote.origin.fetch
+  drop_fetch_refspec memory
   git -C memory update-ref -d refs/remotes/origin/live
   git commit -q --allow-empty -m "something to push"
   printf 'garbage line\n' >> .gitmodules

@@ -5,6 +5,7 @@ bats_require_minimum_version 1.5.0
 
 load helpers/setup
 load helpers/gh-mock
+load helpers/gate-hook
 
 RUN_INSTALL="$PLUGIN_ROOT/scripts/install/run.sh"
 
@@ -102,9 +103,7 @@ teardown() { teardown_tmp_repo; }
   run "$verify"
   [ "$status" -eq 1 ]
   [[ "$output" == *"hook never ran"* ]]
-  # shellcheck disable=SC2016  # literal hook text; the hook expands it
-  printf '#!/usr/bin/env sh\n"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"\n' > .git/hooks/pre-push
-  chmod +x .git/hooks/pre-push
+  write_gate_hook "$GATE_COMMAND"
   run "$verify"
   [ "$status" -eq 0 ]
 }

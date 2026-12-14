@@ -7,6 +7,7 @@
 bats_require_minimum_version 1.5.0
 
 load helpers/setup
+load helpers/gate-hook
 
 PRE_PUSH="$PLUGIN_ROOT/scripts/git-hooks/pre-push"
 REF_LINE='refs/heads/a aaaa refs/heads/a 0000'
@@ -17,16 +18,12 @@ setup() {
 }
 teardown() { teardown_tmp_repo; }
 
-recorded() { git config --local --get gitlore.hookVerified; }
-
 feed_gate() { printf '%s\n' "$REF_LINE" | bash "$PRE_PUSH" origin url; }
 
 @test "a real push through the wired hook records gitlore.hookVerified" {
   git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"
   bash "$PLUGIN_ROOT/scripts/emit-wrappers.sh"
-  # shellcheck disable=SC2016  # the hook expands it when git runs it
-  printf '#!/usr/bin/env sh\nexec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"\n' > .git/hooks/pre-push
-  chmod +x .git/hooks/pre-push
+  write_gate_hook "$GATE"
   git init -q --bare "$BATS_TEST_TMPDIR/remote.git"
   run ! recorded
   git push -q "$BATS_TEST_TMPDIR/remote.git" HEAD:refs/heads/probe

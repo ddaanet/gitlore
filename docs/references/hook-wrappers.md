@@ -130,9 +130,9 @@ every worktree, including a session-less linked worktree (plain
 Considered and rejected: a **per-worktree** anchor via
 `git rev-parse --git-path gitlore-<hook>` (which resolves to
 `…/worktrees/<name>/gitlore-<hook>`). It reintroduces the commit-blocking gap in
-any worktree where no session has run yet, because the shared wired stub would
-`exec` a per-worktree wrapper that does not exist. The common-dir anchor has no
-such gap. (The wrapper is one shared executable.)
+any worktree where no session has run yet, because the wired hook would `exec` a
+per-worktree wrapper that does not exist. The common-dir anchor has no such gap.
+(The wrapper is one shared executable.)
 
 Corollary fix: once the wrapper *fires* in a linked worktree, the git-hook runs
 `git -C "$mempath" …` under `set -e`. If the memory submodule worktree was never
@@ -151,5 +151,5 @@ blocks the git operation. Replaced by the common-dir anchor (D11).
 
 **A per-worktree wrapper anchor** (`--git-path gitlore-<hook>`). Reintroduces
 the commit-blocking gap in any worktree where no session has run, because the
-shared wired stub would exec a per-worktree wrapper that does not exist. The
-common-dir anchor has no such gap (D11).
+wired hook would exec a per-worktree wrapper that does not exist. The common-dir
+anchor has no such gap (D11).

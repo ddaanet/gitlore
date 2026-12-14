@@ -5,6 +5,7 @@
 bats_require_minimum_version 1.5.0
 
 load helpers/setup
+load helpers/gate-hook
 
 VERIFY="$PLUGIN_ROOT/bin/gitlore-verify-hook"
 PRE_PUSH="$PLUGIN_ROOT/scripts/git-hooks/pre-push"
@@ -23,10 +24,6 @@ setup() {
   HOOK=.git/hooks/pre-push
 }
 teardown() { teardown_tmp_repo; }
-
-# The one-line gate command the install contract gives the agent.
-# shellcheck disable=SC2016  # literal: the hook expands it when git runs it
-GATE='exec "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"'
 
 # write_hook <path> <body line>...: an executable sh hook.
 write_hook() {
@@ -267,8 +264,6 @@ assert_remote_gone() {
 }
 
 # gitlore.hookVerified, the record SessionStart reads (D104).
-
-recorded() { git config --local --get gitlore.hookVerified; }
 
 @test "a passing verify records gitlore.hookVerified" {
   write_hook "$HOOK" "$GATE"

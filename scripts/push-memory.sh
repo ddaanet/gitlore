@@ -111,8 +111,7 @@ gitlore_reconcile_one "$mempath" memory
 
 # The publish itself — shared verbatim with pre-push, so the tier-before-memory
 # ordering and the divergence policy cannot drift between the two entry points.
-GITLORE_PUSH_RECORD=$(mktemp "${TMPDIR:-/tmp}/gitlore-pushed.XXXXXX")
-trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
+gitlore_start_push_record
 gitlore_push_stores "$mempath"
 
 # Reached only on success: gitlore_push_stores returns non-zero on every failure
@@ -128,30 +127,32 @@ while [ "$i" -lt "${#store_paths[@]}" ]; do
   live_before="${store_lives[$i]}"
   i=$((i + 1))
   range=$(gitlore_pushed_range "$p")
-  old=${range% *}
-  new=${range#* }
-  if [ -z "$range" ] || [ "$old" = "$new" ]; then
+  if [ -z "$range" ]; then
+    # Not pushed: `origin/live` stands for the remote's tip, and one that has
+    # not moved since before the run has nothing to tell.
+    new=$(git -C "$p" rev-parse -q --verify refs/remotes/origin/live) || new="-"
+    [ "$before" != "$new" ] || continue
+    old=$new
+  else
+    old=${range% *}
+    new=${range#* }
+  fi
+  if [ "$old" = "$new" ]; then
     # Nothing sent. A remote tip the store's `live` did not hold before the run
-    # is someone else's: the run's fetch or take brought it in. The tip is the
-    # one the push found, or `origin/live` for a store not pushed.
-    tip=$new
-    if [ -z "$range" ]; then
-      tip=$(git -C "$p" rev-parse -q --verify refs/remotes/origin/live) || tip="-"
-      [ "$before" != "$tip" ] || continue
-    fi
-    if [ "$tip" != "-" ] && \
-       { [ "$live_before" = "-" ] || ! git -C "$p" merge-base --is-ancestor "$tip" "$live_before"; }; then
+    # is someone else's: the run's fetch or take brought it in.
+    if [ "$new" != "-" ] && \
+       { [ "$live_before" = "-" ] || ! git -C "$p" merge-base --is-ancestor "$new" "$live_before"; }; then
       held=1
     fi
     continue
   fi
   published=1
   if [ "$old" = "-" ]; then
-    printf 'gitlore: %s — first publish, origin/live now %s\n' \
+    printf 'gitlore: %s — first publish, remote live now %s\n' \
       "$p" "$(git -C "$p" rev-parse --short "$new")"
   else
     n=$(git -C "$p" rev-list --count "$old..$new") || n="?"
-    printf 'gitlore: %s — published %s commit(s), origin/live now %s\n' \
+    printf 'gitlore: %s — published %s commit(s), remote live now %s\n' \
       "$p" "$n" "$(git -C "$p" rev-parse --short "$new")"
   fi
 done
