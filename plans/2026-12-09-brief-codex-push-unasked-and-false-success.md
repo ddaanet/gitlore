@@ -50,19 +50,35 @@ Shape: the memory gitdir read-only, the remote a writable local path.
   success, but a failure reported for a publish that happened.
 - An unreachable remote exits 1.
 
-Unreleased `dev` was not probed, and it changes `scripts/lib/resolve-push.sh`
-since v0.18.0.
-
 The brief's runs differ from the probe: the whole parent `.git` was read-only,
 under Codex's `workspaceWrite` sandbox with network access off. Check 4c's
 remote was a local bare repository (handoff's report, "Check 4c"). That report
 does not show how "had not been published" was observed.
 
-## Open: wording the v0.18.0 failure
+## Probe of `dev`, 2026-12-14
 
-A sandboxed push that reaches the remote ends in a raw git error and exit 128,
-so the agent reads a completed publish as failed. Undecided: whether gitlore
-words that failure.
+Shape: the memory gitdir `chmod a-w` (tiers included), writable local bare
+remotes, `pre-push` run directly with a ref line on stdin. "Patched" adds
+`|| true` to the two `update-ref refs/remotes/origin/live live` lines in
+`scripts/lib/resolve-push.sh`. Fetch refspec present or absent made no
+difference.
+
+- `dev`, `gitlore-push`: the commit reaches the remote, exit 128. Memory and
+  tier alike.
+- Patched, `gitlore-push`: exit 0, then "every store was already up to date;
+  nothing needed publishing" for a run that published. The report compares
+  `origin/live` before and after, and it cannot move.
+- `dev` and patched, `pre-push`: the commit reaches the remote, then exit 1,
+  "its memory pin is not on the memory remote's live", which is false. The hook
+  calls `gitlore_push_stores` under `||`, so the failed `update-ref` does not
+  abort it, and the pin check reads the stale `origin/live`.
+- Every run prints git's `FETCH_HEAD` and `update_ref failed` lines.
+
+## Open: a sandboxed publish reported as a failure
+
+A silent success needs the report and the pin check to learn what was pushed
+from the push itself, not from `origin/live`; ignoring the `update-ref` failure
+is not enough. Undecided: whether to do that.
 
 ## The unasked push
 

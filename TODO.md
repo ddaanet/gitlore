@@ -1,6 +1,6 @@
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Codex sandboxed push: v0.18.0 publishes, then exits 128 on git's raw "update_ref failed". Decide whether gitlore words that failure; probe `dev` first. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
+- Codex sandboxed push: with a read-only memory gitdir, `dev` publishes, then `gitlore-push` exits 128 and `pre-push` refuses the pin as unpublished. Decide whether to report success from the push's own result. plans/2026-12-09-brief-codex-push-unasked-and-false-success.md.
 
 - After the plugin-dev 0.21.0 migration, on the next session started in this repo: check that `/hooks` lists the version guard and the two dogfood hooks once each, under `plugin-rig`. plans/2026-12-10-brief-migrate-plugin-dev-0.21.0.md.
 
