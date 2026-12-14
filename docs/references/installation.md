@@ -55,10 +55,11 @@ has no `.git` (registered but not checked out).
    and refuses any other before writing anything, with the command to run
    instead: a second store's git directory would be copied over the first one's
    in `.git/modules/gitlore-memory`.
-3. Display install-time disclosure: proposed memory remote name, owner (the
-   account `gh` is logged in as, so an organisation's repository goes through
-   url mode), visibility (inherited from parent), and notice that memory may
-   contain session context. Await acknowledgement (informational, not a hard
+3. Unless the store already has a real origin, which a re-run keeps without
+   asking, display install-time disclosure: proposed memory remote name, owner
+   (the account `gh` is logged in as, so an organisation's repository goes
+   through url mode), visibility (inherited from parent), and notice that memory
+   may contain session context. Await acknowledgement (informational, not a hard
    gate).
 4. Create the memory remote with explicit D8 confirmation — see
    [memory-remote.md](memory-remote.md). `gh repo create` (or
@@ -110,12 +111,16 @@ has no `.git` (registered but not checked out).
     `run.sh` emits ([hook-wrappers.md](hook-wrappers.md)), from the contract in
     `commands/install.md` (D103): the gate runs on every push, gets git's ref
     lines on stdin whole and the hook's arguments, and its failure fails the
-    hook. With no hook, the agent writes one. `run.sh` wires none. Done is
-    `gitlore-verify-hook` exiting 0, which records the pass (D104). The loop
-    ends short of that in two cases: a check of the user's own hook fails, which
-    the agent reports with its wiring left in place, or the repository has no
-    commit yet, and the user runs the verifier after the first one.
-14. Leave tracked changes staged for the user to commit.
+    hook. Whatever else runs in the hook reads the same ref lines from a saved
+    copy. An existing gate call, wired or in an uninstalled tracked source, is
+    installed or fixed, never doubled. The agent asks before writing a hook
+    outside the repository. With no hook, it writes one. `run.sh` wires none.
+    Done is `gitlore-verify-hook` exiting 0, which records the pass (D104). The
+    loop ends short of that in two cases: a check of the user's own hook fails,
+    which the agent reports with its wiring left in place, or the repository has
+    no commit yet, and the user runs the verifier after the first one.
+14. Leave changed and created files of the working tree staged for the user to
+    commit.
 15. When step 6 migrated real facts — announced as
     `gitlore: migrated auto-memory from <src> into <path>`, which a store that
     only scaffolds does not print — the command holds the migrated store against
@@ -204,10 +209,14 @@ agent does the editing (D7).
 repository through the hooks git really runs, `core.hooksPath` and linked
 worktrees included, with `GITLORE_VERIFY_HOOK` naming a file. `pre-push` then
 writes its stdin and arguments there and exits 0 before doing anything else. The
-verifier fails, naming which, when `HEAD` names no commit, gitlore's hooks
-directory is not installed, the probe push fails, no executable hook exists, the
-gate is not reached, its stdin is empty or its stdin lacks the pushed ref line.
-The user's own hooks run for real during the probe.
+temporary remote borrows the repository's common object directory through
+`objects/info/alternates` and accepts shallow updates, so the probe push sends
+only commits no ref reaches, and works from shallow clones and from offline
+partial clones when a ref reaches `HEAD`. The verifier fails, naming which, when
+`HEAD` names no commit, gitlore's hooks directory is not installed, the probe
+push fails, no executable hook exists, the gate is not reached, its stdin is
+empty or its stdin lacks the pushed ref line. The user's own hooks run for real
+during the probe.
 
 It observes one push. Argument forwarding, propagation of the gate's exit status
 and a path the probe push does not take rest on the contract alone.

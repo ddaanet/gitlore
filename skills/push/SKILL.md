@@ -63,11 +63,15 @@ it runs a sub-agent that synthesizes memory content and lands a merge commit.
 
 1. Invoke the `gitlore:resolve` skill. The directive in the output above carries
    everything it needs — do not re-derive the store path or the state file.
-2. When it finishes, **run the publish command again.** A landed merge publishes
+2. If it reports the merge landed and `live` advanced, a fresh merge it
+   prepared and resolved included, **run the publish command again.** A landed merge publishes
    nothing: the rerun publishes the store it merged, and a second store may
    still be unpublished, since tiers push before memory and resolve handles one
    store at a time.
-3. Repeat until the command exits 0.
+3. If it reports memory not resolved (a refused merge commit, a denied
+   continuation, a `failed, and not because of divergence` line even after a
+   landed merge), report the store unpublished and stop.
+4. Repeat until the command exits 0 or step 3 applies.
 
 ## Report
 

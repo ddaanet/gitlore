@@ -56,3 +56,13 @@ load helpers/setup
     "$PLUGIN_ROOT/skills/memory-writing/SKILL.md" "$PLUGIN_ROOT/commands/index-audit.md"
   [ "$status" -eq 1 ]
 }
+
+# D103: the wiring contract the installing agent works from.
+@test "the install command states the wiring contract: the gate command, and the verifier by plugin path" {
+  cmd="$PLUGIN_ROOT/commands/install.md"
+  # shellcheck disable=SC2016  # literal text the command file holds
+  grep -qF '"$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"' "$cmd"
+  # shellcheck disable=SC2016  # CC expands the variable, not this test
+  grep -qF '"${CLAUDE_PLUGIN_ROOT}/bin/gitlore-verify-hook"' "$cmd"
+  [ -x "$PLUGIN_ROOT/bin/gitlore-verify-hook" ]
+}

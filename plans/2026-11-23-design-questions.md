@@ -3,6 +3,13 @@
 Held for a design pass, not dispatchable as they stand. The rest is in
 `TODO.md`.
 
+## Gate line in a tracked hook file
+
+The gate line install wires into a tracked hook file is unguarded, so a teammate
+without gitlore, CI, or a fresh clone before its first session has pushes fail
+with "not found". Guarding it (`[ ! -x gate ] || gate "$@"`) would instead skip
+publication silently. Open, not decided.
+
 ## Cross-repo parent-merge story
 
 Design the cross-repo parent-merge story separately, on my human partner's
@@ -262,3 +269,12 @@ shortened `PATH` does not give: something in the session, such as a
 
 Open: whether inner sessions write memory often enough to matter, and if so
 whether that option is the way to tell the two apart.
+
+## Vibe installs write no `gitlore-pre-push` wrapper
+
+`scripts/vibe/install.sh` does not run `scripts/emit-wrappers.sh`; only the
+Claude Code installer and SessionStart do. In a Vibe-only clone the gate line
+alone fails with `not found`, so the README has the user run `emit-wrappers.sh`
+by hand first.
+
+Open: whether the Vibe install should write the wrapper.

@@ -52,6 +52,8 @@ setup_eval_repo() {
   # The parent gets no git hook here: the install script wires none, and no
   # scenario pushes the parent. Memory is committed by the agent's own act.
   bash "$PLUGIN_ROOT/scripts/install/run.sh" memory
+  # Recorded as verified, so eval sessions get no unrecorded-gate notice (D104).
+  git config --local gitlore.hookVerified true
 
   # Wire the CC hooks into settings.json, copied wholesale from the plugin's own
   # hooks/hooks.json with ${CLAUDE_PLUGIN_ROOT} resolved. This bypasses the plugin

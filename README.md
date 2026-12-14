@@ -24,6 +24,16 @@ under `~/.gitlore/bin/` and install prints the one-line `PATH` addition to add t
 your shell rc. Either way, Claude Code's auto-memory redirects into the submodule on
 the next session.
 
+Install also wires the repository's `pre-push` hook to run gitlore's gate, which
+publishes memory with each parent push:
+
+    "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"
+
+Each clone needs that wiring: re-run `/gitlore:install` in a new one.
+`gitlore-verify-hook` checks it by pushing a throwaway ref to a temporary
+remote: the hook must run, reach the gate, and give it the pushed ref line on
+stdin.
+
 ## Mistral Vibe
 
 The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
@@ -45,6 +55,21 @@ with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
 with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
+
+The Vibe install does not wire the parent's `pre-push` hook. In each clone, from
+the repository root, write the gate wrapper:
+
+    bash ~/.vibe/plugins/gitlore/scripts/emit-wrappers.sh
+
+Then add the gate command to the `pre-push` hook (with a shebang and the execute
+bit, if the hook is new):
+
+    "$(git rev-parse --git-common-dir)/gitlore-pre-push" "$@"
+
+The gate must be reached on every push, with git's stdin whole, and its failure
+must fail the hook. If anything else runs in the hook, save stdin to a file and
+redirect it into each command. Check with
+`bash ~/.vibe/plugins/gitlore/bin/gitlore-verify-hook`.
 
 Vibe has no session start and no launcher, so there post-batch index
 composition and the worktree-drift guard have no subject. Vibe

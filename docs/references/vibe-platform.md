@@ -241,7 +241,8 @@ the session-start and relay machinery Claude Code provides:
   `agents.send_message` (D96). Slash commands are not loaded under Vibe; the
   skills are the entry points.
 - Install's `pre-push` wiring contract (D103) lives in a slash command, so a
-  Vibe agent is not given it.
+  Vibe agent is not given it, and `scripts/vibe/install.sh` writes no gate
+  wrapper: the README gives the steps to wire the hook by hand.
 - A cloned repository without `--recurse-submodules` keeps the store
   unmaterialized; `scripts/vibe/install.sh` refuses it, wiring nothing, until
   `git submodule update --init -- <store>` has checked it out. The clone story
