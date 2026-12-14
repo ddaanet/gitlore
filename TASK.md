@@ -1,1 +1,1 @@
-The quiet publish from a read-only memory gitdir is implemented and reviewed. The next session runs on macOS. First action: run tests/session_fetch_timeout.bats there, then tests/push_sandboxed_gitdir.bats, whose chmod and writability checks have only run on Linux.
+The release of 2026-12-14 is out (agent-wired pre-push hook, D103). No task is in progress; the open items are in TODO.md, and the two questions the release reviews raised (the unguarded gate line, the Vibe wrapper) are in plans/2026-11-23-design-questions.md.
