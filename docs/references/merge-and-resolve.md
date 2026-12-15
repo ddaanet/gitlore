@@ -103,11 +103,12 @@ The division of labour is D7's: the script decides, the agent writes prose.
    with other repositories, the project store is not.
 
 **The default run moves no remote ref (D86).** A memory store with a real remote
-is probed first, before anything else the run reports: `ls-remote origin` that
-fails ends the run with `gitlore: memory remote unreachable.` and exit 1. Each
-store the run reaches then gets its local gate, which checks `HEAD` against
-local `live`, before its remote gate, which fetches the remote's `live` and
-compares: a store only ahead is reported with
+is probed after the local reports (a half-finished merge in any store, a pin
+nobody holds) and before any gate: `ls-remote origin` that fails ends the run
+with `gitlore: memory remote unreachable.` and exit 1. Each store the run
+reaches then gets its local gate, which checks `HEAD` against local `live`,
+before its remote gate, which fetches the remote's `live` and compares: a store
+only ahead is reported with
 `gitlore: <store> is ahead of its remote. Run /gitlore:push to publish it.`, one
 only behind with a line naming `/gitlore:merge`, and a diverged one gets a
 prepared merge. Tiers run before memory, so the divergence yielded is the one a

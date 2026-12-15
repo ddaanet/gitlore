@@ -11,8 +11,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Make `/gitlore:resolve` see a lost tier gitlink recorded only on memory's remote: `gitlore_resolve_check_pins` and `revert-pin` read `origin/live:<tier>` as the take does, and resolve prints the fast-forward of memory's `live` and HEAD to `origin/live` as a verbatim command, with a bats case for the loop (merge refuses, resolve says healthy). Evidence and decision: "Lost tier gitlink recorded only on the remote" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
-- Move `resolve.sh`'s `ls-remote origin` probe after `gitlore_guard_stale_merge_state` and `gitlore_resolve_check_pins`, so an unreachable memory remote no longer masks them; a bats case per masked report. Section "Resolve order: local gates before remote gates" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
-
 - Run every store's local gate before any remote gate in the default resolve run (two-pass store loop), so an earlier tier's failed fetch cannot end the run before a later store's local divergence is prepared. Section "Resolve order: local gates before remote gates" in `plans/2026-11-23-design-questions.md`. Trigger: a report of an unreachable remote masking a later store's local divergence.
 
 - Name the hand abort of a prepared tier merge: the tier's SessionStart notice (`scripts/lib/session-memory.sh`) and the resolve skill's "Abandoning a prepared merge" section name `git -C <tier> merge --abort` and say the merge is prepared again while the divergence stands. Probe result in "Abort for a prepared tier merge" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.

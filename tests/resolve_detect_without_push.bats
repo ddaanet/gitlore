@@ -14,6 +14,7 @@ load helpers/divergence-fixtures
 load helpers/stub-synth
 load helpers/merge-memory
 load helpers/take-order
+load helpers/unresolvable-pin
 
 RESOLVE="$PLUGIN_ROOT/scripts/resolve.sh"
 AHEAD_MEMORY="gitlore: memory is ahead of its remote. Run /gitlore:push to publish it."
@@ -221,4 +222,45 @@ STUB
   [[ "$stderr" == *"flavor=head-vs-live"* ]]
   [[ "$stderr" != *"gitlore: fetching tier 'ddaanet''s remote 'live' failed"* ]]
   [ "$(jq -r .flavor "$(gitlore_merge_state_file memory/ddaanet)")" = "head-vs-live" ]
+}
+
+@test "default run: a hand-run merge in a store is reported even with memory's remote unreachable" {
+  # The unreachable-remote report must not mask the stale-merge guard. Fails
+  # under a run whose memory probe comes before the guard: it exits on
+  # "memory remote unreachable" and never says the merge was not prepared.
+  take_base_store
+  make_diverged_head_vs_live memory
+  git -C memory merge --no-commit --no-ff live >/dev/null 2>&1 || true
+  mh=$(git -C memory rev-parse -q --verify MERGE_HEAD)
+  [ -n "$mh" ]
+  git -C memory config remote.origin.url "$TMP_REPO/.no-such-remote.git"
+
+  run --separate-stderr bash "$RESOLVE"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"did not prepare"* ]]
+  [[ "$stderr" == *"$mh"* ]]
+  [[ "$stderr" != *"memory remote unreachable"* ]]
+}
+
+@test "default run: a tier commit nobody holds is reported even with memory's remote unreachable" {
+  # Fails under a run whose memory probe comes before the pin check: it exits
+  # on "memory remote unreachable" and never names the lost commit.
+  tier_gitlink_nobody_holds
+  git -C memory config remote.origin.url "$TMP_REPO/.no-such-remote.git"
+
+  run --separate-stderr bash "$RESOLVE"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"${lost:0:12}"* ]]
+  [[ "$stderr" == *"/gitlore:push"* ]]
+  [[ "$stderr" != *"memory remote unreachable"* ]]
+}
+
+@test "default run: memory's remote unreachable is still reported when no local gate has anything to say" {
+  take_base_store
+  git -C memory config remote.origin.url "$TMP_REPO/.no-such-remote.git"
+
+  run --separate-stderr bash "$RESOLVE"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"memory remote unreachable"* ]]
+  [[ "$stderr" != *"state is healthy"* ]]
 }
