@@ -1,6 +1,5 @@
 Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
 
-- Release the dev commits since 0.19.0 through edify:release; trigger: now, my human partner asked for it. The race fix, its review fix and the push-message fix are content commits that had only per-commit medium reviews, so start at step 2 over main...dev.
 
 - `tests/install_remote.bats` "auto mode with no gh leaves a local-only install" failed once in a full run on 2026-12-13, passed alone and in later gates; cause unknown. Actionable on its next failure.
 
