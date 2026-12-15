@@ -218,7 +218,7 @@ until a push, a memory commit or `/gitlore:resolve` makes it.
 | State | Report |
 |---|---|
 | Not materialized | Cloned at its recorded commit; a failed checkout is named, and the agent is told the tier's facts are unavailable and its root lines stay |
-| Mid-merge | Tier: its notice alone, naming `/gitlore:resolve`. Memory: the command that lands the prepared merge and the one that aborts it, `resolve.sh continue-after-merge` and `abort-merge`; a merge with no `MERGE_HEAD`, or a state file without its briefing, names `abort-merge` and `/gitlore:resolve`, the repair command; a state file that is not a JSON object is named unreadable to the agent |
+| Mid-merge | Tier: its notice alone, naming `/gitlore:resolve` and the hand abort `git -C <tier> merge --abort`, which the next run answers by preparing the merge again while the divergence stands. Memory: the command that lands the prepared merge and the one that aborts it, `resolve.sh continue-after-merge` and `abort-merge`; a merge with no `MERGE_HEAD`, or a state file without its briefing, names `abort-merge` and `/gitlore:resolve`, the repair command; a state file that is not a JSON object is named unreadable to the agent |
 | Recorded commit no repository holds | The unresolvable-pin report ([unresolvable-pin.md](unresolvable-pin.md)) |
 | Local against the authority's `live` | The position line below |
 | Root's tier lines would change in a compose pass | The pending report, `gitlore-compose`; a tier off its pin is refused in it, naming `/gitlore:merge`, or yielded where that take refuses for uncommitted changes |

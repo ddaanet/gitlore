@@ -213,6 +213,36 @@ load helpers/tier-divergence
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("Do not check it out, reset it, or commit into it")'
 }
 
+# The tier has no `abort-merge`, so its notice names the hand abort, on both
+# channels as one `cd "<repo>" && …` line, and says the merge is prepared again
+# while the divergence stands. The agent's line keeps the prohibition first and
+# gates the abort on the user.
+@test "SessionStart names the hand abort of a tier's prepared merge" {
+  make_parent_with_memory
+  mount_tier_at_live ddaanet
+  advance_branch_with_file memory/ddaanet live other.md body "sideways" live
+  echo "- [org fact](f.md) — ours" >> memory/ddaanet/MEMORY.md
+  commit_sections "memory: record the org fact"
+  merge_gate || true
+  [ -n "$(git -C memory/ddaanet rev-parse -q --verify MERGE_HEAD)" ]
+
+  mkdir -p .claude
+  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
+  export GITLORE_LAUNCHED=1
+  run --separate-stderr bash "$SESSION_START"
+  [ "$status" -eq 0 ]
+
+  local repo tierpath abort
+  repo=$(git rev-parse --show-toplevel)
+  tierpath="memory/ddaanet"
+  abort="cd \"$repo\" && git -C \"$tierpath\" merge --abort"
+  echo "$output" | jq -e --arg a "$abort" '.systemMessage | contains($a)'
+  echo "$output" | jq -e --arg a "$abort" '.hookSpecificOutput.additionalContext | contains($a)'
+  echo "$output" | jq -e '.systemMessage | contains("prepared again while the divergence stands")'
+  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("prepared again while the divergence stands")'
+  echo "$output" | jq -e '.hookSpecificOutput.additionalContext | contains("only if the user asks")'
+}
+
 # A mid-merge tier gets the unfinished-merge notice, and SessionStart does not
 # compose: the store is left exactly as the merge staged it, and no second
 # notice offers another remedy.
