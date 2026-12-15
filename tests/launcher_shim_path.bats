@@ -180,10 +180,19 @@ CDPATH:$TMP_REPO" ]
   assert_launched "$TMP_REPO/.no exec:$STUBDIR:$TOOLS"
 }
 
+# The failure of a shim that found no real claude names the repair, since an
+# outdated shim can be its cause and no session starts through a broken one to
+# say so: the plugin's current copy, over this file.
+assert_not_found_names_repair() {
+  [[ "$output" == "gitlore: real claude not found."* ]]
+  [[ "$output" == *"scripts/install/launcher-shim"* ]]
+  [[ "$output" == *"$SHIMDIR/claude"* ]]
+}
+
 @test "exit 127 when no real claude is reachable" {
   make_tools
   run -127 bounded 5 env -i HOME="$HOME" PATH="$SHIMDIR:$TOOLS" "$SHIMDIR/claude"
-  [ "$output" = "gitlore: real claude not found" ]
+  assert_not_found_names_repair
 }
 
 # An empty PATH entry means the launch directory to a shell, and a checkout
@@ -195,6 +204,6 @@ CDPATH:$TMP_REPO" ]
   for path in "$SHIMDIR:$TOOLS::$TOOLS" ":$SHIMDIR:$TOOLS" "$SHIMDIR:$TOOLS:" "$TOOLS:$SHIMDIR"; do
     run_on_path "$path" "$SHIMDIR/claude" hi
     [ "$status" -eq 127 ]
-    [ "$output" = "gitlore: real claude not found" ]
+    assert_not_found_names_repair
   done
 }

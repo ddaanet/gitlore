@@ -31,6 +31,13 @@ has no memory submodule entry, no-op.
    (`scripts/lib/session-diagnostics.sh`) then looks at the default directory
    itself: see
    [Files in the default directory](#files-in-the-default-directory).
+   `report_stale_launcher_shims` (same file) reports this repository's
+   `.gitlore/bin/claude` and the global shim when either differs from
+   `scripts/install/launcher-shim`, with the `cp` command that copies the
+   plugin's over it, and rewrites neither: the per-repo shim is a tracked file,
+   and teammates on other plugin versions would overwrite one another's. The
+   shim's own "real claude not found" failure names the same repair, since a
+   broken shim starts no session to report itself.
 2. **Re-pin the plugin-path key** `gitlore.hooksDir`, so a plugin upgrade heals
    itself.
 3. **Emit the wrapper** `gitlore-pre-push` into the git common dir, and delete

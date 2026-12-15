@@ -21,8 +21,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Check a new tier's carrier before `gitlore-add-tier` writes to root: `git clone` the tier to `$mempath/$name`, run the carrier check, remove the clone and exit non-zero on a problem, else let `submodule add --name` adopt it. Probe the adoption first, with the `.gitmodules` URL rewrite at `add-tier.sh:224`; the fallback is a scratch clone. Section "Problems in a new tier's own index" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
-- Report a stale launcher shim at session start: a per-repo `.gitlore/bin/claude` or the global shim that differs from `scripts/install/launcher-shim` gets a verbatim copy command, never a rewrite; the shim's own failure message names the repair. Check the other installed shims first, read-only. Section "Installed launcher shims are never refreshed" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
-
 - Reword the D79 text and the `revert-pin` dirty-memory message (`scripts/lib/resolve-unresolvable.sh:223`, "a memory commit is refused over the lost pin") to say the commit yields where the take would refuse for uncommitted changes (D50). Section "After the pin guard yield" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
 - Fold `docs/decisions.md` into the hub (`docs/design.md`): design.md plus decisions.md are 38162 bytes against the 20000 cap, so a bullet audit moves 18162+ bytes of argument to reference nodes and two tools are retargeted. Plan `plans/2026-10-31-hub-keeps-conclusions.md`. Trigger: now, my human partner wants it done as soon as possible.

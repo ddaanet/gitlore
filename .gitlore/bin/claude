@@ -25,7 +25,7 @@ while [ -n "$rest" ]; do
   # directory a shell would search, because a checkout controls that one.
   if [ -z "$real" ] && [ -f "$d/claude" ] && [ -x "$d/claude" ]; then real=$d/claude; fi
 done
-[ -n "$real" ] || { echo "gitlore: real claude not found" >&2; exit 127; }
+[ -n "$real" ] || { echo "gitlore: real claude not found. A shim older than the plugin can cause this: copy scripts/install/launcher-shim from the plugin over $0" >&2; exit 127; }
 export PATH="${path#:}"
 
 # already injected upstream, by another copy in this launch or by the launch of
