@@ -38,6 +38,9 @@ source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 # check_url.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
+# gitlore_add_tier_carrier_problems.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-carrier.sh"
 # gitlore_add_tier_merge_refusal.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-merge.sh"
@@ -52,6 +55,8 @@ source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
 # of MEMORY.md. One EXIT trap covers both on every exit, including the die paths.
 seed=""
 pre_index=""
+# The mount's clone, from its `git clone` until `submodule add` adopts it.
+clone=""
 # Fetch memo shared by the pre-check, the post-mount pass and the memory sync:
 # each tier is fetched at most once. Created here, not by gitlore_fetch_memo_init,
 # whose EXIT trap would replace cleanup.
@@ -62,6 +67,7 @@ cleanup() {
   [ -z "$GITLORE_FETCH_MEMO" ] || rm -f "$GITLORE_FETCH_MEMO"
   [ -z "$seed" ] || rm -rf "$seed"
   [ -z "$pre_index" ] || rm -f "$pre_index"
+  [ -z "$clone" ] || rm -rf "$clone"
 }
 trap cleanup EXIT
 
@@ -206,8 +212,25 @@ fi
 # mode it may have been derived from gh since the check in
 # scripts/lib/add-tier-seed.sh.
 check_url "$url"
+# The tier is cloned first, so its own index is checked before the first write
+# to root: a duplicate, welded, interleaved or conflict-marked line there is
+# visible only after the clone, and past the mount it would leave root dirty.
+# `submodule add` then adopts the clone, and its gitdir moves under the memory
+# store's, where a clone made by `submodule add` already is.
+clone="$mempath/$name"
+if ! clone_err=$(git clone -q -- "$url" "$clone" 2>&1); then
+  die "could not clone $url. git said: $clone_err"
+fi
+if ! carrier_problems=$(gitlore_add_tier_carrier_problems "$clone" "$mempath" "$name"); then
+  printf '%s\n' "$carrier_problems" >&2
+  die "nothing was mounted: the tier's own index holds the problems above. Fix them in the tier and add it again."
+fi
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
   die "submodule add failed for $url. git said: $add_err"
+fi
+clone=""
+if ! absorb_err=$(git -C "$mempath" submodule absorbgitdirs -- "$name" 2>&1); then
+  die "could not move the tier's git directory under the memory store. git said: $absorb_err"
 fi
 
 tierpath="$mempath/$name"
