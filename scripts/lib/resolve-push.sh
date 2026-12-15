@@ -32,7 +32,7 @@ gitlore: the commit was aborted because git could not read the status of $file. 
 # ordering guarantee below cannot drift between the two entry points.
 # Args: $1 = memory worktree path.
 gitlore_push_stores() {
-  local mempath="$1" tier tierpath tier_err push_err pushed
+  local mempath="$1" tier tierpath tier_err push_err pushed memhead
 
   # Never publish on top of a half-finished merge, at any level, nor past a dirty
   # tier that has something to take: the same preflight every take runs.
@@ -96,6 +96,10 @@ gitlore_push_stores() {
       # then separates the two states that share the divergence reason.
       case "$tier_err" in
         *"(fetch first)"*|*"(non-fast-forward)"*)
+          if ! gitlore_store_writable "$tierpath"; then
+            gitlore_report_unfetchable_refusal "$tierpath" "tier '$tier'"
+            return 1
+          fi
           case "$(gitlore_classify_refusal "$tierpath" live origin/live)" in
             behind)
               # Nothing of ours to publish, and the remote holds facts this repo
@@ -194,8 +198,8 @@ gitlore_push_stores() {
   fi
 
   # The same pre-publish invariant the tiers get, repaired the same way where it
-  # is unambiguous: `live` is what goes out, HEAD is what the parent's gitlink
-  # records.
+  # is unambiguous: HEAD is what goes out and what the parent's gitlink records,
+  # and `live`, shared with the store's other worktrees, has to name it too.
   gitlore_repair_stranded_live "$mempath" "memory" || return 1
   gitlore_check_head_live_agree "$mempath" "memory" || return 1
 
@@ -212,8 +216,15 @@ gitlore_push_stores() {
   # quota). Those used to land in the divergence branch and start a bogus merge
   # resolution with git's actual explanation thrown away. Keeping the text lets the
   # fall-through report the real cause.
+  #
+  # What goes out is HEAD's sha, which the check above found `live` on. The
+  # memory store's worktrees share `live`, and another one can commit onto it
+  # during the fetch above, recording a tier commit only its own tier clone
+  # holds: sending `live` then would publish a pin its tier's remote lacks.
+  # HEAD is this worktree's own, and the loop above published its tiers.
   push_err=""
-  if push_err=$(gitlore_push_live "$mempath"); then
+  memhead=$(git -C "$mempath" rev-parse HEAD) || return 1
+  if push_err=$(gitlore_push_live "$mempath" "$memhead"); then
     return 0
   fi
 
@@ -256,8 +267,13 @@ $push_err" >&2
   esac
 
   # Reachable, and refused for an ancestry reason. Which one decides everything:
-  # only divergence has a merge to prepare.
-  case "$(gitlore_classify_refusal "$mempath" live origin/live)" in
+  # only divergence has a merge to prepare. Read off the sha that was refused,
+  # not `live`, which another worktree may have moved since.
+  if ! gitlore_store_writable "$mempath"; then
+    gitlore_report_unfetchable_refusal "$mempath" memory
+    return 1
+  fi
+  case "$(gitlore_classify_refusal "$mempath" "$memhead" origin/live)" in
     behind)
       # Every tier is published and memory has nothing of its own to send, while
       # the remote holds facts this clone lacks. Take them here rather than
@@ -279,7 +295,7 @@ $push_err" >&2
   esac
 
   # HEAD-vs-remote divergence. Prepare and yield; the yield refuses a dirty root.
-  gitlore_yield_merge "$mempath" origin/live head-vs-remote live || return 1
+  gitlore_yield_merge "$mempath" origin/live head-vs-remote "$memhead" || return 1
   return 1
 }
 
@@ -290,6 +306,19 @@ gitlore_fetch_live_if_writable() {
   if gitlore_store_writable "$1"; then
     git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
   fi
+}
+
+# Report a push refused for ancestry from a store whose gitdir is read-only.
+# No fetch reached its `origin/live`, so the refusal cannot be classified
+# against it, and a take there would fail at its own fetch.
+# Args: $1 = store worktree path, $2 = label.
+gitlore_report_unfetchable_refusal() {
+  local dir
+  dir=$(git -C "$1" rev-parse --git-common-dir) || dir="$1"
+  case "$dir" in /*) ;; *) dir="$1/$dir" ;; esac
+  gitlore_say_for_agent_or_user \
+    "gitlore: $2 — its remote holds commits this clone has not fetched, and its git directory $dir is read-only. Run the push again with the command sandbox disabled." \
+    "gitlore: $2 — its remote holds commits this clone has not fetched, and its git directory $dir is read-only. Run the push again from a shell that can write $dir." >&2
 }
 
 # Words a failed tier push by git's parenthesized reason, the discriminator

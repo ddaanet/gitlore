@@ -13,9 +13,11 @@ gitlore_start_push_record() {
   trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
 }
 
-# Push store $1's `live` to its origin. The push names the sha read here, not the
-# branch: `live` is shared by every worktree of the store and can advance during
-# the push, and the remote, the record and `origin/live` must name one commit.
+# Push a commit of store $1 to its origin's `live`: the sha $2 names, `live`'s
+# when it names none (a tier's push; memory's sends its HEAD). The push names a
+# sha, not the branch: `live` is shared by every worktree of the store and can
+# advance during the push, and the remote, the record and `origin/live` must
+# name one commit.
 # On success, record what the remote took
 # and set the store's `origin/live` to it: an origin `submodule sync` made has
 # no fetch refspec, so the push moves no tracking ref, and the ancestry checks
@@ -23,12 +25,12 @@ gitlore_start_push_record() {
 # its stale `origin/live`, so the record is what says a publish happened.
 # Without `-q`: it drops the porcelain status line of a successful push.
 # Prints git's output on failure, for the caller's `$(...)` capture.
-# Args: $1 = store worktree path.
+# Args: $1 = store worktree path, $2 = the sha to send (default: `live`'s).
 gitlore_push_live() {
-  local store="$1" out new
+  local store="$1" out new="${2-}"
   # A store with no `live` leaves `new` empty; the source is then the name, and
   # the push fails and says so.
-  new=$(git -C "$store" rev-parse -q --verify refs/heads/live) || new=""
+  [ -n "$new" ] || new=$(git -C "$store" rev-parse -q --verify refs/heads/live) || new=""
   if out=$(gitlore_git -C "$store" push --porcelain origin "${new:-live}:refs/heads/live" 2>&1); then
     gitlore_record_push "$store" "$new" "$out"
     if gitlore_store_writable "$store"; then
