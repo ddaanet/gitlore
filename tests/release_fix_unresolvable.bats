@@ -133,3 +133,56 @@ follow_remedy() {
   grep -qF 'an edit in progress' memory/MEMORY.md
   [ -z "$(git -C memory stash list)" ]
 }
+
+# A lost tier gitlink recorded only on memory's remote: the take refuses the
+# incoming commit, so resolve reads the remote's `live` as the take does and
+# prints the fast-forward that brings the recording commit local, after which
+# `revert-pin` applies.
+
+@test "a take refuses a tier commit nobody holds that only memory's remote records" {
+  remote_only_lost_pin
+  CMD="$PLUGIN_ROOT/scripts/merge-memory.sh"
+  run --separate-stderr bash "$CMD"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"${lost:0:12}"* ]]
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+}
+
+@test "/gitlore:resolve over a tier commit only memory's remote records does not say healthy, and prints the fast-forward as a command" {
+  remote_only_lost_pin
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
+  [ "$status" -ne 0 ]
+  [[ "$all" != *"healthy"* ]] || { printf 'resolve calls the store healthy:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" == *"${lost:0:12}"* ]] || { printf 'resolve never names %s:\n%s\n' "${lost:0:12}" "$all" >&2; return 1; }
+  [[ "$all" == *"origin/live"* ]] || { printf 'resolve prints no fast-forward from origin/live:\n%s\n' "$all" >&2; return 1; }
+  # It fixes nothing itself.
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
+}
+
+@test "the printed fast-forward brings the recording commit local, and resolve then reverts it" {
+  remote_only_lost_pin
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  run_printed_commands "$(said)" "git -C"
+  [ "$(git -C memory rev-parse live)" = "$recording" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$recording" ]
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  run_printed_commands "$(said)" "revert-pin"
+  [ "$(git -C memory rev-parse live)" != "$recording" ]
+  git -C memory merge-base --is-ancestor "$recording" live
+  [ "$(git -C memory rev-parse live:ddaanet)" = "$(git -C memory rev-parse "$live_before:ddaanet")" ]
+}
+
+@test "revert-pin over a tier commit only memory's remote records refuses with the fast-forward, not 'nothing to revert'" {
+  remote_only_lost_pin
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  all=$(said)
+  [ "$status" -ne 0 ]
+  [[ "$all" != *"nothing to revert"* ]] || { printf 'revert-pin sends the user back to /gitlore:merge:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" == *"${lost:0:12}"* ]] || { printf 'revert-pin never names %s:\n%s\n' "${lost:0:12}" "$all" >&2; return 1; }
+  [[ "$all" == *"origin/live"* ]]
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+}

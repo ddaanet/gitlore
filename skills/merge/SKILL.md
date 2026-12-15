@@ -113,10 +113,10 @@ take repairs from scratch.
   '<t>', and …` means the incoming memory commit records a tier commit the tier
   lacks, and memory was neither moved nor composed. When the line goes on
   `neither the tier nor its remote …`, the checkout that recorded it runs
-  `/gitlore:push`; `/gitlore:merge` then retries. The pin is recorded only on
-  memory's remote, which `/gitlore:resolve` and `revert-pin` do not read, so if
-  that checkout is gone nothing in the plugin is known to revert it: say so
-  rather than sending the user to `/gitlore:resolve`. When it goes on `the tier
+  `/gitlore:push`; `/gitlore:merge` then retries. If the user says that checkout
+  is gone, `/gitlore:resolve` reads the pin on memory's remote, prints the
+  fast-forward of memory's `live` and HEAD to the remote's and then the revert;
+  run neither unless the user confirms. When it goes on `the tier
   has no remote and does not hold it …`, no push can supply the commit: relay the
   line.
 

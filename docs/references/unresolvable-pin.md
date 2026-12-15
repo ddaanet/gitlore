@@ -69,11 +69,13 @@ The remedy is per level.
   publishes the tier commit; the next `/gitlore:merge` then retries. When that
   checkout no longer exists and this checkout's memory index records the pin,
   `/gitlore:resolve` prints the revert command, `resolve.sh revert-pin <tier>`.
-  A pin recorded only on memory's remote, the shape a take refuses, is not one
-  that `/gitlore:resolve` checks or `revert-pin` reverts, since both read the
-  local index and `live`: the recording checkout's `/gitlore:push` is the
-  remedy, and with that checkout gone nothing in the plugin is known to revert
-  it.
+  A pin recorded only on memory's remote, the shape a take refuses, is read the
+  way the take reads it: `/gitlore:resolve` and `revert-pin` fetch memory's
+  `live` and read `origin/live:<tier>` when memory's `HEAD` and `live` sit under
+  it. The report prints the fast-forward of memory's `live` and `HEAD` to
+  `origin/live` as a verbatim command, then the revert; neither command is run
+  for the user, and `revert-pin` over that state refuses with the same
+  fast-forward rather than saying there is nothing to revert.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;

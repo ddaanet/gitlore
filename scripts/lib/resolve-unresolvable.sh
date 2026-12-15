@@ -25,6 +25,44 @@ gitlore_tier_pin_absent() {
   printf '%s\n' "$pin"
 }
 
+# Print the commit memory's `origin/live` records for tier $2 when this checkout
+# of the tier does not hold it, and nothing otherwise: the lost gitlink a take
+# refuses and only the remote records. Read only when memory's HEAD and `live`
+# both sit under `origin/live`, so the remedy is a fast-forward; a fork is the
+# gates' to prepare. Local only: the fetches are the caller's.
+# Args: $1 = memory worktree path, $2 = tier path.
+gitlore_remote_pin_absent() {
+  local mempath="$1" tier="$2" pin ref=refs/remotes/origin/live
+  [ -e "$mempath/$tier/.git" ] || return 0
+  pin=$(git -C "$mempath" rev-parse -q --verify "$ref:$tier") || return 0
+  # Already recorded here: the index check and the revert own it.
+  [ "$pin" != "$(git -C "$mempath" rev-parse -q --verify ":$tier" || true)" ] || return 0
+  git -C "$mempath" merge-base --is-ancestor HEAD "$ref" || return 0
+  if git -C "$mempath" rev-parse -q --verify refs/heads/live >/dev/null; then
+    git -C "$mempath" merge-base --is-ancestor refs/heads/live "$ref" || return 0
+  fi
+  git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null && return 0
+  printf '%s\n' "$pin"
+}
+
+# Fetch memory's remote `live` into `origin/live`, as a take does before it
+# reads it; a store with no remote has none to read.
+# Args: $1 = memory worktree path.
+gitlore_fetch_memory_live() {
+  gitlore_store_has_no_remote "$1" && return 0
+  gitlore_git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
+}
+
+# The verbatim commands that bring memory's `live` and HEAD to `origin/live`,
+# one `gitlore:` line each. `push .` is fast-forward checked.
+# Args: $1 = memory worktree path.
+gitlore_fast_forward_to_remote_lines() {
+  local mempath="$1" repo
+  repo=$(git rev-parse --show-toplevel)
+  printf 'gitlore:   cd "%s" && git -C "%s" push -q . refs/remotes/origin/live:refs/heads/live\n' "$repo" "$mempath"
+  printf 'gitlore:   cd "%s" && git -C "%s" checkout -q --detach live' "$repo" "$mempath"
+}
+
 # Print the commit the parent's index records for memory when the memory store
 # does not hold it, and nothing otherwise. Run from the parent's root.
 # Args: $1 = memory worktree path.
@@ -43,9 +81,10 @@ gitlore_parent_pin_absent() {
 # config chose: the `user` line shows them, their userinfo stripped, and the
 # `agent` line says the user has them.
 # Args: $1 = memory worktree path, $2 = tier path, $3 = the recorded commit,
-# $4 = `user` or `agent`.
+# $4 = `user` or `agent`, $5 = `remote` when only memory's `origin/live` records
+# the commit (default: memory's own index does).
 gitlore_unresolvable_tier_report() {
-  local mempath="$1" tier="$2" pin="$3" channel="$4" remote recorded where
+  local mempath="$1" tier="$2" pin="$3" channel="$4" source="${5-local}" remote recorded where
   remote=$(git -C "$mempath/$tier" config --get remote.origin.url || true)
   if [ -z "$remote" ]; then
     where="this checkout of the tier does not hold, and the tier has no remote"
@@ -61,6 +100,11 @@ gitlore_unresolvable_tier_report() {
     else
       where="$where; $mempath/.gitmodules names $(gitlore_url_for_display "$recorded") for the tier, a different repo"
     fi
+  fi
+  if [ "$source" = remote ]; then
+    printf "gitlore: memory's remote records tier '%s' at %s, a commit %s. A take of it is refused, and nothing composes over it. The checkout that recorded it publishes it with /gitlore:push; if that checkout no longer exists, bring memory's live and HEAD to the remote's, then revert the memory commit that recorded it, which /gitlore:resolve does not do for you.\n" \
+      "$tier" "${pin:0:12}" "$where"
+    return 0
   fi
   printf "gitlore: memory records tier '%s' at %s, a commit %s. Nothing composes over it. The checkout that recorded it publishes it with /gitlore:push; if that checkout no longer exists, /gitlore:resolve reverts the memory commit that recorded it.\n" \
     "$tier" "${pin:0:12}" "$where"
@@ -139,27 +183,44 @@ gitlore_same_repo_url() {
 # its remote holds is a take's business, not an integrity error.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
-  local mempath="$1" tier pin found=0 repo root revert
+  local mempath="$1" tier pin found=0 repo root revert source who
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+  gitlore_fetch_memory_live "$mempath"
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
+    source=local
+    who=memory
     pin=$(gitlore_tier_pin_absent "$mempath" "$tier")
+    if [ -z "$pin" ]; then
+      source=remote
+      who="memory's remote"
+      pin=$(gitlore_remote_pin_absent "$mempath" "$tier")
+    fi
     [ -n "$pin" ] || continue
     if ! gitlore_tier_fetch_live "$mempath/$tier"; then
       found=1
-      echo "gitlore: memory records tier '$tier' at ${pin:0:12}, a commit this checkout of the tier does not hold, and the fetch from the tier's remote failed, so whether the remote holds it cannot be told. Nothing composes over it; make the remote reachable, then run /gitlore:resolve again." >&2
+      echo "gitlore: $who records tier '$tier' at ${pin:0:12}, a commit this checkout of the tier does not hold, and the fetch from the tier's remote failed, so whether the remote holds it cannot be told. Nothing composes over it; make the remote reachable, then run /gitlore:resolve again." >&2
       continue
     fi
-    pin=$(gitlore_tier_pin_absent "$mempath" "$tier")
+    if [ "$source" = local ]; then
+      pin=$(gitlore_tier_pin_absent "$mempath" "$tier")
+    else
+      pin=$(gitlore_remote_pin_absent "$mempath" "$tier")
+    fi
     [ -n "$pin" ] || continue
     found=1
     revert="gitlore: once no checkout holds it, revert the memory commit that recorded it on live, keeping it in history:
 gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")"
+    if [ "$source" = remote ]; then
+      revert="gitlore: once no checkout holds it, bring memory's live and HEAD to the remote's, then revert the memory commit that recorded it on live, keeping it in history:
+$(gitlore_fast_forward_to_remote_lines "$mempath")
+gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")"
+    fi
     gitlore_say_for_agent_or_user \
-      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent)
+      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")
 $revert" \
-      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" user)
+      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" user "$source")
 $revert" >&2
   done < <(gitlore_tier_paths "$mempath")
 
@@ -231,6 +292,18 @@ gitlore:   cd \"$repo\" && git -C \"$mempath\" stash pop" >&2
   if [ "$head" != "$live" ]; then
     echo "gitlore: memory's HEAD is not on its live; run /gitlore:merge first. Nothing was reverted." >&2
     return 1
+  fi
+  # A lost gitlink only the remote records is no commit `live` holds: the way
+  # out is the fast-forward, then this again.
+  gitlore_fetch_memory_live "$mempath"
+  lost=$(gitlore_remote_pin_absent "$mempath" "$tier")
+  if [ -n "$lost" ] && gitlore_tier_fetch_live "$mempath/$tier"; then
+    lost=$(gitlore_remote_pin_absent "$mempath" "$tier")
+    if [ -n "$lost" ]; then
+      echo "gitlore: memory's remote records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's live does not have that record yet. Bring memory's live and HEAD to the remote's, then run revert-pin again. Nothing was reverted.
+$(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
+      return 1
+    fi
   fi
   if ! lost=$(git -C "$mempath" rev-parse -q --verify "live:$tier"); then
     echo "gitlore: memory's live records no commit for tier '$tier'; nothing was reverted." >&2

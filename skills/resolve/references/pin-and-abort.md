@@ -21,7 +21,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   recorded it runs `/gitlore:push`, which publishes it. If the user says that
   checkout no longer exists, `/gitlore:resolve`'s output carries, after the
   report, a `once no checkout holds it` line and then, last, the command that
-  reverts the memory commit which recorded it; the `SessionStart` report
+  reverts the memory commit which recorded it. When the report opens `memory's
+  remote records tier`, memory's own `live` does not record the commit yet: the
+  line names two commands first, the fast-forward of memory's `live` and HEAD to
+  `origin/live`, to run in order before the revert; the `SessionStart` report
   carries no command, so run `/gitlore:resolve` to get it. The report prints
   the command with its absolute paths; run that line as printed. It reads:
 

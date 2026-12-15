@@ -121,3 +121,29 @@ parent_pin_nobody_holds() {
   git -C memory rev-parse -q --verify "${lost}^{commit}" >/dev/null && return 1
   return 0
 }
+
+# A memory commit on the memory remote's `live` that records tier ddaanet at a
+# commit no repository holds, which this checkout never fetched: the state a
+# second checkout meets when the recording one is gone. Local `live` and HEAD
+# stay behind it. Leaves $lost, $recording (the remote commit) and $live_before.
+remote_only_lost_pin() {
+  take_base_store
+  live_before=$(git -C memory rev-parse live)
+  lost=$(unpublished_tier_commit ddaanet)
+  recording=$(memory_remote_records ddaanet "$lost" "- [lost](ddaanet/lost.md) — held by one checkout only")
+  git -C memory rev-parse -q --verify "${recording}^{commit}" >/dev/null && return 1
+  git -C memory/ddaanet rev-parse -q --verify "${lost}^{commit}" >/dev/null && return 1
+  return 0
+}
+
+# Run, in order, every `cd "<dir>" && ...` command in $1 that mentions $2, as
+# the user pastes them.
+run_printed_commands() {
+  local text="$1" word="$2" cmd
+  while IFS= read -r cmd; do
+    [ -n "$cmd" ] || continue
+    bash -c "$cmd" || return 1
+  done < <(printf '%s\n' "$text" \
+    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p' \
+    | grep -F -- "$word" || true)
+}
