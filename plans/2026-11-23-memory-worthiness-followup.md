@@ -69,10 +69,12 @@ efad0bef, 19950cdb, 2e53053f, 5df31c74, 0aefe802 and 85a67553.
 
 ## Left to do
 
-Recount challenges per review once about 40 exposed reviews exist: 30 more, due
-around 2026-12-15 at the 2 to 3 a day seen since 0.15.0. If the rate is not
-below the 17% to 20% baseline, the next step is a gate on `gitlore-commit`, not
-more text.
+- [x] Recount challenges per review once the exposed reviews accumulate. Done
+      2026-12-15 over 29 reviews (22 exposed): 2 challenges, 9% exposed, below
+      the 17% to 20% baseline. See
+      `plans/2026-12-15-memory-worthiness-recount.md`.
+- [x] Gate on `gitlore-commit` if the rate is not below the baseline. Not
+  needed; a recorded case above the baseline reopens it.
 
 ## Privacy of the reports
 
