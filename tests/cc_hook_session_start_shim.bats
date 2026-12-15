@@ -39,7 +39,7 @@ assert_copy_notice() {
   jq -e --arg p "$shim" '[.systemMessage | split("\n\n")[] | select(contains("launcher shim"))] | length == 1 and (.[0] | contains($p))' <<<"$output"
   jq -e --arg p "$shim" '[.hookSpecificOutput.additionalContext | split("\n\n")[] | select(contains("launcher shim"))] | length == 1 and (.[0] | contains($p))' <<<"$output"
   cmd=$(printed_copy_command)
-  [[ "$cmd" == cp\ * ]]
+  [[ "$cmd" == tmp=\$\(mktemp\ * ]]
   # Verbatim, from an unrelated directory: what the reader does with it.
   (cd / && eval "$cmd")
   cmp -s "$shim" "$PLUGIN_ROOT/scripts/install/launcher-shim"
@@ -78,5 +78,16 @@ assert_copy_notice() {
   (cd / && eval "$cmd")
   [ "$(cksum < "$BATS_TEST_TMPDIR/dotfiles-claude")" = "$before" ]
   [ ! -L .gitlore/bin/claude ]
+  cmp -s .gitlore/bin/claude "$PLUGIN_ROOT/scripts/install/launcher-shim"
+}
+
+@test "the printed copy does not write through a planted symlink beside the shim" {
+  install_old_shim .gitlore/bin/claude
+  printf 'precious\n' > "$BATS_TEST_TMPDIR/victim"
+  ln -s "$BATS_TEST_TMPDIR/victim" .gitlore/bin/claude.new
+  start_session
+  cmd=$(printed_copy_command)
+  (cd / && eval "$cmd")
+  [ "$(cat "$BATS_TEST_TMPDIR/victim")" = precious ]
   cmp -s .gitlore/bin/claude "$PLUGIN_ROOT/scripts/install/launcher-shim"
 }
