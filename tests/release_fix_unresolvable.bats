@@ -186,3 +186,16 @@ follow_remedy() {
   [[ "$all" == *"origin/live"* ]]
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
 }
+
+@test "revert-pin's uncommitted-changes refusal says the commit yields where the take would refuse, not that it is refused over the pin" {
+  tier_gitlink_nobody_holds
+  printf 'a new fact\n' > memory/new-fact.md
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"uncommitted changes"* ]]
+  [[ "$stderr" == *"yields where the take would refuse for uncommitted changes"* ]] || {
+    printf 'the refusal does not say the commit yields:\n%s\n' "$stderr" >&2
+    return 1
+  }
+  [[ "$stderr" != *"refused over the lost pin"* ]]
+}

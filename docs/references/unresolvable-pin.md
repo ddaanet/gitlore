@@ -98,8 +98,9 @@ lines. It refuses, saying why and changing nothing, when
   uncommitted changes (the tier paths excepted, since the lost tier is off the
   recorded commit by definition and a revert writes no tier's worktree); the
   uncommitted-changes refusal prints the stash, revert and stash-pop commands,
-  since a memory commit is refused over the lost pin, and says the stash-pop
-  runs whether or not the revert went through;
+  since a memory commit yields where the take would refuse for uncommitted
+  changes (D50) and so cannot clean the tree, and says the stash-pop runs
+  whether or not the revert went through;
 - memory's `HEAD` is not on its `live`;
 - `live` records no commit for the tier, the tier holds the commit after a fetch
   (then `/gitlore:merge` is the remedy), the fetch of the tier's remote failed
@@ -119,12 +120,14 @@ shows the full diff. Publishing the revert is `/gitlore:push`'s.
 **D79 — An unresolvable pin is an integrity error at every level**
 
 A recorded commit that the repository which should hold it lacks composes
-nothing and has nothing recorded under it. Two ways to get there exist for a
-tier gitlink: `gitlore_push_stores` pushes every tier before memory and stops on
-a tier failure, so only `--no-verify` or a raw push in memory records a tier
-commit its remote never received; and a tier remote that lost the commit. The
-parent's pin is reached by a pull request that carries a pin its memory has not
-published.
+nothing and has nothing recorded under it. The memory commit yields where the
+take would refuse for uncommitted changes (D50): it records root's own changes
+over the unchanged lost gitlink, and records nothing under it. Two ways to get
+there exist for a tier gitlink: `gitlore_push_stores` pushes every tier before
+memory and stops on a tier failure, so only `--no-verify` or a raw push in
+memory records a tier commit its remote never received; and a tier remote that
+lost the commit. The parent's pin is reached by a pull request that carries a
+pin its memory has not published.
 
 My human partner's calls. The take still takes the tiers, then refuses the root
 merge without moving or composing anything, and the compose takes no fallback

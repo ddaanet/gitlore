@@ -50,10 +50,11 @@ merge is first parent. [branch-model.md](references/branch-model.md)
   prepares the merge and its rerun publishes it
   ([publishing-divergence.md](references/publishing-divergence.md))
 - **D79** — an unresolvable pin, a recorded commit its repository lacks, is an
-  integrity error at every level: nothing composes or is recorded over it; a
-  tier gitlink is published by the checkout that recorded it or reverted whole
-  by `/gitlore:resolve`, and the parent's pin on memory has no command
-  ([unresolvable-pin.md](references/unresolvable-pin.md))
+  integrity error at every level: nothing composes or is recorded over it, and
+  the memory commit yields where the take would refuse for uncommitted changes
+  (D50); a tier gitlink is published by the checkout that recorded it or
+  reverted whole by `/gitlore:resolve`, and the parent's pin on memory has no
+  command ([unresolvable-pin.md](references/unresolvable-pin.md))
 - **D81** — `resolve.sh abort-merge` restores a prepared merge under git's
   `reset --merge` contract, aimed at the pending commit
   ([merge-state-recovery.md](references/merge-state-recovery.md))
