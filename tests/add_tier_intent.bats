@@ -245,3 +245,67 @@ sys.exit(os.WEXITSTATUS(st))
   [[ "$output" == *"memory submodule"* ]]
 }
 
+# --- a store mid-merge -----------------------------------------------------
+
+# Leave the git store $1 holding a merge nobody prepared: MERGE_HEAD set, no
+# gitlore merge state file.
+hand_run_merge() {
+  local store="$1"
+  git -C "$store" -c user.email=t@t -c user.name=t checkout -q -b side
+  echo a > "$store/side.md"
+  git -C "$store" add side.md
+  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m side
+  git -C "$store" checkout -q -
+  echo b > "$store/ours.md"
+  git -C "$store" add ours.md
+  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m ours
+  git -C "$store" -c user.email=t@t -c user.name=t merge -q --no-commit --no-ff side
+  git -C "$store" rev-parse -q --verify MERGE_HEAD >/dev/null
+}
+
+@test "add-tier: a merge gitlore prepared is refused naming /gitlore:resolve" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  # A prepared merge is a state file in the store's gitdir; its content is not read here.
+  printf '{}\n' > "$(git -C memory rev-parse --git-path gitlore-merge-state)"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nothing was mounted"* ]]
+  [[ "$output" == *"/gitlore:resolve"* ]]
+  [[ "$output" != *"merge --abort"* ]]
+  [ ! -e memory/ddaanet ]
+}
+
+@test "add-tier: a hand-run merge is refused with look-then-abort wording, not /gitlore:resolve" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  hand_run_merge memory
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nothing was mounted"* ]]
+  [[ "$output" == *"did not prepare"* ]]
+  [[ "$output" == *"git -C \"memory\" status --short"* ]]
+  [[ "$output" == *"git -C \"memory\" merge --abort"* ]]
+  [[ "$output" == *"only if the user confirms"* ]]
+  [[ "$output" != *"/gitlore:resolve"* ]]
+  [ ! -e memory/ddaanet ]
+  git -C memory rev-parse -q --verify MERGE_HEAD >/dev/null   # left untouched
+}
+
+@test "add-tier: a hand-run merge in a mounted tier names that tier's store" {
+  make_parent_with_memory
+  make_tier_in_memory ddaanet
+  bare=$(make_tier_remote other)
+  write_intent "mode=mount" "name=other" "url=$bare"
+  hand_run_merge memory/ddaanet
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"git -C \"memory/ddaanet\" merge --abort"* ]]
+  [[ "$output" != *"/gitlore:resolve"* ]]
+  [ ! -e memory/other ]
+}

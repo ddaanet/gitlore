@@ -67,7 +67,7 @@ assert_nothing_mounted() {
   [ "$(git -C memory rev-parse HEAD)" = "$before" ]
 }
 
-@test "add-tier: a memory store with MERGE_HEAD set refuses the mount and names /gitlore:resolve" {
+@test "add-tier: a memory store with MERGE_HEAD and no state file refuses the mount with look-then-abort wording" {
   make_parent_with_memory
   # A side commit adding a file, so the merge stages work and the store reads
   # as pending: the arm that used to exit 0 with the mount in the merge's index.
@@ -83,7 +83,9 @@ assert_nothing_mounted() {
 
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"/gitlore:resolve"* ]]
+  [[ "$output" == *"did not prepare"* ]]
+  [[ "$output" == *"git -C \"memory\" merge --abort"* ]]
+  [[ "$output" != *"/gitlore:resolve"* ]]
   assert_nothing_mounted
   git -C memory rev-parse -q --verify MERGE_HEAD >/dev/null
 }

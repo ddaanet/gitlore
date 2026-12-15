@@ -117,9 +117,12 @@ the script cannot pick its own caller's file. It records the pre-run state
 instead and, after the mount, moves every baseline file equal to that state to
 the post-run state; a differing baseline belongs to another batch and is left
 alone, and none is created or deleted (`scripts/add-tier.sh`). Before any write
-it refuses, naming `/gitlore:resolve`, while the memory store or any mounted
-tier holds a merge that has not landed, and whatever the compose pass would
-refuse on the stores already mounted.
+it refuses while the memory store or any mounted tier holds a merge that has not
+landed, and whatever the compose pass would refuse on the stores already
+mounted. A merge gitlore prepared (its state file exists) is refused naming
+`/gitlore:resolve`; a merge nobody prepared (`MERGE_HEAD`, no state file), which
+`/gitlore:resolve` does not complete, gets session start's wording: look at the
+store, and `git merge --abort` only on the user's confirmation.
 
 *The network and the sandbox (probe, Claude Code 2.1.316).* From the agent's
 command sandbox, `git submodule add` of a GitHub https url, `git submodule add`

@@ -38,6 +38,9 @@ source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 # check_url.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
+# gitlore_add_tier_merge_refusal.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-merge.sh"
 # gitlore_add_tier_seed_remote.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-seed.sh"
@@ -88,7 +91,7 @@ if [ -t 0 ]; then no_intent; fi
 # would land in the merge's index (root) or be composed over a store whose merge
 # has not landed (tier), and be lost or carried by whichever way the merge ends.
 if gitlore_any_store_mid_merge "$mempath"; then
-  die "the memory store or a mounted tier holds a merge that has not landed, so nothing was mounted. Run /gitlore:resolve to land or abort it, then add the tier again."
+  die "$(gitlore_add_tier_merge_refusal "$mempath")"
 fi
 
 # Whatever the compose pass would refuse on the stores already mounted is
