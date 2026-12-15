@@ -23,8 +23,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Report a stale launcher shim at session start: a per-repo `.gitlore/bin/claude` or the global shim that differs from `scripts/install/launcher-shim` gets a verbatim copy command, never a rewrite; the shim's own failure message names the repair. Check the other installed shims first, read-only. Section "Installed launcher shims are never refreshed" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
-- Re-authored recorded tier commit: re-probe `move_tier_diverged_off_pin` for the real `/gitlore:merge` and checkout-remedy output, then make the remedy first name `git -C <tier> branch <name> HEAD` to keep the re-authored commit reachable. `/gitlore:merge` stays unchanged. Section "Re-authored recorded tier commit" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass; if the merge loops rather than stalls, it returns as a design question.
-
 - Reword the D79 text and the `revert-pin` dirty-memory message (`scripts/lib/resolve-unresolvable.sh:223`, "a memory commit is refused over the lost pin") to say the commit yields where the take would refuse for uncommitted changes (D50). Section "After the pin guard yield" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
 - Fold `docs/decisions.md` into the hub (`docs/design.md`): design.md plus decisions.md are 38162 bytes against the 20000 cap, so a bullet audit moves 18162+ bytes of argument to reference nodes and two tools are retargeted. Plan `plans/2026-10-31-hub-keeps-conclusions.md`. Trigger: now, my human partner wants it done as soon as possible.

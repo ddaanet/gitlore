@@ -76,6 +76,14 @@ teardown() { teardown_tmp_repo; }
   [[ "$output" == *"tier 'ddaanet' is checked out at ${moved:0:12}"* ]]
   [[ "$output" == *"the memory store records ${pinned:0:12}"* ]]
   [[ "$output" == *"git -C \"$abs\" checkout --detach $pinned"* ]]
+  # The checkout leaves the re-authored commit to the reflog alone, so the
+  # remedy first names the branch that keeps it reachable.
+  keep="git -C \"$abs\" branch reauthored-${moved:0:12} HEAD"
+  [[ "$output" == *"$keep"* ]]
+  before=${output%%"$keep"*}
+  after=${output#*"$keep"}
+  [[ "$before" != *"checkout --detach"* ]]
+  [[ "$after" == *"checkout --detach $pinned"* ]]
   [[ "$output" != *"ahead"* ]]
 }
 
