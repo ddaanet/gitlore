@@ -185,6 +185,20 @@ check_pre_push_memory_commit() {
   assert_remote_live "$MEMORY_REMOTE" memory
 }
 
+# No fetch can record what the remote gained, so nothing local says the tier is
+# behind. Its push is refused, and the take that refusal runs fails at its own
+# fetch: the run fails rather than calling the tier up to date.
+@test "gitlore-push from a read-only tier behind its remote does not call it up to date" {
+  take_base_store ddaanet
+  push_tier_fact ddaanet >/dev/null
+  freeze_stores ddaanet
+  run bash "$CMD"
+  printf 'status=%s\n%s\n' "$status" "$output"
+  [ "$status" -ne 0 ]
+  [[ "$output" != *"already up to date"* ]]
+  [[ "$output" != *"published "* ]]
+}
+
 # A writable gitdir: the run takes what it was behind on, then pushes each store
 # as up to date, which is no publish and no "up to date" either.
 @test "gitlore-push that only took upstream does not call every store up to date" {

@@ -23,12 +23,12 @@ gitlore_start_push_record() {
 # its stale `origin/live`, so the record is what says a publish happened.
 # Without `-q`: it drops the porcelain status line of a successful push.
 # Prints git's output on failure, for the caller's `$(...)` capture.
-# Args: $1 = store worktree path.
+# Args: $1 = store worktree path, $2 = the sha to send (default: `live`'s).
 gitlore_push_live() {
-  local store="$1" out new
+  local store="$1" out new="${2-}"
   # A store with no `live` leaves `new` empty; the source is then the name, and
   # the push fails and says so.
-  new=$(git -C "$store" rev-parse -q --verify refs/heads/live) || new=""
+  [ -n "$new" ] || new=$(git -C "$store" rev-parse -q --verify refs/heads/live) || new=""
   if out=$(gitlore_git -C "$store" push --porcelain origin "${new:-live}:refs/heads/live" 2>&1); then
     gitlore_record_push "$store" "$new" "$out"
     if gitlore_store_writable "$store"; then

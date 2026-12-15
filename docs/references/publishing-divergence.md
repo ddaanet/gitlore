@@ -30,12 +30,15 @@ writable: the push lands, and nothing local can record it.
 `scripts/lib/resolve-push-result.sh` holds the one push every store goes
 through, `gitlore_push_live`:
 `git push --porcelain origin <sha>:refs/heads/live`, without `-q`, which drops
-the status line of a successful push. Each successful push appends
-`<old> <new> <store path>` to the file `GITLORE_PUSH_RECORD` names: `<old>` is
-the remote's tip from the status line, `-` for a branch the push created,
-`<new>` the pushed sha when the remote was up to date. It is a file because a
-tier push runs inside `$(...)`. One run can push a store more than once, so the
-range a store moved is the first `<old>` to the last `<new>`.
+the status line of a successful push. A tier sends its `live`; memory sends its
+HEAD, which the preflight found `live` on, because the memory store's worktrees
+share `live` and another can commit onto it mid-push, recording a tier commit
+only its own tier clone holds (`tests/push_live_race.bats`). Each successful
+push appends `<old> <new> <store path>` to the file `GITLORE_PUSH_RECORD` names:
+`<old>` is the remote's tip from the status line, `-` for a branch the push
+created, `<new>` the pushed sha when the remote was up to date. It is a file
+because a tier push runs inside `$(...)`. One run can push a store more than
+once, so the range a store moved is the first `<old>` to the last `<new>`.
 
 `push-memory.sh` reports a store as published from that range. For a store it
 sent nothing to, a remote tip that the store's `live`, or its HEAD when it had

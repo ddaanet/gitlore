@@ -32,7 +32,7 @@ gitlore: the commit was aborted because git could not read the status of $file. 
 # ordering guarantee below cannot drift between the two entry points.
 # Args: $1 = memory worktree path.
 gitlore_push_stores() {
-  local mempath="$1" tier tierpath tier_err push_err pushed
+  local mempath="$1" tier tierpath tier_err push_err pushed memhead
 
   # Never publish on top of a half-finished merge, at any level, nor past a dirty
   # tier that has something to take: the same preflight every take runs.
@@ -212,8 +212,15 @@ gitlore_push_stores() {
   # quota). Those used to land in the divergence branch and start a bogus merge
   # resolution with git's actual explanation thrown away. Keeping the text lets the
   # fall-through report the real cause.
+  #
+  # What goes out is HEAD's sha, which the check above found `live` on. The
+  # memory store's worktrees share `live`, and another one can commit onto it
+  # during the fetch above, recording a tier commit only its own tier clone
+  # holds: sending `live` then would publish a pin its tier's remote lacks.
+  # HEAD is this worktree's own, and the loop above published its tiers.
   push_err=""
-  if push_err=$(gitlore_push_live "$mempath"); then
+  memhead=$(git -C "$mempath" rev-parse HEAD) || return 1
+  if push_err=$(gitlore_push_live "$mempath" "$memhead"); then
     return 0
   fi
 

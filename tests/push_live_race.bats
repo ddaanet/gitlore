@@ -9,6 +9,8 @@ load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/merge-memory
+load helpers/take-order
+load helpers/push-fixtures
 
 # Push memory with a `git` on PATH that advances memory's `live` just before the
 # push itself runs, then print the push record.
@@ -68,4 +70,53 @@ STUB
   printf '%s\n' "$output"
   [ "$status" -eq 1 ]
   [[ "$output" == *"src refspec live does not match any"* ]]
+}
+
+# Another worktree's memory commit, made between the tier loop's pushes and
+# memory's own: a child of memory's `live` recording a ddaanet commit made in
+# that worktree's tier clone and never pushed. Echoes the memory commit's sha.
+other_worktree_commit() {
+  local tiersha idx
+  tiersha=$(git -C memory/ddaanet commit-tree -p live -m "unpushed elsewhere" 'live^{tree}')
+  idx="$BATS_TEST_TMPDIR/other-index"
+  GIT_INDEX_FILE="$idx" git -C memory read-tree live
+  GIT_INDEX_FILE="$idx" git -C memory update-index --cacheinfo "160000,$tiersha,ddaanet"
+  git -C memory commit-tree -p live -m "record elsewhere" \
+    "$(GIT_INDEX_FILE="$idx" git -C memory write-tree)"
+}
+
+# Run gitlore-push with a `git` on PATH that moves memory's `live` onto $1 at
+# memory's first fetch, which follows the tier loop.
+push_while_other_worktree_commits() {
+  local fakebin="$BATS_TEST_TMPDIR/fakebin"
+  mkdir -p "$fakebin"
+  cat > "$fakebin/git" <<'STUB'
+#!/bin/sh
+case " $* " in
+  *" -C memory fetch "*)
+    if [ ! -e "$OTHER_DONE" ]; then
+      : > "$OTHER_DONE"
+      "$REAL_GIT" -C memory update-ref refs/heads/live "$OTHER" || exit 99
+    fi
+    ;;
+esac
+exec "$REAL_GIT" "$@"
+STUB
+  chmod +x "$fakebin/git"
+  REAL_GIT=$(command -v git) OTHER="$1" OTHER_DONE="$BATS_TEST_TMPDIR/other-done" \
+    PATH="$fakebin:$PATH" bash "$CMD"
+}
+
+@test "memory committed elsewhere after the tier loop is not published over an unpushed tier" {
+  take_base_store ddaanet
+  local_tier_commit_recorded ddaanet fresh.md
+  other=$(other_worktree_commit)
+  run push_while_other_worktree_commits "$other"
+  printf '%s\n' "$output"
+  [ -e "$BATS_TEST_TMPDIR/other-done" ]
+  [ "$(git -C memory rev-parse live)" = "$other" ]
+  [ "$status" -eq 0 ]
+  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$(git -C memory rev-parse HEAD)" ]
+  pin=$(git --git-dir="$MEMORY_REMOTE" rev-parse live:ddaanet)
+  git --git-dir="$TMP_REPO/.bare-ddaanet.git" cat-file -e "$pin^{commit}"
 }
