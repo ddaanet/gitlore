@@ -125,7 +125,8 @@ in
 *Rejected:* a tip amend to re-pin memory · composing at the commit · committing
 through a tier ahead of its pin · a marker file recording landed tiers for the
 retry · a CI check · a post-merge warning · a one-shot config override · a url
-check in `pre-push`.
+check in `pre-push` · a commit-only yield · recording the tier with composed
+lines at the commit.
 
 **Memory entry points** — satisfying FR11 and FR8 with no parent commit or push
 in flight.

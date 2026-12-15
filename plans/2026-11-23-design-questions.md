@@ -1,14 +1,7 @@
 # Design questions
 
-Held for a design pass, not dispatchable as they stand. The rest is in
-`TODO.md`.
-
-## Gate line in a tracked hook file
-
-The gate line install wires into a tracked hook file is unguarded, so a teammate
-without gitlore, CI, or a fresh clone before its first session has pushes fail
-with "not found". Guarding it (`[ ! -x gate ] || gate "$@"`) would instead skip
-publication silently. Open, not decided.
+Decided in the 2026-12-15 design pass; each section ends with its decision and
+the `TODO.md` entry carries the work. The rest is in `TODO.md`.
 
 ## Cross-repo parent-merge story
 
@@ -48,6 +41,12 @@ integration on a named branch of the memory remote rather than on `live`. How
 such a branch is integrated is deferred until an outside contributor's memory
 first arrives.
 
+Decision, 2026-12-15: deferred until the first outside contributor's PR carries
+a memory pin or module URL. A tier pin held only on a remote branch other than
+`live` reads as unresolvable at SessionStart and in `/gitlore:resolve`, which
+fetch `origin live` only (the no-pin-loop plan); that is the same case and is
+designed with this one.
+
 ## Lost tier gitlink recorded only on the remote
 
 A lost tier gitlink recorded only on memory's remote has no remedy once its
@@ -65,12 +64,10 @@ refusal. The way out is by hand: fast-forward memory's `live` and HEAD to
 push cannot produce the state; a raw push in memory, or a tier remote rewound
 and collected, does. Needs a design: no command gitlore prints leads out.
 
-## Recovered tier merge composed inside a gate
-
-`gitlore_adopt_recovered_merge` (scripts/lib/resolve-recovery-repair.sh) still
-composes a recovered tier merge up and stages the pair inside a gate, the
-per-tier root write this plan replaced with the end-of-run compose; align it or
-record why it stays.
+Decision, 2026-12-15: `gitlore_resolve_check_pins` and `revert-pin` read
+`origin/live:<tier>` as the take does, and `/gitlore:resolve` reports the state
+with the fast-forward of memory's `live` and HEAD to `origin/live` as a verbatim
+command. It fixes nothing itself, and adds no command.
 
 ## Abort for a prepared tier merge
 
@@ -80,11 +77,12 @@ prepared tier merge has no abort command (the plan's mid-merge row gives both
 commands for a module). Decide whether abort-merge takes a tier, or whether the
 tier's abort stays a hand `git merge --abort`.
 
-## Tier pin held only on a branch other than `live`
-
-A tier pin held only on a remote branch other than `live` reads as unresolvable
-at SessionStart and in `/gitlore:resolve`, since both fetch `origin live` only,
-as the no-pin-loop plan prescribes.
+Decision, 2026-12-15: no `abort-merge` argument. Probed in a bats fixture: a
+hand `git -C <tier> merge --abort` leaves the state file, and the next
+`resolve.sh` run discards it as cleared out from under gitlore, then prepares
+the merge again while the divergence stands, as `abort-merge` does at the root.
+The tier's SessionStart notice and the resolve skill's abandon section name the
+hand command.
 
 ## Output channels
 
@@ -94,6 +92,10 @@ stdout; my human partner's rule is all-stdout for a script with no pipeable data
 stream, separate streams only when there is one (brief in
 plugin-craft/inbox/2026-11-07-brief-agent-output-channels.md). A sweep of the
 scripts and their tests, decided as a design change, not slice by slice.
+
+Decision, 2026-12-15: deferred. The agent sees both streams of its Bash call, so
+nothing is lost today. Trigger: a harness or channel seen dropping stderr from
+an agent's report.
 
 ## Tier moves a take or resolve leaves unrecorded
 
@@ -111,6 +113,11 @@ hand-built root line under an unmounted prefix. The rule "every exit of a take
 run records the tiers it moved" covers the first two only and, on a clean root
 behind `origin/live`, manufactures a divergence (observed).
 
+Decision, 2026-12-15: deferred, together with the next section. Trigger: a
+session reports a refused memory commit, or a "state is healthy" line, that one
+`/gitlore:merge` then changes. Re-probe from a fixture first, since the probe's
+report is gone.
+
 ## A push with one unreachable tier
 
 `scripts/push-memory.sh:96` calls `gitlore_take_tiers` bare under `set -e`: a
@@ -122,6 +129,9 @@ plain downed remote alone does not reach it) exits the script 2 before
 unreachable tier leaves a taken tier ahead of its pin until the next
 `/gitlore:merge` records it (a detour, not a loop). Decide whether the push also
 carries the 2 to its end compose.
+
+Decision, 2026-12-15: same class as the section above; deferred with it, and the
+push keeps exiting 2 without a recording compose.
 
 ## Unrecorded tier after a failed fetch
 
@@ -136,6 +146,14 @@ manufactures a divergence on a clean root known behind `origin/live`; staging
 only, never committing, when root is known behind is the alternative. Probe body
 at /tmp/claude/d78-probe/probe.bats (helpers symlinked; copy into tests/ to
 run), to become the pin in tests/merge_memory_tiers.bats.
+
+Decision, 2026-12-15: when a tier's fetch failed (rc 2 carried) and root hits
+the unresolvable-gitlink refusal, the compose runs staging only and never
+commits, which records the moved tier without manufacturing a divergence on a
+clean root behind `origin/live`, as `gitlore_adopt_recovered_merge` stages
+without a bookkeeping commit. Not behind: the existing path. The probe is gone:
+rebuild its case (tier A taken, tier B's remote down, root clean and behind) as
+the pin in `tests/merge_memory_tiers.bats`.
 
 ## Cleanups deferred by the 2026-11-10 `/simplify`
 
@@ -166,6 +184,10 @@ Cleanup proposals the 2026-11-10 release `/simplify` deferred as design calls
 - the scratch-clone test fixture is copied about ten times across helpers and
   suites
 
+Decision, 2026-12-15: all eight are kept, each as its own `TODO.md` entry and
+its own commit, triggered by the fixes of the lost-gitlink and failed-fetch
+sections landing, which edit the same files.
+
 ## After the pin guard yield
 
 Open after the pin guard yield (the memory commit leaves a tier unrecorded where
@@ -180,6 +202,11 @@ reports now pass over; whether the yield line takes a terminal arm; whether
 D50's rejected list names "a commit-only yield" and "recording the tier with
 composed lines at the commit".
 
+Decision, 2026-12-15: D79 and the `revert-pin` refusal text take a clause that
+the commit yields where the take would refuse for uncommitted changes (D50), and
+D50's rejected list names the two alternatives. SessionStart reports nothing
+about a yielded tier and the yield line gets no further arm.
+
 ## Re-authored recorded tier commit
 
 A recorded tier commit that was re-authored (`move_tier_diverged_off_pin`: the
@@ -188,6 +215,11 @@ which leaves the re-authored commit reachable from the reflog alone, and
 `/gitlore:merge` does not converge there: it advances `live` to `HEAD`, records
 nothing and leaves the tier beside its pin (probed,
 /tmp/claude/gitlore-release/fix-report-beside.md, scratch).
+
+Decision, 2026-12-15: `/gitlore:merge` is unchanged, since a rewritten tier
+history is outside the ratchet model. The checkout remedy first names
+`git -C <tier> branch <name> HEAD` so the re-authored commit stays reachable.
+Re-probe from the fixture first, the report being gone.
 
 ## Installed launcher shims are never refreshed
 
@@ -204,12 +236,23 @@ plugin's, as it already does for the git hook shims, and whether a tracked
 `.gitlore/bin/claude` changing under the user is acceptable; a broken shim
 cannot report itself, since no session starts through it.
 
+Decision, 2026-12-15: session start reports a per-repo or global shim that
+differs from the plugin's, with a verbatim copy command, and never rewrites it
+(teammates on different plugin versions would overwrite a tracked file). The new
+shim's failure message names the repair. Check the other installed shims first,
+read-only.
+
 ## Hand-run merge refused by `gitlore-add-tier`
 
 A MERGE_HEAD with no state file (a hand-run merge) on the memory root or a
 mounted tier is refused by `gitlore-add-tier` naming `/gitlore:resolve`, which
 does not complete it (scripts/lib/session-memory.sh:203-210 says look, then
 `git merge --abort`).
+
+Decision, 2026-12-15: `add-tier.sh` tells the two cases apart by the state file.
+A merge gitlore prepared keeps the `/gitlore:resolve` text; a hand-run merge
+gets session start's wording (look, then `git merge --abort` only on
+confirmation), with a bats case for each.
 
 ## Problems in a new tier's own index
 
@@ -219,6 +262,12 @@ conflict-marked line in its carrier) is visible only after the clone, so
 listed in `.gitlore-tiers`, root is left dirty and the compose refuses. My human
 partner's rule is to fail early on whatever can be detected ahead of the mount;
 whether the new carrier can be checked before the first write is open.
+
+Decision, 2026-12-15: `git clone` the tier to `$mempath/$name`, check its
+carrier before `submodule add` and before any write to root, remove that clone
+and exit non-zero on a problem, and let `submodule add --name` adopt the clone
+otherwise. Probe the adoption first, with the `.gitmodules` URL rewrite; the
+fallback is a scratch clone.
 
 ## Resolve order: local gates before remote gates
 
@@ -233,48 +282,8 @@ gate before any remote gate. Found again at the slice 5 fix review on
 `gitlore_resolve_check_pins`, so an unreachable memory remote masks both
 reports; the comment above the guard in scripts/resolve.sh says so.
 
-## Fold `docs/decisions.md` into the hub?
+Decision, 2026-12-15: move the `ls-remote` probe after the stale-merge guard and
+the pin check, with a bats case for each masked report. The two-pass restructure
+of the store loop waits for a report of an unreachable remote masking a later
+store's local divergence.
 
-Fold `docs/decisions.md` into the hub? Plan
-plans/2026-10-31-hub-keeps-conclusions.md: craft stopped recommending the split,
-but design.md + decisions.md = 34226 bytes vs the 20000 cap, so a fold needs a
-bullet audit moving 14226+ bytes of argument to nodes, then retargeting two
-tools. Decide whether, not how; default defer.
-
-## A `claude` run from inside a session is not redirected
-
-A session started through the launcher runs `claude -p …` from its Bash tool, in
-the same repository or another gitlore one. The launcher took its own directory
-off the `PATH` it passed on, so the inner launch reaches a shim only when a
-shell rc or direnv puts one back. A shim it does reach sees `GITLORE_LAUNCHED`
-and passes the launch through. Either way the inner session writes auto-memory
-to Claude Code's default directory, and its session start stays quiet because
-the variable is inherited. Found by the review of 93ac335b on 2026-12-03 with a
-stub `claude`; the foreground case is older than that commit, which made
-background sessions behave the same. The variable tells the second of two copies
-on `PATH` that the first has injected, and it reads the same in an inner launch.
-
-Below an unredirected launch, such as a session outside a gitlore repository,
-the inner launch misses the shim the same way, but the variable is unset and
-session start warns.
-
-Option, not prototyped: arguments, unlike the environment, are not inherited by
-child processes, so the shim could recognise a launch another copy has already
-redirected by its own `--settings` value being in the arguments, and redirect
-every other launch whatever the variable says. Its price: every unredirected
-exec would have to unset an inherited `GITLORE_LAUNCHED`, or session start stays
-silent wrongly. It also needs the shim on `PATH` in the inner launch, which the
-shortened `PATH` does not give: something in the session, such as a
-`SessionStart` hook, would have to put it back.
-
-Open: whether inner sessions write memory often enough to matter, and if so
-whether that option is the way to tell the two apart.
-
-## Vibe installs write no `gitlore-pre-push` wrapper
-
-`scripts/vibe/install.sh` does not run `scripts/emit-wrappers.sh`; only the
-Claude Code installer and SessionStart do. In a Vibe-only clone the gate line
-alone fails with `not found`, so the README has the user run `emit-wrappers.sh`
-by hand first.
-
-Open: whether the Vibe install should write the wrapper.
