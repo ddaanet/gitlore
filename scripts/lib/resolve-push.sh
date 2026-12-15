@@ -194,8 +194,8 @@ gitlore_push_stores() {
   fi
 
   # The same pre-publish invariant the tiers get, repaired the same way where it
-  # is unambiguous: `live` is what goes out, HEAD is what the parent's gitlink
-  # records.
+  # is unambiguous: HEAD is what goes out and what the parent's gitlink records,
+  # and `live`, shared with the store's other worktrees, has to name it too.
   gitlore_repair_stranded_live "$mempath" "memory" || return 1
   gitlore_check_head_live_agree "$mempath" "memory" || return 1
 
@@ -263,8 +263,9 @@ $push_err" >&2
   esac
 
   # Reachable, and refused for an ancestry reason. Which one decides everything:
-  # only divergence has a merge to prepare.
-  case "$(gitlore_classify_refusal "$mempath" live origin/live)" in
+  # only divergence has a merge to prepare. Read off the sha that was refused,
+  # not `live`, which another worktree may have moved since.
+  case "$(gitlore_classify_refusal "$mempath" "$memhead" origin/live)" in
     behind)
       # Every tier is published and memory has nothing of its own to send, while
       # the remote holds facts this clone lacks. Take them here rather than
@@ -286,7 +287,7 @@ $push_err" >&2
   esac
 
   # HEAD-vs-remote divergence. Prepare and yield; the yield refuses a dirty root.
-  gitlore_yield_merge "$mempath" origin/live head-vs-remote live || return 1
+  gitlore_yield_merge "$mempath" origin/live head-vs-remote "$memhead" || return 1
   return 1
 }
 

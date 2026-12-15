@@ -13,9 +13,11 @@ gitlore_start_push_record() {
   trap 'rm -f "$GITLORE_PUSH_RECORD"' EXIT
 }
 
-# Push store $1's `live` to its origin. The push names the sha read here, not the
-# branch: `live` is shared by every worktree of the store and can advance during
-# the push, and the remote, the record and `origin/live` must name one commit.
+# Push a commit of store $1 to its origin's `live`: the sha $2 names, `live`'s
+# when it names none (a tier's push; memory's sends its HEAD). The push names a
+# sha, not the branch: `live` is shared by every worktree of the store and can
+# advance during the push, and the remote, the record and `origin/live` must
+# name one commit.
 # On success, record what the remote took
 # and set the store's `origin/live` to it: an origin `submodule sync` made has
 # no fetch refspec, so the push moves no tracking ref, and the ancestry checks

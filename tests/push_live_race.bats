@@ -120,3 +120,20 @@ STUB
   pin=$(git --git-dir="$MEMORY_REMOTE" rev-parse live:ddaanet)
   git --git-dir="$TMP_REPO/.bare-ddaanet.git" cat-file -e "$pin^{commit}"
 }
+
+# A refusal is classified by the sha the push sent, not by `live`: another
+# worktree that took the remote and committed onto `live` mid-push leaves
+# `live` containing the remote while the sent HEAD sits behind it.
+@test "a refusal of a HEAD behind the remote is not read off a live another worktree advanced" {
+  wire_memory_remote
+  push_memory_fact
+  git -C memory fetch -q origin live
+  remote=$(git -C memory rev-parse origin/live)
+  other=$(git -C memory commit-tree -p "$remote" -m "took and committed elsewhere" "$remote^{tree}")
+  run push_while_other_worktree_commits "$other"
+  printf '%s\n' "$output"
+  [ -e "$BATS_TEST_TMPDIR/other-done" ]
+  [[ "$output" != *"already contains the remote's"* ]] || false
+  [ "$status" -eq 0 ]
+  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$remote" ]
+}

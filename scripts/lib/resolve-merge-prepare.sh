@@ -17,15 +17,16 @@
 # `rev-parse HEAD` would then re-diagnose real, still-unmerged divergence as
 # nothing to merge. Callers pass whichever ref their own flavor treats as the
 # pending side — `HEAD` for head-vs-live (this call is inherently about HEAD
-# vs the `live` branch), `live` for head-vs-remote (HEAD can be displaced by a
-# prior interruption; the local `live` branch is untouched by a checkout onto
-# some other authority).
+# vs the `live` branch), `live` or a sha read before the push for head-vs-remote
+# (HEAD can be displaced by a prior interruption; the local `live` branch is
+# untouched by a checkout onto some other authority, and memory's push passes
+# the HEAD sha it sent, since `live` is shared with its other worktrees).
 # Every mounted tier's gitlink on both sides is checked ahead of the checkout, so
 # a stop moves nothing, and staged once the merge exists: the tier's HEAD is the
 # answer whichever way git merged the gitlink, and the merger is asked nothing
 # about it. The stage precedes the state file, which then lists no tier.
 # Args: $1 = memory worktree path, $2 = authority ref (`live` or `origin/live`),
-#       $3 = pending ref (`HEAD` or `live`).
+#       $3 = pending ref (`HEAD`, `live` or a sha).
 # Stdout: `<base_sha>:<pending_sha>`.
 # Returns 1 after git's words, 2 after a stop that has said all there is to say.
 gitlore_prepare_merge() {
