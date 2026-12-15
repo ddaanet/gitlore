@@ -265,7 +265,7 @@ gitlore_check_head_live_agree() {
     if [ -n "$tier" ]; then
       remedy="'live' holds commits the memory store never recorded; run /gitlore:merge to adopt them. Do not check the tier out at 'live' — that moves it off the commit the store records, and composition refuses there."
     else
-      remedy="Run /gitlore:push in the worktree of the memory store that committed onto 'live' (git -C \"$abs\" worktree list names them), then put HEAD back on 'live': git -C \"$abs\" checkout --detach live"
+      remedy="If another worktree of the memory store committed onto 'live' (git -C \"$abs\" worktree list names them), run /gitlore:push there first. Then put HEAD back on 'live': git -C \"$abs\" checkout --detach live"
     fi
   elif git -C "$store" merge-base --is-ancestor "$live" "$head"; then
     remedy="Advance 'live' to HEAD: git -C \"$abs\" push . HEAD:live"

@@ -155,5 +155,5 @@ STUB
   [ "$(git --git-dir="$TMP_REPO/.bare-ddaanet.git" rev-parse live)" = "$(git -C memory/ddaanet rev-parse live)" ]
   [[ "$msg" == *"memory — HEAD is not at its local 'live'"*"so memory was not published."* ]] || false
   [[ "$msg" != *"nothing was published"* ]] || false
-  [[ "$msg" == *"/gitlore:push in the worktree"*"then put HEAD back on 'live'"*"checkout --detach live"* ]] || false
+  [[ "$msg" == *"another worktree"*"/gitlore:push there first"*"put HEAD back on 'live'"*"checkout --detach live"* ]] || false
 }
