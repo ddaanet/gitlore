@@ -96,6 +96,10 @@ gitlore_push_stores() {
       # then separates the two states that share the divergence reason.
       case "$tier_err" in
         *"(fetch first)"*|*"(non-fast-forward)"*)
+          if ! gitlore_store_writable "$tierpath"; then
+            gitlore_report_unfetchable_refusal "$tierpath" "tier '$tier'"
+            return 1
+          fi
           case "$(gitlore_classify_refusal "$tierpath" live origin/live)" in
             behind)
               # Nothing of ours to publish, and the remote holds facts this repo
@@ -265,6 +269,10 @@ $push_err" >&2
   # Reachable, and refused for an ancestry reason. Which one decides everything:
   # only divergence has a merge to prepare. Read off the sha that was refused,
   # not `live`, which another worktree may have moved since.
+  if ! gitlore_store_writable "$mempath"; then
+    gitlore_report_unfetchable_refusal "$mempath" memory
+    return 1
+  fi
   case "$(gitlore_classify_refusal "$mempath" "$memhead" origin/live)" in
     behind)
       # Every tier is published and memory has nothing of its own to send, while
@@ -298,6 +306,19 @@ gitlore_fetch_live_if_writable() {
   if gitlore_store_writable "$1"; then
     git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
   fi
+}
+
+# Report a push refused for ancestry from a store whose gitdir is read-only.
+# No fetch reached its `origin/live`, so the refusal cannot be classified
+# against it, and a take there would fail at its own fetch.
+# Args: $1 = store worktree path, $2 = label.
+gitlore_report_unfetchable_refusal() {
+  local dir
+  dir=$(git -C "$1" rev-parse --git-common-dir) || dir="$1"
+  case "$dir" in /*) ;; *) dir="$1/$dir" ;; esac
+  gitlore_say_for_agent_or_user \
+    "gitlore: $2 — its remote holds commits this clone has not fetched, and its git directory $dir is read-only. Run the push again with the command sandbox disabled." \
+    "gitlore: $2 — its remote holds commits this clone has not fetched, and its git directory $dir is read-only. Run the push again from a shell that can write $dir." >&2
 }
 
 # Words a failed tier push by git's parenthesized reason, the discriminator

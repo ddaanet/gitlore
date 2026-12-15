@@ -240,7 +240,10 @@ gitlore_classify_refusal() {
 #
 # The remedy differs by STORE KIND, because the authoritative ref does. For the
 # memory root, `live` is what SessionStart checks out and the parent's gitlink is
-# allowed to lag (D46), so a HEAD behind it is put back with a checkout. A tier
+# allowed to lag (D46), so a HEAD behind it is put back with a checkout — after
+# the worktree that committed onto `live` has published, since that commit can
+# record a tier commit only that worktree's tier clone holds, and a push from
+# here after the checkout would publish a pin its tier's remote lacks. A tier
 # is pinned at the gitlink the memory store records (D43): the same checkout
 # takes it OFF that pin, and the next composition refuses — the two gates then
 # assert different invariants about one ref and obeying this one breaks the
@@ -262,7 +265,7 @@ gitlore_check_head_live_agree() {
     if [ -n "$tier" ]; then
       remedy="'live' holds commits the memory store never recorded; run /gitlore:merge to adopt them. Do not check the tier out at 'live' — that moves it off the commit the store records, and composition refuses there."
     else
-      remedy="Put HEAD back on 'live': git -C \"$abs\" checkout --detach live"
+      remedy="Run /gitlore:push in the worktree of the memory store that committed onto 'live' (git -C \"$abs\" worktree list names them), then put HEAD back on 'live': git -C \"$abs\" checkout --detach live"
     fi
   elif git -C "$store" merge-base --is-ancestor "$live" "$head"; then
     remedy="Advance 'live' to HEAD: git -C \"$abs\" push . HEAD:live"
@@ -272,8 +275,8 @@ gitlore_check_head_live_agree() {
   # `$label — …` rather than `$label's …`: a tier label already carries quotes
   # around its name, and an apostrophe-s on top of them renders `'ddaanet''s`.
   gitlore_say_for_agent_or_user \
-    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so nothing was published. $remedy" \
-    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so nothing was published. $remedy" >&2
+    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" \
+    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" >&2
   return 1
 }
 

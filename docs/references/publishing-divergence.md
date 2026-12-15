@@ -51,8 +51,8 @@ Before a fetch or an `update-ref` of `origin/live`, the push path tests that the
 store's git common dir is writable (`gitlore_store_writable`) and skips the call
 when it is not, so git prints no `FETCH_HEAD` or `update_ref failed` error and
 `origin/live` stays stale. The push then runs against the remote's own refs; a
-refusal is read against the stale ref, and a take in such a run fails at its own
-fetch.
+refusal for ancestry is not classified against the stale ref and runs no take,
+whose fetch would fail: it names the store and its read-only gitdir.
 
 `tests/push_sandboxed_gitdir.bats` covers both entry points with the gitdirs
 read-only.

@@ -137,3 +137,23 @@ STUB
   [ "$status" -eq 0 ]
   [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$remote" ]
 }
+
+# Another worktree's memory commit on `live`, recording a tier commit only that
+# worktree's tier clone holds, leaves this worktree's HEAD behind `live`. The
+# push publishes the tiers and refuses memory; putting HEAD on `live` first
+# would publish that unpushed pin, so the remedy publishes from the other
+# worktree before it.
+@test "a memory HEAD behind a live another worktree advanced: tiers published, the other worktree publishes first" {
+  take_base_store ddaanet
+  local_tier_commit_recorded ddaanet fresh.md
+  other=$(other_worktree_commit)
+  git -C memory update-ref refs/heads/live "$other"
+  run bash "$CMD"
+  msg="$output"
+  printf '%s\n' "$msg"
+  [ "$status" -eq 1 ]
+  [ "$(git --git-dir="$TMP_REPO/.bare-ddaanet.git" rev-parse live)" = "$(git -C memory/ddaanet rev-parse live)" ]
+  [[ "$msg" == *"memory — HEAD is not at its local 'live'"*"so memory was not published."* ]] || false
+  [[ "$msg" != *"nothing was published"* ]] || false
+  [[ "$msg" == *"/gitlore:push in the worktree"*"then put HEAD back on 'live'"*"checkout --detach live"* ]] || false
+}

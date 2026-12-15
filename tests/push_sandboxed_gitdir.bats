@@ -186,17 +186,34 @@ check_pre_push_memory_commit() {
 }
 
 # No fetch can record what the remote gained, so nothing local says the tier is
-# behind. Its push is refused, and the take that refusal runs fails at its own
-# fetch: the run fails rather than calling the tier up to date.
-@test "gitlore-push from a read-only tier behind its remote does not call it up to date" {
+# behind. Its push is refused, and the refusal names the tier and its read-only
+# gitdir rather than a take's failed fetch in another store.
+@test "gitlore-push from a read-only tier behind its remote names the tier's read-only gitdir" {
   take_base_store ddaanet
   push_tier_fact ddaanet >/dev/null
   freeze_stores ddaanet
   run bash "$CMD"
   printf 'status=%s\n%s\n' "$status" "$output"
   [ "$status" -ne 0 ]
-  [[ "$output" != *"already up to date"* ]]
-  [[ "$output" != *"published "* ]]
+  [[ "$output" != *"already up to date"* ]] || false
+  [[ "$output" != *"published "* ]] || false
+  [[ "$output" == *"tier 'ddaanet' — its remote holds commits this clone has not fetched"* ]] || false
+  [[ "$output" == *"$(git -C memory/ddaanet rev-parse --absolute-git-dir) is read-only"* ]] || false
+  [[ "$output" != *"could not fetch"* ]] || false
+  [[ "$output" != *FETCH_HEAD* ]] || false
+}
+
+@test "gitlore-push from a read-only memory behind its remote names memory's read-only gitdir" {
+  wire_memory_remote
+  push_memory_fact
+  freeze_stores
+  run bash "$CMD"
+  printf 'status=%s\n%s\n' "$status" "$output"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"memory — its remote holds commits this clone has not fetched"* ]] || false
+  [[ "$output" == *"$(git -C memory rev-parse --absolute-git-dir) is read-only"* ]] || false
+  [[ "$output" != *"could not fetch"* ]] || false
+  [[ "$output" != *FETCH_HEAD* ]] || false
 }
 
 # A writable gitdir: the run takes what it was behind on, then pushes each store
@@ -207,8 +224,8 @@ check_pre_push_memory_commit() {
   run bash "$CMD"
   [ "$status" -eq 0 ]
   printf '%s\n' "$output"
-  [[ "$output" != *"already up to date"* ]]
-  [[ "$output" != *"published "* ]]
+  [[ "$output" != *"already up to date"* ]] || false
+  [[ "$output" != *"published "* ]] || false
 }
 
 # A tier this checkout did not mount has no `live`; the push makes it from HEAD,
@@ -220,8 +237,8 @@ check_pre_push_memory_commit() {
   run bash "$CMD"
   printf '%s\n' "$output"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"already up to date"* ]]
-  [[ "$output" != *"published "* ]]
+  [[ "$output" == *"already up to date"* ]] || false
+  [[ "$output" != *"published "* ]] || false
 }
 
 # Without the tracking ref, the pass after the tier loop cannot tell that the
@@ -235,5 +252,5 @@ check_pre_push_memory_commit() {
   run bash "$CMD"
   assert_quiet_success
   assert_remote_live "$TMP_REPO/.bare-ddaanet.git" memory/ddaanet
-  [[ "$output" == *"memory/ddaanet — published 1 commit(s)"* ]]
+  [[ "$output" == *"memory/ddaanet — published 1 commit(s)"* ]] || false
 }
