@@ -1,4 +1,4 @@
-Design questions held for a design pass are in `plans/2026-11-23-design-questions.md`.
+The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-23-design-questions.md`.
 
 
 - `tests/install_remote.bats` "auto mode with no gh leaves a local-only install" failed once in a full run on 2026-12-13, passed alone and in later gates; cause unknown. Actionable on its next failure.
@@ -29,7 +29,7 @@ Design questions held for a design pass are in `plans/2026-11-23-design-question
 
 - Reword the D79 text and the `revert-pin` dirty-memory message (`scripts/lib/resolve-unresolvable.sh:223`, "a memory commit is refused over the lost pin") to say the commit yields where the take would refuse for uncommitted changes (D50). Section "After the pin guard yield" in `plans/2026-11-23-design-questions.md`. Trigger: now, decided in the design pass.
 
-- Fold `docs/decisions.md` into the hub (`docs/design.md`): design.md plus decisions.md are 34226 bytes against the 20000 cap, so a bullet audit moves 14226+ bytes of argument to reference nodes and two tools are retargeted. Plan `plans/2026-10-31-hub-keeps-conclusions.md`. Trigger: now, my human partner wants it done as soon as possible.
+- Fold `docs/decisions.md` into the hub (`docs/design.md`): design.md plus decisions.md are 38162 bytes against the 20000 cap, so a bullet audit moves 18162+ bytes of argument to reference nodes and two tools are retargeted. Plan `plans/2026-10-31-hub-keeps-conclusions.md`. Trigger: now, my human partner wants it done as soon as possible.
 
 - Cross-repo parent merge for an outside contributor's PR: pin-only and pin-plus-URL cases, a foreign module URL landing on `main`, and a tier pin held only on a non-`live` remote branch (reads as unresolvable; SessionStart and resolve fetch `origin live` only). Probe evidence in "Cross-repo parent-merge story" in `plans/2026-11-23-design-questions.md`. Trigger: the first PR from an outside contributor carrying a memory pin or module URL.
 

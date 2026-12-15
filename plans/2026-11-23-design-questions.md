@@ -286,4 +286,3 @@ Decision, 2026-12-15: move the `ls-remote` probe after the stale-merge guard and
 the pin check, with a bats case for each masked report. The two-pass restructure
 of the store loop waits for a report of an unreachable remote masking a later
 store's local divergence.
-

@@ -253,10 +253,12 @@ through its own configuration, and an `exit` ahead of the call leaves the
 command in the file and unreached (D104).
 
 **Guarding the gate line in the tracked hook file.**
-`[ ! -x gate ] || gate "$@"` would let a teammate without gitlore, CI and a
-fresh clone push, and would also skip publication silently on a machine where
-gitlore is installed and the wrapper is missing. The unguarded line fails
-loudly, only where gitlore was never installed (D103).
+`[ ! -x gate ] || gate "$@"` would stop the push failing with `not found` for a
+teammate without gitlore, for CI, and for a fresh clone before its first
+session, all of which lack the wrapper. It would also skip publication silently
+on a machine where gitlore is installed and the wrapper is missing, which is the
+failure the gate exists to prevent. The unguarded line is kept: it fails loudly
+on those three, and nowhere does a push go out unpublished (D103).
 
 **Running the verifier at session start.** It runs the user's hooks, which the
 clone supplies (D45, D104).
