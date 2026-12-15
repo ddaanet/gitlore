@@ -70,12 +70,18 @@ reroot_spaced() {
   [ "$status" -eq 1 ]
   [ "$(git -C memory/ddaanet rev-parse HEAD)" = "$moved" ]
   tierline=$(printf '%s\n' "$output" | grep -F "tier 'ddaanet'")
-  cmd=${tierline#*\`}
+  keep=${tierline#*\`}
+  keep=${keep%%\`*}
+  cmd=${tierline#*\`*\`*\`}
   cmd=${cmd%%\`*}
+  [[ "$keep" == *" branch "* ]]
+  [[ "$cmd" == *" checkout --detach "* ]]
   [[ "$cmd" == *"gitlore test."* ]]
-  # Verbatim, from an unrelated directory: what the reader does with it.
+  # Verbatim, from an unrelated directory: what the reader does with each.
+  (cd / && eval "$keep")
   (cd / && eval "$cmd")
   [ "$(git -C memory/ddaanet rev-parse HEAD)" = "$pinned" ]
+  [ "$(git -C memory/ddaanet rev-parse "reauthored-${moved:0:12}")" = "$moved" ]
 }
 
 @test "a moved tier holding MERGE_HEAD is sent to /gitlore:resolve instead" {

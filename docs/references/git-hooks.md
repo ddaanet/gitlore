@@ -196,11 +196,12 @@ a single abort can carry several tiers:
   tier's local `live` holds the pin, leaves this shape, the yielded memory
   commit's own included, and a checkout of the pin would leave those commits
   reachable from the reflog alone;
-- **beside the pin** otherwise — a checkout of the pin, then `/gitlore:merge`,
-  so projecting the root index onto the tier cannot overwrite what it holds.
-  Another ref holding `HEAD` keeps its commits; a tier whose `live` lacks the
-  pin, such as a recorded commit re-authored, gives the take nothing to merge
-  the pin from.
+- **beside the pin** otherwise — a branch at `HEAD`, a checkout of the pin, then
+  `/gitlore:merge`, so projecting the root index onto the tier cannot overwrite
+  what it holds. The branch keeps the commits reachable, which the checkout
+  alone leaves to the reflog; a tier whose `live` lacks the pin, such as a
+  recorded commit re-authored, gives the take nothing to merge the pin from, and
+  `/gitlore:merge` only advances `live` to `HEAD` and records nothing.
 
 `SessionStart` reports the same state.
 

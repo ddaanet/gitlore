@@ -71,3 +71,8 @@ discards the merge's staged result, so run it only when the user asks to abandon
 the merge, never to clear an obstacle. It refuses, saying why, when no merge gitlore
 prepared is there or the store cannot be returned. The next `/gitlore:merge` or
 `/gitlore:push` prepares the merge again if the divergence is still there.
+
+A tier has no `abort-merge`: its session-start notice names the hand abort,
+`git -C <tier> merge --abort`, run as printed and only when the user asks to
+abandon the merge. The next `resolve.sh` run discards the state file and
+prepares the merge again while the divergence stands.

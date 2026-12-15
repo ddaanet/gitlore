@@ -26,7 +26,7 @@
 # Args: $1 = mempath.
 gitlore_sync_nested_tiers() {
   local mempath="$1"
-  local tier tierpath fetch_err url auth fetched position pin rc out crossing head live
+  local tier tierpath abort fetch_err url auth fetched position pin rc out crossing head live
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     tierpath="$mempath/$tier"
@@ -57,8 +57,13 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The agent gets its own line: systemMessage is user-only (D14), and the
       # destructive acts here are ones the agent takes unprompted, so the
       # prohibition leads and the remedy follows.
-      add_report_each "gitlore: tier '$tier' has an unfinished merge, so its working tree was left as it is this session. Run /gitlore:resolve to land it." \
-        "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier."
+      # The tier has no `abort-merge`: the abort is git's own, and a merge of a
+      # divergence that still stands is prepared again by the next run.
+      abort="cd \"$(git rev-parse --show-toplevel)\" && git -C \"$tierpath\" merge --abort"
+      add_report_each "gitlore: tier '$tier' has an unfinished merge, so its working tree was left as it is this session. Run /gitlore:resolve to land it. To abandon it instead, run the line below; the merge is prepared again while the divergence stands:
+  $abort" \
+        "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier. Abandon it only if the user asks, with the line below; the merge is prepared again while the divergence stands:
+  $abort"
       continue
     fi
     # Fetch read-only: `GITLORE_LIVE_REFSPEC` moves `origin/live` and no local

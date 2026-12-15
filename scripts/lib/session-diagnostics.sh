@@ -115,6 +115,25 @@ EOF
   return 0
 }
 
+# Report an installed launcher shim, this repository's `.gitlore/bin/claude` or
+# the global one, that differs from the plugin's, with the copy command that
+# brings it up to date. Nothing is rewritten: a per-repo shim is a tracked file,
+# and teammates on other plugin versions would overwrite one another's. A broken
+# shim cannot report itself, since no session starts through it. The hook runs
+# from the repository root.
+report_stale_launcher_shims() {
+  local src="$PLUGIN_ROOT/scripts/install/launcher-shim" shim cmd
+  for shim in "$PWD/.gitlore/bin/claude" "${GITLORE_HOME:-${HOME:-}/.gitlore}/bin/claude"; do
+    [ -f "$shim" ] || continue
+    cmp -s "$src" "$shim" && continue
+    cmd="cp $(printf '%q' "$src") $(printf '%q' "$shim") && chmod 755 $(printf '%q' "$shim")"
+    add_report_each "gitlore: the launcher shim $shim is not the plugin's current one, so fixes to the shim have not reached it. To update it, run:
+  $cmd" \
+      "gitlore: the launcher shim $shim is not the plugin's current one. Tell the user, and run this copy only if they ask:
+  $cmd"
+  done
+}
+
 # Report files in Claude Code's default memory directory for this repo, which
 # are outside the store: a session without the launcher's redirect writes there.
 # The untouched migration note is not one of them. Reads the directory only.
