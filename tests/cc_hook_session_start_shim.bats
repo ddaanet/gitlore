@@ -67,3 +67,16 @@ assert_copy_notice() {
   assert_memory_in_sync "$output"
   assert_lacks_on_both_channels "launcher shim"
 }
+
+@test "the printed copy replaces a symlinked shim and leaves its target alone" {
+  install_old_shim "$BATS_TEST_TMPDIR/dotfiles-claude"
+  mkdir -p .gitlore/bin
+  ln -s "$BATS_TEST_TMPDIR/dotfiles-claude" .gitlore/bin/claude
+  before=$(cksum < "$BATS_TEST_TMPDIR/dotfiles-claude")
+  start_session
+  cmd=$(printed_copy_command)
+  (cd / && eval "$cmd")
+  [ "$(cksum < "$BATS_TEST_TMPDIR/dotfiles-claude")" = "$before" ]
+  [ ! -L .gitlore/bin/claude ]
+  cmp -s .gitlore/bin/claude "$PLUGIN_ROOT/scripts/install/launcher-shim"
+}
