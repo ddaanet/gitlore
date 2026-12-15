@@ -221,7 +221,7 @@ sys.exit(os.WEXITSTATUS(st))
     write_intent "mode=mount" "name=t" "url=$u"
     run bash "$ADD_TIER" < "$INTENT"
     [ "$status" -ne 0 ]                       # connection refused, of course
-    [[ "$output" == *"submodule add failed"* ]]   # …but it got past the guard
+    [[ "$output" == *"could not clone"* ]]   # …but it got past the guard
   done
 }
 
@@ -231,7 +231,7 @@ sys.exit(os.WEXITSTATUS(st))
 
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"submodule add failed"* ]]
+  [[ "$output" == *"could not clone"* ]]
   [ ! -e memory/ddaanet ]
   run git config --file memory/.gitmodules --get submodule.ddaanet.path
   [ "$status" -ne 0 ]
@@ -245,3 +245,117 @@ sys.exit(os.WEXITSTATUS(st))
   [[ "$output" == *"memory submodule"* ]]
 }
 
+# --- a store mid-merge -----------------------------------------------------
+
+# Leave the git store $1 holding a merge nobody prepared: MERGE_HEAD set, no
+# gitlore merge state file.
+hand_run_merge() {
+  local store="$1"
+  git -C "$store" -c user.email=t@t -c user.name=t checkout -q -b side
+  echo a > "$store/side.md"
+  git -C "$store" add side.md
+  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m side
+  git -C "$store" checkout -q -
+  echo b > "$store/ours.md"
+  git -C "$store" add ours.md
+  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m ours
+  git -C "$store" -c user.email=t@t -c user.name=t merge -q --no-commit --no-ff side
+  git -C "$store" rev-parse -q --verify MERGE_HEAD >/dev/null
+}
+
+@test "add-tier: a merge gitlore prepared is refused naming /gitlore:resolve" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  # A prepared merge is a state file in the store's gitdir; its content is not read here.
+  printf '{}\n' > "$(git -C memory rev-parse --git-path gitlore-merge-state)"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nothing was mounted"* ]]
+  [[ "$output" == *"/gitlore:resolve"* ]]
+  [[ "$output" != *"merge --abort"* ]]
+  [ ! -e memory/ddaanet ]
+}
+
+@test "add-tier: a hand-run merge is refused with look-then-abort wording, not /gitlore:resolve" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  hand_run_merge memory
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nothing was mounted"* ]]
+  [[ "$output" == *"did not prepare"* ]]
+  [[ "$output" == *"git -C \"memory\" status --short"* ]]
+  [[ "$output" == *"git -C \"memory\" merge --abort"* ]]
+  [[ "$output" == *"only if the user confirms"* ]]
+  [[ "$output" != *"/gitlore:resolve"* ]]
+  [ ! -e memory/ddaanet ]
+  git -C memory rev-parse -q --verify MERGE_HEAD >/dev/null   # left untouched
+}
+
+@test "add-tier: a hand-run merge in a mounted tier names that tier's store" {
+  make_parent_with_memory
+  make_tier_in_memory ddaanet
+  bare=$(make_tier_remote other)
+  write_intent "mode=mount" "name=other" "url=$bare"
+  hand_run_merge memory/ddaanet
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"git -C \"memory/ddaanet\" merge --abort"* ]]
+  [[ "$output" != *"/gitlore:resolve"* ]]
+  [ ! -e memory/other ]
+}
+
+# --- a problem in the new tier's own index ---------------------------------
+
+# The tier's carrier is read from its remote's live before the first write: a
+# problem in it leaves root exactly as it was and no clone behind.
+assert_nothing_written_for_tier() {
+  [ ! -e memory/ddaanet ]
+  [ -z "$(git -C memory status --porcelain --untracked-files=all)" ]
+  run git config --file memory/.gitmodules --get submodule.ddaanet.path
+  [ "$status" -ne 0 ]
+  [ ! -e memory/.gitlore-tiers ]
+}
+
+@test "add-tier: a duplicate line in the new tier's carrier refuses the mount before any write" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  push_tier_fact ddaanet "- [dup](dup.md) — twice" >/dev/null
+  push_tier_fact ddaanet "- [dup](dup.md) — twice" >/dev/null
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"memory/ddaanet/MEMORY.md"* ]]
+  [[ "$output" == *"duplicate pointer path dup.md"* ]]
+  [[ "$output" == *"nothing was mounted"* ]]
+  assert_nothing_written_for_tier
+}
+
+@test "add-tier: a conflict marker in the new tier's carrier refuses the mount before any write" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  push_tier_fact ddaanet "<<<<<<< ours" >/dev/null
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"holds a conflict marker"* ]]
+  assert_nothing_written_for_tier
+}
+
+@test "add-tier: a remote with no live branch is not refused by the carrier check" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet nolive)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no 'live' branch"* ]]
+  [ -e memory/ddaanet/.git ]
+}
