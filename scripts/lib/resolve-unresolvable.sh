@@ -50,7 +50,7 @@ gitlore_remote_pin_absent() {
 # Args: $1 = memory worktree path.
 gitlore_fetch_memory_live() {
   gitlore_store_has_no_remote "$1" && return 0
-  gitlore_git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || true
+  gitlore_git -C "$1" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>/dev/null || true
 }
 
 # The verbatim commands that bring memory's `live` and HEAD to `origin/live`,

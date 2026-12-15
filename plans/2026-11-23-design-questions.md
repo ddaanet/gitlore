@@ -135,7 +135,7 @@ push keeps exiting 2 without a recording compose.
 
 ## Unrecorded tier after a failed fetch
 
-Open design question: after a tier's failed fetch (rc 2, carried), root's
+Decided below, 2026-12-15: after a tier's failed fetch (rc 2, carried), root's
 unresolvable-gitlink refusal in `gitlore_merge_stores`
 (`gitlore_refuse_unresolvable_gitlinks`, scripts/lib/resolve-merge-stores.sh)
 returns 1 and skips the end compose, so a tier taken earlier in the run stays
@@ -273,8 +273,8 @@ fallback is a scratch clone.
 
 Design fork, found at slice 1's review on 2026-11-19 and not taken: the default
 resolve run walks stores one at a time, local gate then remote fetch, and
-memory's `ls-remote` probe runs before any gate, so an unreachable memory
-remote, or an earlier tier's failed fetch, ends the run before a later store's
+memory's `ls-remote` probe ran before any gate, so an unreachable memory remote,
+or an earlier tier's failed fetch, ends the run before a later store's
 head-vs-live divergence is prepared (pre-existing order; before 599cfab3 the
 failed origin push ended it the same way). A full fix runs every store's local
 gate before any remote gate. Found again at the slice 5 fix review on

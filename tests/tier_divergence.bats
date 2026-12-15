@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Each @test is its own subshell; what a test sets is read within that test, so
+# SC2030/SC2031 are false positives here.
+# shellcheck disable=SC2030,SC2031
 # One merge policy at every level (D17). Memory and each mounted tier are
 # separate repositories with the same two gates — the pending commit against the
 # store's own local `live`, and local `live` against the store's own remote — and

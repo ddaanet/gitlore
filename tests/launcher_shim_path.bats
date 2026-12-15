@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Each @test is its own subshell; what a test sets is read within that test, so
+# SC2030/SC2031 are false positives here.
+# shellcheck disable=SC2030,SC2031
 # How the launcher shim finds the real claude on PATH. What it does with the
 # launch once found is launcher_shim.bats.
 bats_require_minimum_version 1.5.0
