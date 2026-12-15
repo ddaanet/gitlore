@@ -24,9 +24,11 @@
 #
 # Best-effort past the compose: a landed take must not become a failed one because
 # its bookkeeping could not be recorded, so a failure there names what it left.
-# Args: $1 = memory worktree. Returns 1 after emitting when nothing was recorded.
+# Args: $1 = memory worktree, $2 = non-empty to stage and never commit, for a
+# root known behind its remote, which a commit would fork from it. Returns 1
+# after emitting when nothing was recorded.
 gitlore_compose_moved_tiers() {
-  local mempath="$1" moved names="" tier composed rc=0 msg err abs
+  local mempath="$1" stage_only="${2:-}" moved names="" tier composed rc=0 msg err abs
   local -a paths=()
   moved=$(gitlore_tiers_ahead_of_pin "$mempath") || return 1
   [ -n "$moved" ] || return 0
@@ -60,6 +62,10 @@ gitlore_compose_moved_tiers() {
     return 0
   fi
 
+  if [ -n "$stage_only" ]; then
+    printf 'gitlore: memory is behind its remote, so the moved %s pointer and the recomposed root index were staged rather than committed. The next approved memory commit carries them.\n' "$names"
+    return 0
+  fi
   if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all -- . ":(exclude)MEMORY.md")" ]; then
     printf 'gitlore: the memory store has other uncommitted changes, so the moved %s pointer and the recomposed root index were staged rather than committed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own.\n' "$names"
     return 0

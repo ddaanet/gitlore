@@ -10,6 +10,7 @@ load helpers/fixtures
 load helpers/tier-fixtures
 load helpers/stub-synth
 load helpers/merge-memory
+load helpers/take-order
 
 # Pinned tiers: fast-forward and adoption into the root index, the
 # stranded/diverged tier `live`, the staged-pair fallback, and a
@@ -325,6 +326,45 @@ EOF
   [ "$(git -C memory rev-parse HEAD:aaa)" != "$pin" ]
   grep -qF -- '- [upstream](aaa/upstream.md) — published by another repo' memory/MEMORY.md
   [ -z "$(git -C memory status --porcelain)" ]
+  run gitlore_compose_pending memory
+  [ "$status" -eq 0 ]
+}
+
+@test "a taken tier is staged, not committed, when a later tier's remote is down and root's incoming commit records a commit nobody holds" {
+  # aaa moves, bbb's remote is gone, and memory's remote holds a commit that
+  # records bbb at a commit no repository holds, so root's take is refused as an
+  # unresolvable gitlink. Root is clean and behind origin/live: the compose runs
+  # staging only, never committing, so aaa is recorded for the pin guard without
+  # manufacturing a divergence against the commit root is behind. Fails under a
+  # take that returns at the refusal, leaving `:aaa` at the pin and every memory
+  # commit refused by the pin guard, and under a commit, which forks root from
+  # origin/live.
+  wire_memory_remote
+  make_tier_in_memory aaa
+  make_tier_in_memory bbb
+  set_tier_manifest aaa bbb
+  gitlore_compose memory
+  commit_memory_state
+  git -C memory push -q . HEAD:refs/heads/live
+  git -C memory push -q origin live
+  head_before=$(git -C memory rev-parse HEAD)
+  pin=$(git -C memory rev-parse HEAD:aaa)
+  remote_sha=$(push_tier_fact aaa '- [upstream](upstream.md) — published by another repo')
+  lost=$(unpublished_tier_commit bbb)
+  memory_remote_records bbb "$lost" '- [lost](bbb/lost.md) — held by one checkout only' >/dev/null
+  rm -rf "$TMP_REPO/.bare-bbb.git"
+
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"could not fetch tier 'bbb' from its remote"* ]]
+  [[ "$stderr" == *"memory records ${lost:0:12} for tier 'bbb'"* ]]
+  [ "$(git -C memory/aaa rev-parse HEAD)" = "$remote_sha" ]
+  # Staged: the index records the moved tier, HEAD and root's `live` stay put.
+  [ "$(git -C memory rev-parse :aaa)" = "$remote_sha" ]
+  [ "$(git -C memory rev-parse :aaa)" != "$pin" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$head_before" ]
+  [ "$(git -C memory rev-parse live)" = "$head_before" ]
+  git -C memory merge-base --is-ancestor HEAD origin/live
   run gitlore_compose_pending memory
   [ "$status" -eq 0 ]
 }
