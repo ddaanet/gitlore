@@ -107,7 +107,6 @@ if [ -n "$mempath" ] && [ ! -e "$mempath/.git" ]; then
      ! git --git-dir="$modstore" --work-tree="$modstore" merge-base --is-ancestor \
          "$(git rev-parse "HEAD:$mempath")" refs/remotes/origin/live; then
     gitlore_say_for_agent_or_user \
-      "gitlore: memory is not checked out in this worktree, so the memory push was skipped, and the memory commit this push publishes may not be on the memory remote. Run \`git submodule update --init $mempath\` here, then push again." \
       "gitlore: memory is not checked out in this worktree, so the memory push was skipped, and the memory commit this push publishes may not be on the memory remote. Run \`git submodule update --init $mempath\` here, then push again." >&2
   fi
   exit 0

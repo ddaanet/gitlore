@@ -47,13 +47,13 @@ gitlore_recover_stale_no_merge_head() {
     msg="gitlore: $abs holds a merge state file with no MERGE_HEAD, and neither $GITLORE_PENDING_REF nor the file's own source_ref names a commit still in the store — nothing can say whether that merge landed, so manual intervention required. Read $statefile, then find the merge with:
 gitlore:   git -C \"$abs\" log --oneline --graph --all --reflog -n 20
 gitlore: delete $statefile once you have landed or abandoned it; the next commit or push prepares the merge again."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
 
   if ! landed=$(gitlore_landed_merge_commit "$store" "$pending"); then
     msg="gitlore: $abs holds a merge state file with no MERGE_HEAD, and its history could not be scanned for the merge (git's own error is above), so manual intervention required. Repair the store, then re-run the operation."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
   if [ -n "$landed" ]; then
@@ -78,12 +78,12 @@ gitlore: delete $statefile once you have landed or abandoned it; the next commit
       msg="gitlore: a merge preparation in $abs was interrupted before its merge ran, but HEAD could not be put back on its pending commit $pending, so its state was left alone. git said:
 $err
 gitlore: clear the working tree, then re-run the operation."
-      gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+      gitlore_say_for_agent_or_user "$msg" >&2
       return 1
     fi
     gitlore_drop_merge_preparation "$store"
     msg="gitlore: a merge preparation in $abs was interrupted before its merge ran, so nothing of it survived; HEAD is back on the pending commit $(git -C "$store" rev-parse --short "$pending") and the merge is prepared again if the divergence is still there."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi
 
@@ -96,12 +96,12 @@ gitlore: clear the working tree, then re-run the operation."
     msg="gitlore: the prepared merge in $abs is dead (no MERGE_HEAD, nothing staged, nothing landed), but HEAD could not be put back on its pending commit $pending, so the merge state was left alone. git said:
 $err
 gitlore: clear the working tree, then re-run the operation."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
   gitlore_drop_merge_preparation "$store"
   msg="gitlore: the prepared merge in $abs was cleared out from under gitlore — a 'git merge --abort' or a checkout in the store — leaving no MERGE_HEAD, nothing staged and nothing landed. Its leftover state is discarded and HEAD is back on the pending commit $(git -C "$store" rev-parse --short "$pending"); the merge is prepared again if the divergence is still there."
-  gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+  gitlore_say_for_agent_or_user "$msg" >&2
   return 0
 }
 

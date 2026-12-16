@@ -345,5 +345,5 @@ $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
 The reverted commit changed these paths, the revert undoes them all:
 $paths
 See the full diff with: cd \"$repo\" && git -C \"$mempath\" show ${rec:0:12}"
-  gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+  gitlore_say_for_agent_or_user "$msg" >&2
 }

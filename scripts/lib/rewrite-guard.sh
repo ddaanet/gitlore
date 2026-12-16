@@ -22,7 +22,6 @@ gitlore_refuse_rewritten() {
     1)
       crossing=$(gitlore_cross_rewrite_script "$mempath")
       gitlore_say_for_agent_or_user \
-        "gitlore: the local side of $mempath holds commits the remote rewrote (record gitlore/rewrites: $out is superseded). Merging against '$authority' would re-import the old history, so nothing was merged. Run $crossing to cross this store." \
         "gitlore: the local side of $mempath holds commits the remote rewrote (record gitlore/rewrites: $out is superseded). Merging against '$authority' would re-import the old history, so nothing was merged. Run $crossing to cross this store." >&2
       ;;
     3)

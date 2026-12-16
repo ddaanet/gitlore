@@ -19,4 +19,3 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - `gitlore_compose` can return 1 after writing root: the first pass's write cleans the store, which lifts the yield to the take, and the second pass refuses the pin. Seen only in a hand-built fixture. Section "The compose loop and a refusal after a write" in `plans/2026-11-23-design-questions.md`. Trigger: a report of a refused compose that left the root index changed, or the next design pass on the compose.
 
-- Cleanup, its own commit: 16 calls pass one message as both arguments of `gitlore_say_for_agent_or_user`. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.

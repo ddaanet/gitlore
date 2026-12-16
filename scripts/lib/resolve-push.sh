@@ -192,7 +192,6 @@ gitlore_push_stores() {
   if gitlore_store_has_no_remote "$mempath"; then
     gitlore_compose_moved_tiers "$mempath" || return 1
     gitlore_say_for_agent_or_user \
-      "gitlore: memory has no remote of its own, so it stays local; every mounted tier was published." \
       "gitlore: memory has no remote of its own, so it stays local; every mounted tier was published." >&2
     return 0
   fi
@@ -233,7 +232,6 @@ gitlore_push_stores() {
   # so the redirect is the point rather than a swallowed message.
   if ! git -C "$mempath" ls-remote origin >/dev/null 2>&1; then
     gitlore_say_for_agent_or_user \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" \
       "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
     return 1
   fi
@@ -257,8 +255,6 @@ gitlore_push_stores() {
 $(gitlore_push_credentials_hint "$mempath")" ;;
         esac
         gitlore_say_for_agent_or_user \
-          "gitlore: pushing memory to its remote failed, and not because of divergence. git said:
-$push_err" \
           "gitlore: pushing memory to its remote failed, and not because of divergence. git said:
 $push_err" >&2
         return 1
@@ -286,8 +282,6 @@ $push_err" >&2
     diverged) ;;
     *)
       gitlore_say_for_agent_or_user \
-        "gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
-$push_err" \
         "gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
 $push_err" >&2
       return 1
@@ -341,14 +335,10 @@ $(gitlore_push_credentials_hint "$tierpath")" ;;
     *"(fetch first)"*|*"(non-fast-forward)"*)
       gitlore_say_for_agent_or_user \
         "gitlore: pushing tier '$tier' was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
-$tier_err" \
-        "gitlore: pushing tier '$tier' was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
 $tier_err" >&2
       ;;
     *)
       gitlore_say_for_agent_or_user \
-        "gitlore: pushing tier '$tier' failed, and not because of divergence. git said:
-$tier_err" \
         "gitlore: pushing tier '$tier' failed, and not because of divergence. git said:
 $tier_err" >&2
       ;;

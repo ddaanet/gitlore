@@ -182,7 +182,6 @@ check_store_gates() {
       exit 1
     elif gitlore_check_head_live_agree "$store" "$store" "$tier"; then
       gitlore_say_for_agent_or_user \
-        "gitlore: pushing HEAD to $store's local 'live' was refused, though HEAD and 'live' agree and neither has diverged." \
         "gitlore: pushing HEAD to $store's local 'live' was refused, though HEAD and 'live' agree and neither has diverged." >&2
       exit 1
     else
@@ -193,7 +192,6 @@ check_store_gates() {
   # reported as local, with no command to run.
   if gitlore_store_has_no_remote "$store"; then
     gitlore_say_for_agent_or_user \
-      "gitlore: $name has no remote, so it stays local." \
       "gitlore: $name has no remote, so it stays local." >&2
     any_report=yes
     return 0
@@ -214,7 +212,6 @@ check_store_gates() {
     *)
       printf '%s\n' "$GITLORE_FETCH_OUT" >&2
       gitlore_say_for_agent_or_user \
-        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." \
         "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
       exit 1
       ;;
@@ -233,7 +230,6 @@ check_store_gates() {
   case "$cls" in
     ahead)
       gitlore_say_for_agent_or_user \
-        "gitlore: $name is ahead of its remote. Run /gitlore:push to publish it." \
         "gitlore: $name is ahead of its remote. Run /gitlore:push to publish it." >&2
       any_report=yes
       ;;
@@ -241,7 +237,6 @@ check_store_gates() {
       # Nothing of ours to publish — the remote is ahead, which is
       # /gitlore:merge's business.
       gitlore_say_for_agent_or_user \
-        "gitlore: $name has nothing to publish — its remote 'live' is ahead of the local one. Run /gitlore:merge to take those facts." \
         "gitlore: $name has nothing to publish — its remote 'live' is ahead of the local one. Run /gitlore:merge to take those facts." >&2
       any_report=yes
       ;;
@@ -253,7 +248,6 @@ check_store_gates() {
       # A ref that cannot be read is no classification; a merge prepared on
       # it would be a guess.
       gitlore_say_for_agent_or_user \
-        "gitlore: could not tell how $name's 'live' relates to its remote's: one of the two refs cannot be read. No merge was prepared." \
         "gitlore: could not tell how $name's 'live' relates to its remote's: one of the two refs cannot be read. No merge was prepared." >&2
       exit 1
       ;;
@@ -279,7 +273,6 @@ if ! gitlore_store_has_no_remote "$mempath"; then
   if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
     printf '%s\n' "$ls_remote_err" >&2
     gitlore_say_for_agent_or_user \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" \
       "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
     exit 1
   fi

@@ -116,7 +116,6 @@ gitlore_yield_merge() {
   pending_sha=$(git -C "$mempath" rev-parse -q --verify "$pending_ref^{commit}") || pending_sha="$pending_ref"
   if ! gitlore_write_merge_marker "$mempath" "$flavor" "$pending_sha" "$authority" "continue-after-merge"; then
     gitlore_say_for_agent_or_user \
-      "gitlore: no merge was started in $mempath because its merge state file could not be written, so nothing can record one. Inspect the memory worktree." \
       "gitlore: no merge was started in $mempath because its merge state file could not be written, so nothing can record one. Inspect the memory worktree." >&2
     return 1
   fi
@@ -127,7 +126,6 @@ gitlore_yield_merge() {
     gitlore_drop_merge_preparation "$mempath"
     [ "$rc" -ne 2 ] || return 1
     gitlore_say_for_agent_or_user \
-      "gitlore: could not prepare the memory merge against '$authority'. Inspect the memory worktree at $mempath." \
       "gitlore: could not prepare the memory merge against '$authority'. Inspect the memory worktree at $mempath." >&2
     return 1
   fi
@@ -135,7 +133,6 @@ gitlore_yield_merge() {
   pending="${prep#*:}"
   if ! gitlore_write_merge_state "$mempath" "$flavor" "$base" "$pending" "$authority" "continue-after-merge"; then
     gitlore_say_for_agent_or_user \
-      "gitlore: the merge was prepared in $mempath but its state file could not be written, so no continuation can run. Inspect the memory worktree." \
       "gitlore: the merge was prepared in $mempath but its state file could not be written, so no continuation can run. Inspect the memory worktree." >&2
     return 1
   fi
@@ -214,7 +211,7 @@ gitlore_check_tier_gitlinks() {
       gitlore_tier_holds_gitlink "$mempath" "$tier" "$sha" || return 1
       git -C "$tierpath" merge-base --is-ancestor "$sha" "$head" && continue
       msg="gitlore: tier '$tier' sits at ${head:0:12}, which does not contain ${sha:0:12}, the commit memory records for it, so no memory merge was prepared. Run /gitlore:merge, which takes the tier before memory."
-      gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+      gitlore_say_for_agent_or_user "$msg" >&2
       return 1
     done
   done <<<"$tiers"

@@ -156,7 +156,6 @@ gitlore_guard_stale_merge_state() {
       # written now and the merge continues like any other.
       if ! gitlore_complete_merge_state "$mempath"; then
         gitlore_say_for_agent_or_user \
-          "gitlore: $mempath holds a prepared merge whose state file could not be completed, so no sub-agent can be briefed on it. Read $statefile, then inspect the store." \
           "gitlore: $mempath holds a prepared merge whose state file could not be completed, so no sub-agent can be briefed on it. Read $statefile, then inspect the store." >&2
         return 1
       fi
@@ -178,7 +177,7 @@ gitlore_guard_stale_merge_state() {
       orph_msg="gitlore: $mempath holds a merge gitlore did not prepare (MERGE_HEAD $mh, no merge state file), so nothing was changed. Finish it or undo it in the store, then re-run the operation:
 gitlore:   git -C \"$mempath\" status --short
 gitlore:   git -C \"$mempath\" merge --abort"
-      gitlore_say_for_agent_or_user "$orph_msg" "$orph_msg" >&2
+      gitlore_say_for_agent_or_user "$orph_msg" >&2
       return 1
       ;;
   esac
@@ -275,7 +274,6 @@ gitlore_check_head_live_agree() {
   # `$label — …` rather than `$label's …`: a tier label already carries quotes
   # around its name, and an apostrophe-s on top of them renders `'ddaanet''s`.
   gitlore_say_for_agent_or_user \
-    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" \
     "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" >&2
   return 1
 }
