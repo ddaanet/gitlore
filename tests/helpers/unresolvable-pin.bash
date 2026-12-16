@@ -104,15 +104,9 @@ parent_pin_nobody_holds() {
   memory_remote=$(git -C memory config --get remote.origin.url)
   local work
   work="$(mktemp -d "$TMP_REPO/mwork.XXXXXX")"
-  git clone -q -b live "$memory_remote" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email other@example.com
-    git config user.name Other
-    printf 'unmerged\n' > unmerged.md
-    git add unmerged.md
-    git commit -qm "memory commit nobody merged"
-  )
+  scratch_clone "$memory_remote" "$work" live || return 1
+  printf 'unmerged\n' > "$work/unmerged.md"
+  scratch_publish "$work" "memory commit nobody merged" || return 1
   lost=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   git add memory

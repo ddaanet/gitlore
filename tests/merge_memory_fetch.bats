@@ -33,18 +33,11 @@ load helpers/merge-memory
 
   # Another consumer, working from the same arrival, fixes it and republishes.
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-other-consumer.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-ddaanet.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name  "Test"
-    git checkout -q -B live origin/live
-    awk -v line='- [A](a.md) — x' \
-      '!found && $0 == line { found = 1; next } { print }' MEMORY.md > MEMORY.md.new
-    mv MEMORY.md.new MEMORY.md
-    git commit -aqm "upstream fix"
-    git push -q origin live
-  )
+  scratch_clone "$TMP_REPO/.bare-ddaanet.git" "$work" live || return 1
+  awk -v line='- [A](a.md) — x' \
+    '!found && $0 == line { found = 1; next } { print }' "$work/MEMORY.md" > "$work/MEMORY.md.new"
+  mv "$work/MEMORY.md.new" "$work/MEMORY.md"
+  scratch_publish "$work" "upstream fix" live || return 1
   fixed_sha=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   # Premise: the fix is published, one commit on the arrival, one copy left.

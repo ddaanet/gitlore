@@ -39,19 +39,12 @@ reword_root_and_commit() {
 push_tier_carrier_edit() {
   local tier="$1" old="$2" new="$3" append="${4-}" work out content
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-$tier.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git checkout -q -B live origin/live
-    content=$(cat MEMORY.md)
-    content=${content//"$old"/"$new"}
-    printf '%s\n' "$content" > MEMORY.md
-    [ -z "$append" ] || printf '%s\n' "$append" >> MEMORY.md
-    git commit -qam "tier edits its carrier"
-    git push -q origin live
-  )
+  scratch_clone "$TMP_REPO/.bare-$tier.git" "$work" live || return 1
+  content=$(cat "$work/MEMORY.md")
+  content=${content//"$old"/"$new"}
+  printf '%s\n' "$content" > "$work/MEMORY.md"
+  [ -z "$append" ] || printf '%s\n' "$append" >> "$work/MEMORY.md"
+  scratch_publish "$work" "tier edits its carrier" live || return 1
   out=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   printf '%s\n' "$out"
@@ -263,17 +256,11 @@ root_diverged_tier_past_both() {
 push_memory_reword() {
   local work content
   work="$(mktemp -d "$TMP_REPO/mwork.XXXXXX")"
-  git clone -q -b live "$MEMORY_REMOTE" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    content=$(cat MEMORY.md)
-    content=${content//"$1"/"$2"}
-    printf '%s\n' "$content" > MEMORY.md
-    git commit -qam "remote rewords the root line"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  content=$(cat "$work/MEMORY.md")
+  content=${content//"$1"/"$2"}
+  printf '%s\n' "$content" > "$work/MEMORY.md"
+  scratch_publish "$work" "remote rewords the root line" live || return 1
   rm -rf "$work"
 }
 

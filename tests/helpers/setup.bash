@@ -109,6 +109,26 @@ isolate_git_config() {
   export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 }
 
+# A throwaway second checkout, for a fixture to publish from: <remote> cloned into
+# <dir> with <branch> checked out (default: the remote's HEAD), under an identity
+# of its own. `|| return 1` at every call: `git -C` on an unfilled <dir> walks up
+# into the fixture repo around it.
+scratch_clone() { # <remote> <dir> [<branch>]
+  git clone -q ${3:+-b "$3"} "$1" "$2" || return 1
+  git -C "$2" config user.email "other@example.com" || return 1
+  git -C "$2" config user.name "Other"
+}
+
+# Commit everything changed in <dir>, then push the <refspec>s to its origin.
+# With no refspec the commit stays unpublished.
+scratch_publish() { # <dir> <message> [<refspec>…]
+  local dir="$1" message="$2"
+  shift 2
+  git -C "$dir" add -A || return 1
+  git -C "$dir" commit -q -m "$message" || return 1
+  [ "$#" -eq 0 ] || git -C "$dir" push -q origin "$@"
+}
+
 # A macOS check drives bats with a modern bash while the scripts under test
 # have to meet the system's 3.2. A directory holding the `bash` of the caller's
 # choosing goes first on PATH, so every `#!/usr/bin/env bash` and `bash "$CMD"`

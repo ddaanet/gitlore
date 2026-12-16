@@ -321,7 +321,7 @@ EOF
 @test "memory with no fetch refspec takes a remote live that moved, then pushes" {
   drop_fetch_refspec memory
   local other="$BATS_TEST_TMPDIR/other-memory"
-  git clone -q -b live "$MEMORY_REMOTE" "$other"
+  scratch_clone "$MEMORY_REMOTE" "$other" live || return 1
   git -C "$other" commit -q --allow-empty -m "another clone's fact"
   git -C "$other" push -q origin live
   git commit -q --allow-empty -m "something to push"
@@ -426,7 +426,7 @@ STUB
 # which this clone's store neither holds nor tracks.
 memory_published_elsewhere() {
   local other="$BATS_TEST_TMPDIR/other-memory"
-  git clone -q -b live "$MEMORY_REMOTE" "$other"
+  scratch_clone "$MEMORY_REMOTE" "$other" live || return 1
   git -C "$other" commit -q --allow-empty -m "another clone's fact"
   git -C "$other" push -q origin live
   git -C "$other" rev-parse HEAD

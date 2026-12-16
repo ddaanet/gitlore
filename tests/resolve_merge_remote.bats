@@ -65,16 +65,10 @@ teardown() { teardown_tmp_repo; }
   run bash "$PRE_PUSH"
   [ "$status" -ne 0 ]
   # Simulate another machine pushing to origin during synthesis.
-  (
-    other=$(mktemp -d "$TMP_REPO/concurrent.XXXXXX") || exit 1
-    cd "$other" || exit 1
-    git clone -q "$TMP_REPO/.bare-memory.git" .
-    git checkout -q live
-    echo "concurrent" > CONCURRENT.md
-    git add CONCURRENT.md
-    git -c user.email=t@t -c user.name=t commit -q -m "Concurrent remote commit"
-    git push -q origin live
-  )
+  other=$(mktemp -d "$TMP_REPO/concurrent.XXXXXX")
+  scratch_clone "$TMP_REPO/.bare-memory.git" "$other" live || return 1
+  echo "concurrent" > "$other/CONCURRENT.md"
+  scratch_publish "$other" "Concurrent remote commit" live || return 1
   concurrent=$(git --git-dir="$TMP_REPO/.bare-memory.git" rev-parse live)
   run --separate-stderr run_stub_synth memory
   [ "$status" -eq 0 ]

@@ -37,15 +37,9 @@ wire_memory_remote() {
 advance_memory_remote() {
   local other
   other="$(mktemp -d "$TMP_REPO/other.XXXXXX")"
-  git clone -q "$MEMORY_REMOTE" "$other"
-  (
-    cd "$other" || exit 1
-    git checkout -q live
-    printf 'remote-only\n' > REMOTE.md
-    git add REMOTE.md
-    git -c user.email=t@t -c user.name=t commit -q -m "remote-only"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$other" live || return 1
+  printf 'remote-only\n' > "$other/REMOTE.md"
+  scratch_publish "$other" "remote-only" live || return 1
   rm -rf "$other"
 }
 

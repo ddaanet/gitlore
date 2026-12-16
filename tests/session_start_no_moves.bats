@@ -184,17 +184,10 @@ tier_ahead_with_a_chunk() {
   # The tier's remote rewords the same line apart from root; the checkout is
   # brought to that commit with nothing composed and nothing staged.
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-ddaanet.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email other@example.com
-    git config user.name Other
-    git checkout -q -B live origin/live
-    sed 's/a portable fact/reworded in tier/' MEMORY.md > MEMORY.md.new
-    mv MEMORY.md.new MEMORY.md
-    git commit -qam "tier rewords its line"
-    git push -q origin live
-  )
+  scratch_clone "$TMP_REPO/.bare-ddaanet.git" "$work" live || return 1
+  sed 's/a portable fact/reworded in tier/' "$work/MEMORY.md" > "$work/MEMORY.md.new"
+  mv "$work/MEMORY.md.new" "$work/MEMORY.md"
+  scratch_publish "$work" "tier rewords its line" live || return 1
   tier_sha=$(git -C "$work" rev-parse HEAD)
   git -C memory/ddaanet fetch -q origin live
   git -C memory/ddaanet checkout -q --detach "$tier_sha"

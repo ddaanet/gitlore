@@ -81,11 +81,9 @@ teardown() {
   # Publish a memory commit AFTER the install commit recorded its gitlink, so
   # origin/live in a clone is one commit ahead of what the clone checks out.
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-remote-work.XXXXXX")"
-  git clone -q -b live "$GH_MOCK_REMOTE_URL" "$work"
+  scratch_clone "$GH_MOCK_REMOTE_URL" "$work" live || return 1
   printf 'later\n' > "$work/LATER.md"
-  git -C "$work" add -A
-  git -C "$work" -c user.email=t@t -c user.name=t commit -q -m "later fact"
-  git -C "$work" push -q origin live
+  scratch_publish "$work" "later fact" live || return 1
   later=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
 

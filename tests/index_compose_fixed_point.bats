@@ -73,16 +73,9 @@ mount_with_carrier() { # $1 = the carrier text, printf %b escapes
   make_parent_with_memory
   bare=$(make_tier_remote ddaanet)
   work="$BATS_TEST_TMPDIR/work"
-  git clone -q "$bare" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email t@example.com
-    git config user.name t
-    git checkout -q live
-    printf '%b' "$1" > MEMORY.md
-    git commit -qam carrier
-    git push -q origin live
-  )
+  scratch_clone "$bare" "$work" live || return 1
+  printf '%b' "$1" > "$work/MEMORY.md"
+  scratch_publish "$work" carrier live || return 1
   write_intent "mode=mount" "name=ddaanet" "url=$bare"
   run --separate-stderr bash "$ADD_TIER" < "$INTENT"
 }

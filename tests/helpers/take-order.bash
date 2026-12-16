@@ -36,17 +36,12 @@ take_base_store() {
 memory_remote_records() {
   local tier="$1" sha="$2" line="$3" work out
   work="$(mktemp -d "$TMP_REPO/mwork.XXXXXX")"
-  git clone -q -b live "$MEMORY_REMOTE" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git update-index --cacheinfo "160000,$sha,$tier"
-    printf '%s\n' "$line" >> MEMORY.md
-    git add MEMORY.md
-    git commit -qm "other checkout records $tier"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  git -C "$work" update-index --cacheinfo "160000,$sha,$tier" || return 1
+  printf '%s\n' "$line" >> "$work/MEMORY.md"
+  git -C "$work" add MEMORY.md || return 1
+  git -C "$work" commit -qm "other checkout records $tier" || return 1
+  git -C "$work" push -q origin live || return 1
   out=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   printf '%s\n' "$out"
@@ -81,18 +76,10 @@ upstream_moves_pin() {
 push_tier_weld() {
   local tier="$1" work out
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-$tier.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git checkout -q -B live origin/live
-    printf -- '- [A](welded_a.md) — a- [B](welded_b.md) — b\n' >> MEMORY.md
-    printf 'body\n' > welded_b.md
-    git add -A
-    git commit -qm "welded arrival"
-    git push -q origin live
-  )
+  scratch_clone "$TMP_REPO/.bare-$tier.git" "$work" live || return 1
+  printf -- '- [A](welded_a.md) — a- [B](welded_b.md) — b\n' >> "$work/MEMORY.md"
+  printf 'body\n' > "$work/welded_b.md"
+  scratch_publish "$work" "welded arrival" live || return 1
   out=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   printf '%s\n' "$out"
@@ -103,15 +90,9 @@ push_tier_weld() {
 unpublished_tier_commit() {
   local tier="$1" work out
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-$tier.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git checkout -q -B live origin/live
-    printf -- '- [lost](lost.md) — held by one checkout only\n' >> MEMORY.md
-    git commit -qam "never pushed"
-  )
+  scratch_clone "$TMP_REPO/.bare-$tier.git" "$work" live || return 1
+  printf -- '- [lost](lost.md) — held by one checkout only\n' >> "$work/MEMORY.md"
+  scratch_publish "$work" "never pushed" || return 1
   out=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   printf '%s\n' "$out"
@@ -122,16 +103,10 @@ unpublished_tier_commit() {
 side_branch_tier_commit() {
   local tier="$1" work out
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q "$TMP_REPO/.bare-$tier.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git checkout -q -B side origin/live
-    printf -- '- [side](side.md) — on a branch live never took\n' >> MEMORY.md
-    git commit -qam "side branch fact"
-    git push -q origin side
-  )
+  scratch_clone "$TMP_REPO/.bare-$tier.git" "$work" live || return 1
+  git -C "$work" checkout -q -b side || return 1
+  printf -- '- [side](side.md) — on a branch live never took\n' >> "$work/MEMORY.md"
+  scratch_publish "$work" "side branch fact" side || return 1
   out=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"
   git -C "memory/$tier" fetch -q origin side

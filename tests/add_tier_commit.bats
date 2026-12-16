@@ -248,16 +248,9 @@ mount_from_cwd() {
 set_tier_remote_description() {
   local bare="$1" raw="$2" work
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-tier-work.XXXXXX")"
-  git clone -q "$bare" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name  "Test"
-    printf -- '---\ndescription: %s\n---\n\n# tier index\n' "$raw" > MEMORY.md
-    git commit -qam "description"
-    git push -q origin main
-    git push -q origin main:live
-  )
+  scratch_clone "$bare" "$work" || return 1
+  printf -- '---\ndescription: %s\n---\n\n# tier index\n' "$raw" > "$work/MEMORY.md"
+  scratch_publish "$work" "description" main main:live || return 1
   rm -rf "$work"
 }
 

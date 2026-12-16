@@ -31,15 +31,9 @@ wire_memory_remote() {
 push_memory_fact() {
   local work
   work="$(mktemp -d "$TMP_REPO/clone.XXXXXX")"
-  (
-    cd "$work" || exit 1
-    git clone -q "$MEMORY_REMOTE" .
-    git checkout -q live
-    printf 'remote-only\n' > REMOTE.md
-    git add -A
-    git -c user.email=t@t -c user.name=t commit -q -m "remote fact"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  printf 'remote-only\n' > "$work/REMOTE.md"
+  scratch_publish "$work" "remote fact" live || return 1
   rm -rf "$work"
 }
 

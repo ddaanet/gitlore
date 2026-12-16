@@ -50,16 +50,10 @@ teardown() {
 }
 
 @test "pre-push fails with divergence hint when remote diverged" {
-  (
-    clone_dir=$(mktemp -d "$TMP_REPO/clone.XXXXXX") || exit 1
-    cd "$clone_dir" || exit 1
-    git clone -q "$MEMORY_REMOTE" .
-    git checkout -q live
-    echo remote-only > REMOTE.md
-    git add REMOTE.md
-    git -c user.email=t@t -c user.name=t commit -q -m "remote-only commit"
-    git push -q origin live
-  )
+  clone_dir=$(mktemp -d "$TMP_REPO/clone.XXXXXX")
+  scratch_clone "$MEMORY_REMOTE" "$clone_dir" live || return 1
+  echo remote-only > "$clone_dir/REMOTE.md"
+  scratch_publish "$clone_dir" "remote-only commit" live || return 1
   run --separate-stderr bash "$PRE_PUSH"
   [ "$status" -eq 1 ]
   [[ "$output$stderr" == *"memory merge prepared"* ]]

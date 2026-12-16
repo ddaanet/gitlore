@@ -55,17 +55,10 @@ a_unheld() {
   local_tier_commit_recorded ddaanet loc.md
   git -C memory/ddaanet push -q origin HEAD:refs/heads/live
   work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
-  git clone -q -b live "$TMP_REPO/.bare-ddaanet.git" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name "Test"
-    printf -- '- [up](up.md) — published upstream\n' >> MEMORY.md
-    printf -- '---\nname: up\ndescription: ""\n---\n\nbody\n' > up.md
-    git add -A
-    git commit -qm "upstream tier fact"
-    git push -q origin live
-  )
+  scratch_clone "$TMP_REPO/.bare-ddaanet.git" "$work" live || return 1
+  printf -- '- [up](up.md) — published upstream\n' >> "$work/MEMORY.md"
+  printf -- '---\nname: up\ndescription: ""\n---\n\nbody\n' > "$work/up.md"
+  scratch_publish "$work" "upstream tier fact" live || return 1
   local up
   up=$(git -C "$work" rev-parse HEAD)
   rm -rf "$work"

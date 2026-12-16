@@ -24,18 +24,10 @@ push_tier_fact_file() {
   local tier="$1" bare work
   bare="$TMP_REPO/.bare-$tier.git"
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-tier-work.XXXXXX")"
-  git clone -q "$bare" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name  "Test"
-    git checkout -q -B live origin/live
-    printf -- '---\nname: x\ndescription: ""\ntype: reference\n---\n\nbody\n' > x.md
-    printf -- '- [x](x.md) — from live\n' >> MEMORY.md
-    git add -A
-    git commit -qm "remote tier fact file"
-    git push -q origin live
-  )
+  scratch_clone "$bare" "$work" live || return 1
+  printf -- '---\nname: x\ndescription: ""\ntype: reference\n---\n\nbody\n' > "$work/x.md"
+  printf -- '- [x](x.md) — from live\n' >> "$work/MEMORY.md"
+  scratch_publish "$work" "remote tier fact file" live || return 1
   rm -rf "$work"
 }
 

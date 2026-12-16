@@ -43,12 +43,10 @@ push_side_ref_child() {
   local tier="$1" parent="$2" refname="$3" line="$4" work
   local bare="$TMP_REPO/.bare-$tier.git"
   work="$(mktemp -d "$BATS_TEST_TMPDIR/tier-work.XXXXXX")" || return 1
-  git clone -q "memory/$tier" "$work" || return 1
-  git -C "$work" config user.email "test@example.com" || return 1
-  git -C "$work" config user.name "Test" || return 1
+  scratch_clone "memory/$tier" "$work" || return 1
   git -C "$work" checkout -q --detach "$parent" || return 1
   printf '%s\n' "$line" >> "$work/MEMORY.md" || return 1
-  git -C "$work" commit -aqm "duplicate arrival" || return 1
+  scratch_publish "$work" "duplicate arrival" || return 1
   git -C "$work" push -q "$bare" "HEAD:$refname" || return 1
   git -C "$work" rev-parse HEAD
 }

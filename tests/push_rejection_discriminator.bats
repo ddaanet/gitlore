@@ -65,15 +65,9 @@ seed_bare_and_clone() {
 # Advance the remote's `live` from a throwaway second clone, behind our back.
 advance_remote_live() {
   OTHER="$(mktemp -d "$TMP_REPO/other.XXXXXX")"
-  git clone -q "$BARE" "$OTHER"
-  (
-    cd "$OTHER" || exit 1
-    git checkout -q live
-    echo remote-only > REMOTE.md
-    git add REMOTE.md
-    git -c user.email=t@t -c user.name=t commit -q -m "remote-only"
-    git push -q origin live
-  )
+  scratch_clone "$BARE" "$OTHER" live || return 1
+  echo remote-only > "$OTHER/REMOTE.md"
+  scratch_publish "$OTHER" "remote-only" live || return 1
 }
 
 @test "a stale-ref push rejection is classified as divergence" {

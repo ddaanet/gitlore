@@ -55,15 +55,10 @@ mount_dormant_tier() {
 memory_remote_records_gitlink() {
   local tier="$1" sha="$2" work
   work="$(mktemp -d "$TMP_REPO/mwork.XXXXXX")"
-  git clone -q -b live "$MEMORY_REMOTE" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "other@example.com"
-    git config user.name "Other"
-    git update-index --cacheinfo "160000,$sha,$tier"
-    git commit -qm "other checkout records $tier"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  git -C "$work" update-index --cacheinfo "160000,$sha,$tier" || return 1
+  git -C "$work" commit -qm "other checkout records $tier" || return 1
+  git -C "$work" push -q origin live || return 1
   rm -rf "$work"
 }
 

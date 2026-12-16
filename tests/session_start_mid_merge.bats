@@ -311,14 +311,9 @@ root_merge_prepared_dropping_scratch() {
   git -C memory push -q . HEAD:refs/heads/live
   local work
   work="$(mktemp -d "$TMP_REPO/clone.XXXXXX")"
-  (
-    cd "$work" || exit 1
-    git clone -q "$MEMORY_REMOTE" .
-    git checkout -q live
-    git rm -q scratch.md
-    git -c user.email=t@t -c user.name=t commit -q -m "remote drops the base file"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  git -C "$work" rm -q scratch.md
+  scratch_publish "$work" "remote drops the base file" live || return 1
   rm -rf "$work"
   head0=$(git -C memory rev-parse HEAD)
   run bash "$CMD"

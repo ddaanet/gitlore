@@ -135,12 +135,9 @@ half_landed_on_diverged_memory() {
   git -C memory push -q origin HEAD:refs/heads/live
   local work
   work="$(mktemp -d "$TMP_REPO/clone.XXXXXX")"
-  git clone -q "$MEMORY_REMOTE" "$work"
-  git -C "$work" checkout -q live
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
   printf 'remote-only\n' > "$work/REMOTE.md"
-  git -C "$work" add -A
-  git -C "$work" -c user.email=t@t -c user.name=t commit -q -m "remote fact"
-  git -C "$work" push -q origin live
+  scratch_publish "$work" "remote fact" live || return 1
   rm -rf "$work"
   commit_memory_state "memory: the composed index"
   git -C memory push -q . HEAD:refs/heads/live

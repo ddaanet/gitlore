@@ -98,16 +98,9 @@ push_tier_fact() {
   local tier="${1:-ddaanet}" line="${2:-- [x](x.md) — y}"
   local bare="$TMP_REPO/.bare-$tier.git" work
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-tier-work.XXXXXX")"
-  git clone -q "$bare" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name  "Test"
-    git checkout -q -B live origin/live
-    printf '%s\n' "$line" >> MEMORY.md
-    git commit -aqm "remote tier fact"
-    git push -q origin live
-  )
+  scratch_clone "$bare" "$work" live || return 1
+  printf '%s\n' "$line" >> "$work/MEMORY.md"
+  scratch_publish "$work" "remote tier fact" live || return 1
   git -C "$work" rev-parse HEAD
   rm -rf "$work"
 }

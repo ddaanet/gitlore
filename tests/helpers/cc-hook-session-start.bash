@@ -60,21 +60,15 @@ publish_live_to_remote() {
 # Add $1 commits to the memory remote's `live` that this checkout lacks, made
 # from a scratch clone. Publish `live` first.
 push_remote_commits() {
-  local n="$1" i work rc
+  local n="$1" i work
   work="$(mktemp -d "$TMP_REPO/remote-work.XXXXXX")"
-  (
-    cd "$work" || exit 1
-    git clone -q -b live "$(git -C "$TMP_REPO/memory" config --get remote.origin.url)" .
-    i=1
-    while [ "$i" -le "$n" ]; do
-      printf 'remote-%s\n' "$i" > "REMOTE_$i.md"
-      git add -A
-      git -c user.email=t@t -c user.name=t commit -q -m "remote fact $i"
-      i=$((i + 1))
-    done
-    git push -q origin live
-  )
-  rc=$?
+  scratch_clone "$(git -C "$TMP_REPO/memory" config --get remote.origin.url)" "$work" live || return 1
+  i=1
+  while [ "$i" -le "$n" ]; do
+    printf 'remote-%s\n' "$i" > "$work/REMOTE_$i.md"
+    scratch_publish "$work" "remote fact $i" || return 1
+    i=$((i + 1))
+  done
+  git -C "$work" push -q origin live || return 1
   rm -rf "$work"
-  return "$rc"
 }

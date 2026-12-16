@@ -51,15 +51,9 @@ make_diverged_head_vs_remote() {
   git -C "$mempath" push -q origin live || true
   local clone_dir
   clone_dir="$(mktemp -d "${TMP_REPO}/clone.XXXXXX")"
-  (
-    cd "$clone_dir" || exit 1
-    git clone -q "$bare" .
-    git checkout -q live
-    echo "remote-side" > REMOTE.md
-    git add REMOTE.md
-    git -c user.email=t@t -c user.name=t commit -q -m "Remote commit"
-    git push -q origin live
-  )
+  scratch_clone "$bare" "$clone_dir" live || return 1
+  echo "remote-side" > "$clone_dir/REMOTE.md"
+  scratch_publish "$clone_dir" "Remote commit" live || return 1
   rm -rf "$clone_dir"
   (
     cd "$mempath" || exit 1

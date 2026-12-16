@@ -211,16 +211,10 @@ add_memory_commit() {
 @test "prepares a merge and yields when the memory remote has diverged" {
   wire_memory_remote
   add_memory_commit
-  (
-    clone_dir=$(mktemp -d "$TMP_REPO/clone.XXXXXX") || exit 1
-    cd "$clone_dir" || exit 1
-    git clone -q "$MEMORY_REMOTE" .
-    git checkout -q live
-    printf 'remote-only\n' > REMOTE.md
-    git add REMOTE.md
-    git -c user.email=t@t -c user.name=t commit -q -m "remote-only commit"
-    git push -q origin live
-  )
+  clone_dir=$(mktemp -d "$TMP_REPO/clone.XXXXXX")
+  scratch_clone "$MEMORY_REMOTE" "$clone_dir" live || return 1
+  printf 'remote-only\n' > "$clone_dir/REMOTE.md"
+  scratch_publish "$clone_dir" "remote-only commit" live || return 1
   run --separate-stderr bash "$CMD"
   [ "$status" -eq 1 ]
   # The marker the push skill routes on -- same directive the pre-push hook emits.

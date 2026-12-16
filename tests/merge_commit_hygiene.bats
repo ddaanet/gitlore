@@ -40,15 +40,9 @@ wire_memory_remote() {
 push_memory_fact() {
   local work
   work="$(mktemp -d "$TMP_REPO/clone.XXXXXX")"
-  (
-    cd "$work" || exit 1
-    git clone -q "$MEMORY_REMOTE" .
-    git checkout -q live
-    printf 'remote-only\n' > REMOTE.md
-    git add -A
-    git -c user.email=t@t -c user.name=t commit -q -m "remote fact"
-    git push -q origin live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
+  printf 'remote-only\n' > "$work/REMOTE.md"
+  scratch_publish "$work" "remote fact" live || return 1
   rm -rf "$work"
 }
 
@@ -234,17 +228,11 @@ mount_pinned_tier() {
   tier_sha=$(push_tier_fact ddaanet '- [upstream](upstream.md) — hook')
   # A second consumer took the tier and pushed the bookkeeping commit upstream.
   other="$(mktemp -d "$TMP_REPO/other.XXXXXX")"
-  git clone -q "$MEMORY_REMOTE" "$other"
-  (
-    cd "$other" || exit 1
-    git checkout -q live
-    git -c protocol.file.allow=always submodule update --init --quiet ddaanet
-    git -C ddaanet fetch -q origin live
-    git -C ddaanet checkout -q --detach FETCH_HEAD
-    git add ddaanet
-    git -c user.email=t@t -c user.name=t commit -q -m "Update MEMORY.md for ddaanet tier merge."
-    git push -q origin HEAD:live
-  )
+  scratch_clone "$MEMORY_REMOTE" "$other" live || return 1
+  git -C "$other" -c protocol.file.allow=always submodule update --init --quiet ddaanet
+  git -C "$other/ddaanet" fetch -q origin live
+  git -C "$other/ddaanet" checkout -q --detach FETCH_HEAD
+  scratch_publish "$other" "Update MEMORY.md for ddaanet tier merge." HEAD:live || return 1
   rm -rf "$other"
 
   run --separate-stderr bash "$MERGE_CMD"

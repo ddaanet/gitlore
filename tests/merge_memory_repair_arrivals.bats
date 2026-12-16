@@ -41,21 +41,13 @@ push_tier_files() {
   local tier="${1:-ddaanet}" line="$2"; shift 2
   local bare="$TMP_REPO/.bare-$tier.git" work
   work="$(mktemp -d "${TMPDIR:-/tmp}/gitlore-tier-work.XXXXXX")"
-  git clone -q "$bare" "$work"
-  (
-    cd "$work" || exit 1
-    git config user.email "test@example.com"
-    git config user.name  "Test"
-    git checkout -q -B live origin/live
-    printf '%s\n' "$line" >> MEMORY.md
-    local f
-    for f in "$@"; do
-      printf 'body\n' > "$f"
-    done
-    git add -A
-    git commit -qm "remote tier fact"
-    git push -q origin live
-  )
+  scratch_clone "$bare" "$work" live || return 1
+  printf '%s\n' "$line" >> "$work/MEMORY.md"
+  local f
+  for f in "$@"; do
+    printf 'body\n' > "$work/$f"
+  done
+  scratch_publish "$work" "remote tier fact" live || return 1
   git -C "$work" rev-parse HEAD
   rm -rf "$work"
 }

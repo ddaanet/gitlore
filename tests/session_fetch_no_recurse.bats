@@ -27,9 +27,9 @@ load helpers/session-line
   tier_sha=$(push_tier_fact ddaanet)
   run ! git -C memory/ddaanet cat-file -e "$tier_sha^{commit}"
   work="$(mktemp -d "$TMP_REPO/clone.XXXXXX")"
-  git clone -q -b live "$MEMORY_REMOTE" "$work"
+  scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
   git -C "$work" update-index --cacheinfo "160000,$tier_sha,ddaanet"
-  git -C "$work" -c user.email=t@t -c user.name=t commit -q -m "record the tier fact"
+  git -C "$work" commit -q -m "record the tier fact"
   git -C "$work" push -q origin live
   rm -rf "$work"
 
