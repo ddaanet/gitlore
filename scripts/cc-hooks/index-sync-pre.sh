@@ -31,15 +31,13 @@ if [ "$tool" != "Bash" ]; then
   [ -n "$file" ] || exit 0
   # The project index, the tier manifest or a tier's carrier; identity via -ef
   # (portable, no realpath). A Write to any of them is what the post hooks act
-  # on. A carrier is any `<dir>/MEMORY.md` one level under the memory path, a
-  # dormant tier's too: the batch-end comparison decides whether it matters.
+  # on. The carriers are the active tiers', as in the compose stamp's keys.
   target=""
   [ "$file" -ef "$index" ] && target=1
   [ -e "$manifest" ] && [ "$file" -ef "$manifest" ] && target=1
-  for carrier in "$mempath"/*/MEMORY.md; do
-    [ -e "$carrier" ] || continue
-    [ "$file" -ef "$carrier" ] && target=1
-  done
+  while IFS= read -r tier; do
+    [ "$file" -ef "$mempath/$tier/MEMORY.md" ] && target=1
+  done < <(gitlore_active_tiers "$mempath")
   [ -n "$target" ] || exit 0
 fi
 

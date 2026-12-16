@@ -27,8 +27,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Cleanup, its own commit: `gitlore_compose`'s bounded three-pass loop works around a pass that is not a fixed point (adoption ordered after the down projection); order the passes so one suffices. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
 
-- Cleanup, its own commit: `scripts/cc-hooks/index-sync-pre.sh` finds carriers by the glob `"$mempath"/*/MEMORY.md` while stamp keys come from `gitlore_active_tiers`, two definitions that differ for a nested tier path; use one. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
-
 - Cleanup, its own commit: 16 calls pass one message as both arguments of `gitlore_say_for_agent_or_user`. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
 
 - Cleanup, its own commit: the scratch-clone test fixture is copied about ten times across helpers and suites; one helper. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.

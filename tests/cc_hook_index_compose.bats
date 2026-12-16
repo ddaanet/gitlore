@@ -343,3 +343,14 @@ gitlore_relay_drain() {
   [ "$(cksum < memory/ddaanet/MEMORY.md)" = "$carrier" ]
   [ -n "$(git -C memory/ddaanet rev-parse -q --verify MERGE_HEAD)" ]
 }
+
+@test "an Edit of a nested tier path's MEMORY.md takes a baseline" {
+  # The outer setup lists ddaanet alone, so only the nested tier can match.
+  make_tier_in_memory org/team
+  set_tier_manifest org/team
+  [ -f memory/org/team/MEMORY.md ]
+  pre "$PWD/memory/org/team/MEMORY.md"
+  stamp=$(gitlore_compose_stamp_file memory)
+  [ -f "$stamp" ]
+  grep -q '^carrier/org/team' "$stamp"
+}
