@@ -1,8 +1,8 @@
 # Tiered memory — decisions D17, D26–D28
 
 The entry node for FR15 (tiered memory) — the mechanism `design.md`'s D17 points
-at. Motivation, FR15 itself and the Architecture overview live in `design.md`;
-the decision-level detail is here and in ten sibling nodes. Most of it is needed
+at. FR15 itself and D17's conclusion line live in `design.md`; the
+decision-level detail is here and in ten sibling nodes. Most of it is needed
 only when touching this subsystem; the exception is the tier-store decisions
 D42–D44, D52, D77 and D78, which the commit and merge paths reach from outside
 it.

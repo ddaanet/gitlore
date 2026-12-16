@@ -125,8 +125,7 @@ load helpers/setup
 }
 
 # Regression: resolve is a SELF-TRIGGERING skill, not a command (the Skills bullet
-# of design.md's Architecture has said so since it gained its commit-triggered entry mode; only the file location
-# lagged). A command is invoked deliberately by
+# of docs/references/components.md). A command is invoked deliberately by
 # the user, but resolve's dominant entry is mechanical -- the agent must reach for
 # it on its own when a commit or push emits `gitlore: memory merge prepared`, and
 # only a skill description is matched against context to make that happen. It

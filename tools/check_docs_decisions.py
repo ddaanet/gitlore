@@ -1,6 +1,6 @@
-"""The decisions-index checks read by `check-docs-links.py`: matching each
+"""The decision-graph checks read by `check-docs-links.py`: matching each
 argument in a `docs/references/` node against its one-line conclusion in
-`docs/decisions.md`, resolving delegated clusters, and checking a node's
+`docs/design.md`, resolving delegated clusters, and checking a node's
 heading enumeration against the bodies it actually argues.
 
 `prose_lines` lives here too, not in `check_common.py`: it is not identical
@@ -18,9 +18,8 @@ import re
 
 from check_common import CODE_SPAN, FENCE, SUPPRESS, read_text
 
-# Every conclusion line and every delegation is read from here, not from the
-# hub: the hub says what the system is, the index says what was decided.
-DECISIONS = os.path.join("docs", "decisions.md")
+# Every conclusion line and every delegation is read from here.
+HUB = os.path.join("docs", "design.md")
 
 
 def prose_lines(path: str) -> list[str]:
@@ -53,15 +52,15 @@ DEF_LINE = re.compile(r"^\*\*D(\d+) — ")
 STUB_LINE = re.compile(r"^- \*\*D(\d+)\*\* — ")
 
 
-def collect_conclusions(index: str, root: str) -> tuple[set[int], set[int], list[tuple]]:
-    """Decision numbers the index states a conclusion for, either as a bullet
+def collect_conclusions(hub: str, root: str) -> tuple[set[int], set[int], list[tuple]]:
+    """Decision numbers the hub states a conclusion for, either as a bullet
     pointing at a node or as an argument stated in full. The bullets come back
     separately: only they need an argument to point at."""
-    rel = os.path.relpath(index, root)
+    rel = os.path.relpath(hub, root)
     seen: dict[int, int] = {}
     stubs: set[int] = set()
     findings = []
-    for lineno, line in enumerate(prose_lines(index), 1):
+    for lineno, line in enumerate(prose_lines(hub), 1):
         match = STUB_LINE.match(line) or DEF_LINE.match(line)
         if not match:
             continue
@@ -85,15 +84,15 @@ DELEGATION = re.compile(r"\(([^()]*\bD\d+[^()]*)\)\s+in\s+\[[^\]]*\]\(([^)\s]+)\
 
 
 def collect_delegations(
-    index: str, root: str, conclusions: set[int]
+    hub: str, root: str, conclusions: set[int]
 ) -> tuple[dict[int, str], list[tuple]]:
-    """Map each decision number the index delegates to the node it names. A
-    number the index also concludes itself is concluded twice."""
-    rel = os.path.relpath(index, root)
-    base = os.path.dirname(index)
+    """Map each decision number the hub delegates to the node it names. A
+    number the hub also concludes itself is concluded twice."""
+    rel = os.path.relpath(hub, root)
+    base = os.path.dirname(hub)
     delegated: dict[int, str] = {}
     findings = []
-    for lineno, paragraph in paragraphs(prose_lines(index)):
+    for lineno, paragraph in paragraphs(prose_lines(hub)):
         for enum, target in DELEGATION.findall(paragraph):
             node = os.path.relpath(os.path.normpath(os.path.join(base, target)), root)
             for number in enumerated(enum):
@@ -207,8 +206,8 @@ def check_coverage(
     summaries: dict[int, set[str]],
     delegated: dict[int, str],
 ) -> list[tuple]:
-    """Both directions of the index/node contract, and the delegations that
-    stand in for index bullets."""
+    """Both directions of the hub/node contract, and the delegations that
+    stand in for hub bullets."""
     findings = []
     for number in sorted(set(bodies) - conclusions):
         owner = bodies[number]
@@ -216,18 +215,18 @@ def check_coverage(
             continue
         findings.append(
             ("BLOCK", "unstubbed-decision", owner, 1,
-             f"D{number} argued here, concluded neither in {DECISIONS} nor by a delegated summary")
+             f"D{number} argued here, concluded neither in {HUB} nor by a delegated summary")
         )
     for number in sorted(stubs - set(bodies)):
         findings.append(
-            ("BLOCK", "stub-without-body", DECISIONS, 1,
+            ("BLOCK", "stub-without-body", HUB, 1,
              f"D{number} concluded here, argued in no node")
         )
     for number in sorted(delegated):
         node = delegated[number]
         if bodies.get(number) != node:
             findings.append(
-                ("BLOCK", "delegation-drift", DECISIONS, 1,
+                ("BLOCK", "delegation-drift", HUB, 1,
                  f"D{number} delegated to {node}, argued in {bodies.get(number, 'no node')}")
             )
         elif node not in summaries.get(number, set()):

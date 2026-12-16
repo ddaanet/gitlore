@@ -17,7 +17,7 @@ load helpers/check-docs-links
 # --- broken links ----------------------------------------------------------
 
 @test "broken link: a pointer to a missing file blocks" {
-  plant_decisions 'Arguments in [the gate](references/commit-gate.md).'
+  plant_hub 'Arguments in [the gate](references/commit-gate.md).'
   run "$CHECKER"
   [ "$status" -eq 1 ]
   [[ "$output" == *"broken-link"* ]]
@@ -26,19 +26,19 @@ load helpers/check-docs-links
 
 @test "broken link: a pointer that resolves is clean" {
   plant_ref "commit-gate.md" '# The commit gate'
-  plant_decisions 'Arguments in [the gate](references/commit-gate.md).'
+  plant_hub 'Arguments in [the gate](references/commit-gate.md).'
   run "$CHECKER"
   [ "$status" -eq 0 ]
 }
 
 @test "broken link: a target inside a code span is prose, not a pointer" {
-  plant_decisions 'A composed line reads `- [A](a.md) — hook` in the root index.'
+  plant_hub 'A composed line reads `- [A](a.md) — hook` in the root index.'
   run "$CHECKER"
   [ "$status" -eq 0 ]
 }
 
 @test "broken link: an http target is not a path" {
-  plant_decisions 'See [the issue](https://github.com/anthropics/claude-code/issues/1).'
+  plant_hub 'See [the issue](https://github.com/anthropics/claude-code/issues/1).'
   run "$CHECKER"
   [ "$status" -eq 0 ]
 }
@@ -47,7 +47,7 @@ load helpers/check-docs-links
   mkdir -p docs/notes
   printf '# A note\n\nSee [the design](../design.md) and [gone](gone.md).\n' \
     > docs/notes/a.md
-  plant_decisions 'Nothing here.'
+  plant_hub 'Nothing here.'
   run "$CHECKER"
   [ "$status" -eq 1 ]
   [[ "$output" == *"gone.md"* ]]
@@ -57,7 +57,7 @@ load helpers/check-docs-links
 
 @test "orphan: a node nothing points at warns without blocking" {
   plant_ref "a.md" '# A' '' 'A body.'
-  plant_decisions 'Nothing points at a.'
+  plant_hub 'Nothing points at a.'
   run "$CHECKER"
   [ "$status" -eq 0 ]
   [[ "$output" == *"orphan-reference"* ]]
@@ -66,7 +66,7 @@ load helpers/check-docs-links
 
 @test "orphan: a citation from outside docs counts as reachable" {
   plant_ref "a.md" '# A' '' 'A body.'
-  plant_decisions 'Nothing points at a.'
+  plant_hub 'Nothing points at a.'
   mkdir -p memory/ddaanet
   printf 'Full evidence in `docs/references/a.md`.\n' > memory/ddaanet/f.md
   run "$CHECKER"
@@ -78,7 +78,7 @@ load helpers/check-docs-links
   # Nodes link each other as `[b](b.md)`, with no `references/` in the target.
   plant_ref "a.md" '# A' '' 'A body.'
   plant_ref "b.md" '# B' '' 'Argued in [a](a.md).'
-  plant_decisions 'See [b](references/b.md).'
+  plant_hub 'See [b](references/b.md).'
   run "$CHECKER"
   [ "$status" -eq 0 ]
   [[ "$output" != *"orphan-reference"* ]]
@@ -88,7 +88,7 @@ load helpers/check-docs-links
   # `[a](a.md)` in a plan resolves next to the plan, not to the node.
   plant_ref "a.md" '# A' '' 'A body.'
   plant_ref "b.md" '# B' '' 'Unrelated.'
-  plant_decisions 'See [b](references/b.md).'
+  plant_hub 'See [b](references/b.md).'
   mkdir -p plans
   printf 'See [a](a.md).\n' > plans/p.md
   run "$CHECKER"
@@ -100,14 +100,14 @@ load helpers/check-docs-links
 # --- scope, suppression, reporting -----------------------------------------
 
 @test "suppression: a hygiene-ok marker clears the line it sits on" {
-  plant_decisions 'A pointer to [nowhere](references/gone.md). <!-- hygiene-ok -->'
+  plant_hub 'A pointer to [nowhere](references/gone.md). <!-- hygiene-ok -->'
   run "$CHECKER"
   [ "$status" -eq 0 ]
 }
 
 @test "whitespace: a docs path containing a space is scanned, not split" {
   plant_ref "a b.md" '# A B — decisions D9' '' '**D9 — First**' '' 'Argument.'
-  plant_decisions 'See [a b](<references/a b.md>).'
+  plant_hub 'See [a b](<references/a b.md>).'
   run "$CHECKER"
   [ "$status" -eq 1 ]
   [[ "$output" == *"a b.md"* ]]
@@ -116,7 +116,7 @@ load helpers/check-docs-links
 
 @test "clean tree: the gate signs off with the checks it ran" {
   plant_ref "a.md" '# A — decisions D9' '' '**D9 — First**' '' 'Argument.'
-  plant_decisions 'See [a](references/a.md).' '' '- **D9** — first'
+  plant_hub 'See [a](references/a.md).' '' '- **D9** — first'
   run "$CHECKER"
   [ "$status" -eq 0 ]
   [[ "$output" == *"broken-link"* ]]
@@ -137,35 +137,11 @@ load helpers/check-docs-links
 }
 
 @test "no hub: a missing design.md is an error, not a silent pass" {
-  plant_decisions 'Nothing yet.'
+  plant_hub 'Nothing yet.'
   rm -f docs/design.md
   run "$CHECKER"
   [ "$status" -eq 2 ]
   [[ "$output" == *"design.md"* ]]
-}
-
-@test "no decisions index: a missing decisions.md is an error, not a silent pass" {
-  run "$CHECKER"
-  [ "$status" -eq 2 ]
-  [[ "$output" == *"decisions.md"* ]]
-}
-
-@test "conclusions live in the index: a bullet in design.md concludes nothing" {
-  plant_ref "a.md" '# A — decisions D9' '' '**D9 — First**' '' 'Argument.'
-  plant_decisions 'See [a](references/a.md).'
-  printf -- '- **D9** — first\n' >> docs/design.md
-  run "$CHECKER"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"unstubbed-decision"*"references/a.md"* ]]
-  [[ "$output" == *"decisions.md"* ]]
-}
-
-@test "undefined decision: a citation in the hub is checked against the index" {
-  plant_decisions 'Nothing yet.'
-  printf 'The redirect is a shim (D10).\n' >> docs/design.md
-  run "$CHECKER"
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"undefined-decision"*"docs/design.md"*"D10"* ]]
 }
 
 @test "discovery: the checker is executable" {

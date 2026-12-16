@@ -11,8 +11,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Run every store's local gate before any remote gate in the default resolve run (two-pass store loop), so an earlier tier's failed fetch cannot end the run before a later store's local divergence is prepared. Section "Resolve order: local gates before remote gates" in `plans/2026-11-23-design-questions.md`. Trigger: a report of an unreachable remote masking a later store's local divergence.
 
-- Fold `docs/decisions.md` into the hub (`docs/design.md`): design.md plus decisions.md are 38162 bytes against the 20000 cap, so a bullet audit moves 18162+ bytes of argument to reference nodes and two tools are retargeted. Plan `plans/2026-10-31-hub-keeps-conclusions.md`. Trigger: now, my human partner wants it done as soon as possible.
-
 - Cross-repo parent merge for an outside contributor's PR: pin-only and pin-plus-URL cases, a foreign module URL landing on `main`, and a tier pin held only on a non-`live` remote branch (reads as unresolvable; SessionStart and resolve fetch `origin live` only). Probe evidence in "Cross-repo parent-merge story" in `plans/2026-11-23-design-questions.md`. Trigger: the first PR from an outside contributor carrying a memory pin or module URL.
 
 - Agent-facing scripts (`resolve.sh`, the continuation, the takes) put every `gitlore:` line on stderr; the rule is all-stdout for a script with no pipeable data stream (brief `plugin-craft/inbox/2026-11-07-brief-agent-output-channels.md`). A sweep of 113 `--separate-stderr` test files, decided as one design change. Trigger: a harness or channel seen dropping stderr from an agent's report (Vibe is the likely first).
