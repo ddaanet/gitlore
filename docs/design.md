@@ -162,9 +162,9 @@ point, and a script does the git and decides (D7).
 ### Install-time surfaces
 
 Install wires `pre-push` from a contract and a probe push proves it;
-`SessionStart` wires nothing (D11, D45, D103, D104). The memory remote copies
-the parent `origin`'s name, owner and visibility, disclosed first (FR10); no
-remote is a supported end state (D86).
+`SessionStart` wires nothing (D11, D45, D103, D104). The memory remote takes the
+parent `origin`'s owner and visibility and is named `<parent>-memory`, disclosed
+first (FR10); no remote is a supported end state (D86).
 [installation.md](references/installation.md),
 [memory-remote.md](references/memory-remote.md)
 
