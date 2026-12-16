@@ -131,7 +131,9 @@ The commit path publishes what the session composed; it never composes. Anything
 an editor, a dead hook, a manifest edit in a terminal — and failing on it beats
 silently fixing it: a repair at the commit would publish a tier carrier no
 summary described and no session saw. `gitlore-commit` and
-`gitlore_sync_memory_to_live` therefore run `gitlore_compose_pending`, which
+`gitlore_sync_memory_to_live` therefore act on `gitlore_compose_pending` — run
+once per commit: `gitlore-commit` runs it ahead of its section check and passes
+the result to the sync, which runs it itself for a caller that passes none. It
 computes what `gitlore_compose` would write through the same
 `gitlore_compose_pass`, each index rendered by the same `gitlore_compose_render`
 and only the last step differing: the write replaces the file, the check reports

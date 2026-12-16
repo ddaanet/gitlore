@@ -125,7 +125,9 @@ gitlore_commit_root() {
 # fast-forward fails for a reason other than divergence.
 # Args: $1 = memory worktree path, $2 = the summary text, $3 = 1 when the
 # commit holds changes besides a take's staged records (a tier with changes, or
-# root changes of its own), which is when those records land apart (D88).
+# root changes of its own), which is when those records land apart (D88),
+# $4, $5 = the status and output of a gitlore_compose_pending the caller ran on
+# these stores with nothing written since; without them the check runs here.
 gitlore_sync_memory_to_live() {
   local mempath="$1" summary="$2" records_apart="${3:-0}"
 
@@ -171,8 +173,11 @@ gitlore: Open this project in Claude Code and ask it to repair the memory store,
   # The commit writes no index: a store whose indexes a compose pass would
   # change aborts, so composition has landed (gitlore-compose, or a batch)
   # before the tiers' gitlinks move.
-  local compose_result compose_rc=0
-  compose_result=$(gitlore_compose_pending "$mempath") || compose_rc=$?
+  local compose_rc="${4-}" compose_result="${5-}"
+  if [ -z "$compose_rc" ]; then
+    compose_rc=0
+    compose_result=$(gitlore_compose_pending "$mempath") || compose_rc=$?
+  fi
   case "$compose_rc" in
     0)
       if [ -n "$compose_result" ]; then

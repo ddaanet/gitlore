@@ -76,14 +76,15 @@ PATH, so a caller runs the bare name (D70).
 commit-and-advance-live logic: memory's own stale-merge guard → each mounted
 tier's stale-merge guard → pin guard (`gitlore_compose_check_pins`, aborting on
 a tier off its pin unless it yields, D50) → composition
-(`gitlore_compose_pending`; a non-empty result aborts the commit naming
-`gitlore-compose`, rc 1 aborts on a problem in an index file with uncommitted
-changes and otherwise reports and continues, rc 2 means an unreadable index and
-aborts) → tier sync (D42; each dirty tier: `add -A`, commit its section, advance
-its local `live`, onto composed carrier content) → memory's `add -A`, which
-records each tier's `HEAD` and takes every change the store does not ignore,
-which leaves out a root dot-entry other than the four a store commits once a
-session start, install or `add-tier` has written the store's exclude (D89, in
+(`gitlore_compose_pending`, or the result of the caller's own run of it; a
+non-empty result aborts the commit naming `gitlore-compose`, rc 1 aborts on a
+problem in an index file with uncommitted changes and otherwise reports and
+continues, rc 2 means an unreadable index and aborts) → tier sync (D42; each
+dirty tier: `add -A`, commit its section, advance its local `live`, onto
+composed carrier content) → memory's `add -A`, which records each tier's `HEAD`
+and takes every change the store does not ignore, which leaves out a root
+dot-entry other than the four a store commits once a session start, install or
+`add-tier` has written the store's exclude (D89, in
 [store-exclude.md](store-exclude.md)) → memory's commit (its section, or the
 canned index message) → `push . HEAD:live` (ff) → divergence reported. A stale
 merge state is handed back to the sub-agent while `MERGE_HEAD` is there, and
