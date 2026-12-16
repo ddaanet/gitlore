@@ -1,1 +1,1 @@
-No task in flight. The patch release over 0.19.0 was cut from `dev`.
+The fold of the decisions index into the design hub is finished and reviewed; `docs/design.md` sits just under its size cap, and my human partner chose not to delegate another decision group until a new decision needs the room. No other task is in flight. First action: tell my human partner that the next step is a release of dev through the edify release cascade, with the TODO.md cleanups as the work after it (check their trigger has fired), and wait for their word before starting either.

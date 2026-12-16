@@ -42,6 +42,19 @@ def prose_lines(path: str) -> list[str]:
     return out
 
 
+def decision_lines(hub: str) -> list[str]:
+    """The hub's prose with everything outside its Design Decisions section
+    blanked, numbering kept: that section is what a reader takes in before
+    weighing a decision, so only it concludes or delegates."""
+    out = []
+    inside = False
+    for line in prose_lines(hub):
+        if line.startswith("## "):
+            inside = line.rstrip() == "## Design Decisions"
+        out.append(line if inside else "")
+    return out
+
+
 # An argument's own heading, in a node or in the hub: `**D9 — Title**`. Anchored
 # at line start, which is what separates it from the inline `**D26**` citations
 # a node's own summary bullets are made of.
@@ -60,7 +73,7 @@ def collect_conclusions(hub: str, root: str) -> tuple[set[int], set[int], list[t
     seen: dict[int, int] = {}
     stubs: set[int] = set()
     findings = []
-    for lineno, line in enumerate(prose_lines(hub), 1):
+    for lineno, line in enumerate(decision_lines(hub), 1):
         match = STUB_LINE.match(line) or DEF_LINE.match(line)
         if not match:
             continue
@@ -92,7 +105,7 @@ def collect_delegations(
     base = os.path.dirname(hub)
     delegated: dict[int, str] = {}
     findings = []
-    for lineno, paragraph in paragraphs(prose_lines(hub)):
+    for lineno, paragraph in paragraphs(decision_lines(hub)):
         for enum, target in DELEGATION.findall(paragraph):
             node = os.path.relpath(os.path.normpath(os.path.join(base, target)), root)
             for number in enumerated(enum):

@@ -23,6 +23,16 @@ load helpers/check-docs-links
   [[ "$output" == *"D9 argued here, concluded neither in docs/design.md"* ]]
 }
 
+@test "unstubbed decision: a hub bullet outside Design Decisions concludes nothing" {
+  printf '%s\n' '# gitlore Design Document' '' '## Architecture' '' \
+    '- **D9** — a sub-agent synthesizes the merge.' '' \
+    '## Design Decisions' '' 'None.' >docs/design.md
+  plant_ref w.md '# W' '' '**D9 — Synthesis**'
+  run "$CHECKER"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unstubbed-decision"*"D9 argued here"* ]]
+}
+
 @test "unstubbed decision: a body with a hub bullet is clean" {
   plant_ref "commit-gate.md" '# The commit gate — decisions D9' '' \
     '**D9 — A sub-agent synthesizes the merge**' '' 'The argument.'

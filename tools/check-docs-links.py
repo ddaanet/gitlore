@@ -3,9 +3,11 @@
 
 `docs/design.md` is the hub. Each decision's argument lives in a node under
 `docs/references/`, reachable from the hub, and a one-line statement of its
-conclusion sits in the hub, ahead of that argument. That shape is only safe while the crosslinking holds: a reader who
-cannot see that a decision was made re-litigates it, and a pointer that stops
-resolving strands the argument — both silently.
+conclusion sits in the hub's Design Decisions section, ahead of that argument.
+Only that section concludes or delegates. That shape is only safe while the
+crosslinking holds: a reader who cannot see that a decision was made
+re-litigates it, and a pointer that stops resolving strands the argument — both
+silently.
 
 A cluster that has become a subsystem takes one hub entry rather than one per
 sub-decision, and its node opens with its own summary of them. The hub says so
