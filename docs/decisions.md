@@ -4,17 +4,14 @@ The decisions index of the living design, [design.md](design.md): every decision
 the project has taken, as a one-line conclusion, and every rejected alternative,
 by name. This is the file to have in front of you when weighing a new decision —
 a conclusion missing from here is one that gets re-litigated, silently. The
-argument behind each conclusion — what was weighed, what was rejected, and why —
-lives in the `docs/references/` node its group names, one hop away, and
-`tools/check-docs-links.py` gates that every conclusion here has an argument
-there and every argument there a conclusion here.
+argument behind each conclusion lives in the `docs/references/` node its group
+names, and `tools/check-docs-links.py` gates that every conclusion here has an
+argument there and every argument there a conclusion here.
 
-Four clusters are delegated, because each is read only while changing its own
-subsystem. The index keeps one entry naming the decisions and their nodes; for
-history rewrites, the install-time and platform surfaces and the memory redirect
-each node opens with the conclusion lines and the rejected alternatives by name,
-in this file's form; for tiered memory each node concludes in its opening and
-names its rejected alternatives there.
+Six clusters are delegated, because each is read only while changing its own
+subsystem: the index keeps one entry naming the decisions and their nodes, and
+each named node opens with their conclusion lines and names its rejected
+alternatives.
 
 ---
 
@@ -30,61 +27,18 @@ merge is first parent. [branch-model.md](references/branch-model.md)
 
 *Rejected:* `live` as a working branch.
 
-**Merge and resolve** — the divergence path.
-[merge-and-resolve-decisions.md](references/merge-and-resolve-decisions.md)
+**Merge and resolve** — the divergence path. Doing the merge (D3, D7, D9, D13,
+D24, D49) in
+[merge-and-resolve-decisions.md](references/merge-and-resolve-decisions.md),
+publishing (D75, D76, D86, D105) in
+[publishing-divergence.md](references/publishing-divergence.md), the
+unresolvable pin (D79) in [unresolvable-pin.md](references/unresolvable-pin.md)
+and the abort (D81) in
+[merge-state-recovery.md](references/merge-state-recovery.md).
 
-- **D3** — ordinary checkout during resolve, not git plumbing
-- **D7** — scripts decide, the agent handles language
-- **D9** — a sub-agent synthesizes the merge (requires the experimental flag)
-- **D13** — a lock-contention retry wrapper guards mutating memory git calls
-- **D24** — a directive that names a sub-agent carries its own authorization
-- **D49** — canned unprompted merge commits; takes commit their bookkeeping
-- **D75** — a push publishes each store as soon as it is ready: a repaired tier
-  goes to its remote even when a later store fails; a merge landed for a push is
-  local, and the rerun push publishes it
-  ([publishing-divergence.md](references/publishing-divergence.md))
-- **D76** — the position line names `/gitlore:push` for any divergence, a `HEAD`
-  forked from local `live` included, and `/gitlore:merge` only when the take is
-  a fast-forward plus the canned bookkeeping commit: a divergence makes the
-  fast-forward impossible, a tax on every later upstream update, and the push
-  prepares the merge and its rerun publishes it
-  ([publishing-divergence.md](references/publishing-divergence.md))
-- **D79** — an unresolvable pin, a recorded commit its repository lacks, is an
-  integrity error at every level: nothing composes or is recorded over it, and
-  the memory commit yields where the take would refuse for uncommitted changes
-  (D50); a tier gitlink is published by the checkout that recorded it or
-  reverted whole by `/gitlore:resolve`, and the parent's pin on memory has no
-  command ([unresolvable-pin.md](references/unresolvable-pin.md))
-- **D81** — `resolve.sh abort-merge` restores a prepared merge under git's
-  `reset --merge` contract, aimed at the pending commit
-  ([merge-state-recovery.md](references/merge-state-recovery.md))
-- **D86** — only `/gitlore:push` publishes, a parent `git push` included;
-  `/gitlore:resolve` lands locally, so a push that met a divergence is finished
-  by pushing again; only install and add-tier create remotes
-  ([publishing-divergence.md](references/publishing-divergence.md))
-- **D105** — `gitlore-push`'s report and `pre-push`'s pin check read what was
-  published from the push's own result, never from `origin/live`, which a
-  read-only gitdir leaves stale
-  ([publishing-divergence.md](references/publishing-divergence.md))
-
-*Rejected:* ignoring the `update-ref` failure alone · silencing the read-only
-errors by their text or with `2>/dev/null` · `git commit-tree` plus
-`git update-ref` for the resolve merge · a temporary worktree for resolve ·
-`claude --print` for conflict resolution · single-agent resolve with a post-hoc
-context refresh · holding a repaired tier back until memory can record it ·
-resolve publishes what it lands · a no-publish mark on the merge state ·
-publishing from `/gitlore:merge` · hinting `/gitlore:merge` for a divergence ·
-hinting `/gitlore:resolve` for a `HEAD` forked from local `live` · a fallback
-base for the compose · a reset of memory's `live` past the commit that recorded
-a lost pin · reverting only the gitlink line · a command or a url change for the
-parent's pin · a healthy report over an unresolvable pin · a hand-rolled keep,
-drop or refuse list for the abort.
-
-**History rewrites** — read while changing what a rewritten store publishes, or
-what a clone on the old history does. The node opens with its conclusions and
-names its rejected alternatives: the rewrite record, the crossing and the
-rebuild (D61, D62, D63) in
-[history-rewrites.md](references/history-rewrites.md).
+**History rewrites** — what a rewritten store publishes, and what a clone on the
+old history does: the rewrite record, the crossing and the rebuild (D61, D62,
+D63) in [history-rewrites.md](references/history-rewrites.md).
 
 **Approval wording and repo gates** — the one approval wording, and the repo's
 own gate and tooling. [commit-gate.md](references/commit-gate.md)
@@ -94,9 +48,8 @@ own gate and tooling. [commit-gate.md](references/commit-gate.md)
 - **D82** — the `gitlore:commit` skill triggers on a request to commit memory,
   not on a store that is edited and uncommitted
 - **D22** — the memory-hygiene checker is a repo-local gate, not shipped surface
-- **D67** — the repo's own gate, test and dev tooling lives in `tools/`, not
-  `scripts/`: `dist.include` lists `scripts` whole, so anything there ships, and
-  `tools/` is not listed
+- **D67** — the repo's own gate, test and dev tooling lives in `tools/`, which
+  ships nothing, not `scripts/`, which ships whole
 
 *Rejected:* a per-file `dist.include` exclude or allowlist for the tooling ·
 tooling left in `scripts/` with its docstrings fixed · a state condition as the
@@ -108,18 +61,10 @@ in
 [pre-push-foreign-pin.md](references/pre-push-foreign-pin.md)
 
 - **D46** — a parent commit is never rewritten to re-pin memory
-- **D50** — the commit path writes no index: a store whose indexes a compose
-  pass would change aborts, naming them and `gitlore-compose`; so does a tier
-  off its pin (every mounted tier; one ahead of it, or beside it and forked from
-  its own `live`, naming the take) and a compose problem in an index file the
-  commit changes, while every other compose refusal reports; the pin guard
-  yields a tier whose remedy is the take where the take would refuse for
-  uncommitted changes, in memory or in a mounted tier; the commit then records
-  memory's own changes, leaves that tier unrecorded and names the take; each
-  tier's gitlink is staged as its commit lands, so a run interrupted before
-  memory's commit completes on a retry whose summary is drafted for the stores
-  as they stand, and a take or push that would move memory onto its remote
-  before it refuses memory for the staged gitlink, naming the commit
+- **D50** — the commit path writes no index: a pending compose, a tier off its
+  pin outside the yield to the take, or a compose problem in an index file it
+  changes aborts it, naming the remedy; each tier's gitlink is staged as its
+  commit lands
 - **D99** — `pre-push` refuses, on any branch, a pushed tip whose memory pin
   memory's `live` lacks
 
@@ -150,20 +95,12 @@ or a hook's.
 
 - **D58** — a memory commit is the agent's own act, never a side effect of a
   parent commit: `commit-memory.sh` is the one commit path and stages the moved
-  gitlink; the parent `pre-commit` hook and its nudge are retired
-- **D70** — the agent commits memory itself through the `gitlore:commit` skill,
-  the approved summary on `gitlore-commit`'s stdin as a quoted heredoc, one
-  `== <store> ==` section per store that changed; no hook makes an authoring
-  commit, no git hook gates one, and the summary travels with the call, never
-  through a file; callers reach the three entry points by the plugin `bin/`
-  names `gitlore-commit`, `gitlore-push` and `gitlore-merge`, and the
-  `gitlore.*Command` keys retire
-- **D88** — a tier gitlink staged ahead of the one memory's `HEAD` records, as a
-  take on a root holding other work leaves it, lands in the take's canned
-  bookkeeping commit, root's index composed against `HEAD` for those tiers
-  alone, ahead of the approved commit, whose message stays the approved text;
-  records that are the commit's only change, with no dirty tier and no root
-  change of its own, keep one commit
+  gitlink, and no parent `pre-commit` hook commits or nudges
+- **D70** — the agent commits through the `gitlore:commit` skill, the approved
+  summary on `gitlore-commit`'s stdin, one `== <store> ==` section per changed
+  store, never through a file; no hook makes or gates an authoring commit
+- **D88** — a tier move a take staged lands in the take's canned bookkeeping
+  commit, ahead of the approved commit, unless those moves are its only change
 
 *Rejected:* the hook standing down on a missing approval · a `PreToolUse` hook
 constraining the agent's git operations · an intent file and a `PostToolBatch`
@@ -176,88 +113,36 @@ names · a canned paragraph naming the moves appended to the approved message ·
 summary paragraph the commit skill drafts for the staged moves · the staged
 moves riding the approved commit unmentioned.
 
-**Install-time and platform surfaces** — read while changing install, the memory
-remote, the hook wrappers, the upgrade notice, a Claude Code workaround or the
-Mistral Vibe port, not while reasoning about memory itself. Each node opens with
-its conclusions and names its rejected alternatives: install and `pre-push`
-wiring (D45, D85, D103, D104) in [installation.md](references/installation.md),
-the memory remote (D8, D64, D65, D80) in
-[memory-remote.md](references/memory-remote.md), the hook wrappers (D5, D11) in
-[hook-wrappers.md](references/hook-wrappers.md), the plugin-upgrade notice (D21)
-in [plugin-upgrade-notice.md](references/plugin-upgrade-notice.md), the Claude
-Code platform workarounds (D15, D23, D51, D60) in
-[cc-platform.md](references/cc-platform.md), and the Mistral Vibe port (D90,
-D91, D93, D94, D95) in [vibe-platform.md](references/vibe-platform.md) and its
-merge dispatch (D96) in
+**Install-time and platform surfaces** — install and `pre-push` wiring (D45,
+D85, D103, D104) in [installation.md](references/installation.md), the memory
+remote (D8, D64, D65, D80) in [memory-remote.md](references/memory-remote.md),
+the hook wrappers (D5, D11) in [hook-wrappers.md](references/hook-wrappers.md),
+the upgrade notice (D21) in
+[plugin-upgrade-notice.md](references/plugin-upgrade-notice.md), the Claude Code
+workarounds (D15, D23, D51, D60) in [cc-platform.md](references/cc-platform.md),
+and the Vibe port (D90, D91, D93, D94, D95) in
+[vibe-platform.md](references/vibe-platform.md) and its merge dispatch (D96) in
 [vibe-merge-dispatch.md](references/vibe-merge-dispatch.md).
 
-**Memory redirect** — read while changing the launch-time shim, its refusals or
-where the redirect lands. The node opens with its conclusions and names its
-rejected alternatives: the shim and its path containment (D10, D68) in
+**Memory redirect** — the launch-time shim and its refusals (D10, D68) in
 [memory-redirect-decisions.md](references/memory-redirect-decisions.md); the
 mechanism is in [memory-redirect.md](references/memory-redirect.md).
 
 **The session** — what SessionStart says to whom, why it moves memory nowhere,
-and what it keeps every store from staging.
-[session-decisions.md](references/session-decisions.md); D89 in
-[store-exclude.md](references/store-exclude.md); the wiring itself is in
-[session.md](references/session.md)
-
-- **D14** — user-facing SessionStart output goes on `systemMessage`
-- **D59** — SessionStart moves no module; every advance is an explicit take or
-  push
-- **D74** — compose only where the edit happens: `PostToolBatch`, the mount and
-  an explicit take are the only writers of an index, `gitlore-compose` clears
-  what no batch will, and the commit aborts on a pending compose; SessionStart
-  reports and writes no index, because anything `PostToolBatch` did not compose
-  is assumed to be an exterior change and failing on it beats silently fixing it
-- **D83** — SessionStart bounds every fetch it makes by `GITLORE_FETCH_TIMEOUT`
-  seconds (default 5) and reports `timed out after <n>s`; it fetches each
-  store's `live` once and its yield checks reuse that outcome; the
-  `PostToolBatch` pass runs no fetch; the `submodule update --init` clone of a
-  store not materialized is not bounded
-- **D84** — SessionStart reports every store's position in one line,
-  `gitlore: Run <command> (memory in sync; ddaanet diverged)`, or with no
-  command `gitlore: memory in sync; ddaanet in sync`; the words are `in sync`,
-  `N ahead`, `N behind`, `diverged`, `unreachable`; the command is
-  `/gitlore:push` when any store is ahead or diverged, else `/gitlore:merge`
-  when any is behind, else none, and none while memory holds a merge, whose
-  report names the remedy; `unreachable` replaces the local position and names
-  none; a store with its own message and no push or merge is left out
-- **D89** — SessionStart writes a block into the local exclude file of memory
-  and of each mounted tier, install, on every run, into that of memory and each
-  mounted tier, and `add-tier` into that of the tier it mounts, ignoring root
-  dot-entries (`/.*`) except `.gitlore-tiers`, `.gitmodules`, `.gitignore` and
-  `.gitattributes`, so the command sandbox's masks at a store root are never
-  staged; the commit path keeps its `add -A`
-- **D98** — SessionStart reports the files in Claude Code's default memory
-  directory, which a session without the redirect writes to, and never writes
-  there; an install re-run leaves a directory with content alone
-
-*Rejected:* a `WorktreeCreate` hook · the clean-only fast-forward at session
-start · moving a tier at `SessionStart` · composing at `SessionStart` ·
-composing at the commit · splitting the compose pass for a read-only caller ·
-deciding from last-fetched state only at `SessionStart` · an unbounded fetch in
-a hook · one position line per store · hint wording that tells a `HEAD` diverged
-from `live` from a divergence from the remote · a diagnostics paragraph naming
-`/gitlore:merge` for a tier whose `live` is ahead of `HEAD` · a status word
-carrying more than a position · explicit-path staging in the commit · a refusal
-of zero-byte entries at the store root · a status command the agent runs on its
-first turn.
+and what it keeps every store from staging: (D14, D59, D74, D83, D84, D98) in
+[session-decisions.md](references/session-decisions.md) and the store exclude
+(D89) in [store-exclude.md](references/store-exclude.md); the wiring is in
+[session.md](references/session.md).
 
 **Active recall** — why recall is a skill the agent runs itself, and what a
 subagent is told so it can. [active-recall.md](references/active-recall.md)
 
-- **D18** — active recall is a skill the agent runs itself, before starting a
-  new task, writing a plan, implementing, writing tests, reviewing or
-  dispatching, and on the user's request: no hook serves the bodies, no state
-- **D87** — a `SubagentStart` hook gives every subagent except a fork one line
-  naming the store and its index, to be read once before a recall unless already
-  in context; a Mistral Vibe subagent gets no such hook line (D93)
+- **D18** — active recall is a skill the agent runs itself, at the moments FR16
+  names and on the user's request: no hook serves the bodies, no state
+- **D87** — a `SubagentStart` hook gives every subagent but a fork one line
+  naming the store and its index, read once before a recall; Vibe has none (D93)
 - **D92** — a recall decides from the index copy in context, and Reads the index
-  once where no whole copy is: Claude Code preloads it by default, cut at 200
-  lines or 25,000 characters, and not with `CLAUDE_MEMORY_STORES` set; Vibe
-  never does
+  once where no whole copy is
 
 *Rejected:* hook-side injection of the bodies from a request file the agent
 writes · a `PreToolUse` deny on the first durable write of an episode · the
@@ -265,25 +150,21 @@ store line carried by each dispatch prompt · the whole index injected into ever
 subagent · a Read of the index before every recall · recall triggered by a token
 in a tool result.
 
-**Tiered memory** — D17 is the call; the subsystem's own decisions conclude in
-the opening summary of each node, which names its rejected alternatives:
-retrieval and routing (D26–D28) in
-[tiered-memory.md](references/tiered-memory.md), mounting a tier (D32, D33, D71)
-in [tier-mount.md](references/tier-mount.md), composition (D29–D31, D36–D37) in
-[index-composition.md](references/index-composition.md), what composition
-reports (D34, D35, D57) in
-[composition-reports.md](references/composition-reports.md), the authoring-time
-sync (D38–D40) in [index-authoring-sync.md](references/index-authoring-sync.md),
-the authoring guidance with its invocation and its owner inventory (D47, D48,
-D69) in [memory-authoring-guidance.md](references/memory-authoring-guidance.md),
-the tier stores (D42, D43) in [tier-stores.md](references/tier-stores.md), the
-take order and compose (D77, D78) in
-[take-and-compose.md](references/take-and-compose.md), the tier merges (D44) in
-[tier-conflicts.md](references/tier-conflicts.md), the repair of an arriving
-index and the merged-index gate (D52) in
-[tier-arrival-repair.md](references/tier-arrival-repair.md), and the edit that
-removes a tier pointer (D66) in
-[index-drift-fixes.md](references/index-drift-fixes.md).
+**Tiered memory** — D17 is the call; retrieval and routing (D26–D28) in
+[tiered-memory.md](references/tiered-memory.md), mounting (D32, D33, D71) in
+[tier-mount.md](references/tier-mount.md), composition (D29–D31, D36–D37) in
+[index-composition.md](references/index-composition.md), its reports (D34, D35,
+D57) in [composition-reports.md](references/composition-reports.md), the
+authoring-time sync (D38–D40) in
+[index-authoring-sync.md](references/index-authoring-sync.md), authoring
+guidance (D47, D48, D69) in
+[memory-authoring-guidance.md](references/memory-authoring-guidance.md), the
+tier stores (D42, D43) in [tier-stores.md](references/tier-stores.md), the take
+(D77, D78) in [take-and-compose.md](references/take-and-compose.md), tier merges
+(D44) in [tier-conflicts.md](references/tier-conflicts.md), arrival repair and
+the merged-index gate (D52) in
+[tier-arrival-repair.md](references/tier-arrival-repair.md), and removing a tier
+pointer (D66) in [index-drift-fixes.md](references/index-drift-fixes.md).
 
 - **D17** — FR15: nested tier submodules plus a structurally composed root
   index; a tier's gitlink is what root last composed against
@@ -291,10 +172,9 @@ removes a tier pointer (D66) in
 **Design history** — how the design's changelog is kept, and where a retired
 decision goes. [design-history.md](references/design-history.md)
 
-- **D72** — git history is the design's changelog: no dated records, a
-  design-significant change carries its why in the commit body or the node, and
-  an inverted or retired decision is deleted from the index and its node with
-  the why in the deleting commit; its number is not reused
+- **D72** — git history is the design's changelog, with no dated records: an
+  inverted or retired decision is deleted from the index and its node, its why
+  in the deleting commit, and its number is not reused
 
 *Rejected:* keeping the existing records frozen while writing no new ones ·
 splitting `changelog.md` by period to pass the size check · a "retired
@@ -304,9 +184,9 @@ decisions" section in `decisions.md`.
 and the toolkit check that gates it.
 [artifact-size.md](references/artifact-size.md)
 
-- **D73** — the cap is 20000 bytes a file, 10000 for a `SKILL.md`, checked by
-  the toolkit's `check-size` over every file git does not ignore; it binds
-  scripts, hooks and suites as well as `docs/`
+- **D73** — 20000 bytes a file, 10000 for a `SKILL.md`, checked by the toolkit's
+  `check-size` over every file git does not ignore, scripts, hooks and suites
+  included
 
 *Rejected:* raising the cap · gating tokens instead of bytes · leaving the rule
 a convention with no checker · a separate checker script for the source tree ·
@@ -317,8 +197,7 @@ check.
 
 ## Rejected Alternatives
 
-Each is named on the *Rejected* line of its decision group above, or of its
-delegated node's opening for history rewrites, the install-time and platform
-surfaces, the memory redirect and tiered memory, and argued in the node. A
-decision that is later inverted or retired is deleted from the index and its
-node, with its why in the deleting commit (D72).
+Each is named on the *Rejected* line of its decision group above, or in its
+delegated node's opening, and argued in the node. A decision later inverted or
+retired is deleted from the index and its node, with its why in the deleting
+commit (D72).

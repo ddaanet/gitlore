@@ -12,6 +12,15 @@ dispatch the directive has to authorize for itself.
   commits are canned and unprompted, and an explicit take commits its own
   bookkeeping
 
+*Rejected:* `git commit-tree` plus `git update-ref` for the resolve merge · a
+temporary worktree for resolve · `claude --print` for conflict resolution ·
+single-agent resolve with a post-hoc context refresh.
+
+The rest of the merge-and-resolve group concludes in its own nodes: publishing
+(D75, D76, D86, D105) in [publishing-divergence.md](publishing-divergence.md),
+the unresolvable pin (D79) in [unresolvable-pin.md](unresolvable-pin.md) and the
+abort (D81) in [merge-state-recovery.md](merge-state-recovery.md).
+
 ---
 
 ## Decisions — D3, D7, D9, D13, D24, D49

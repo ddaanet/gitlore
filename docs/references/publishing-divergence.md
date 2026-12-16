@@ -13,13 +13,25 @@ report of every store's position (D84) is argued in
 [session-decisions.md](session-decisions.md); the table of what a module
 reports, which it reads, is in [session.md](session.md).
 
-- Publishing — **D75** a push publishes each store as soon as it is ready; a
-  merge landed for a push is local and the rerun push publishes it · **D76** a
-  divergence names `/gitlore:push`; `/gitlore:merge` is named only for a
-  fast-forward take · **D86** only `/gitlore:push` publishes; `/gitlore:resolve`
-  lands locally
-- Knowing what was published — **D105** the report and the pin check read the
-  push's own result, never `origin/live`
+- Publishing — **D75** a push publishes each store as soon as it is ready, a
+  repaired tier included when a later store fails; a merge landed for a push is
+  local and the rerun push publishes it · **D76** the position line names
+  `/gitlore:push` for any divergence, a `HEAD` forked from local `live`
+  included, and `/gitlore:merge` only when the take is a fast-forward plus the
+  canned bookkeeping commit · **D86** only `/gitlore:push` publishes, a parent
+  `git push` included; `/gitlore:resolve` lands locally, so a push that met a
+  divergence is finished by pushing again; only install and add-tier create
+  remotes
+- Knowing what was published — **D105** `gitlore-push`'s report and `pre-push`'s
+  pin check read the push's own result, never `origin/live`, which a read-only
+  gitdir leaves stale
+
+*Rejected:* ignoring the `update-ref` failure alone · silencing the read-only
+errors by their text or with `2>/dev/null` · holding a repaired tier back until
+memory can record it · resolve publishes what it lands · a no-publish mark on
+the merge state · publishing from `/gitlore:merge` · hinting `/gitlore:merge`
+for a divergence · hinting `/gitlore:resolve` for a `HEAD` forked from local
+`live`.
 
 ---
 

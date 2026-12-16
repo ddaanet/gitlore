@@ -2,9 +2,9 @@
 
 The step lists for every path a user or the agent walks: the commit and push
 happy paths, a tier write, publishing without a parent push, taking without
-publishing, the two resolve entries, clone, and worktree creation. The
-conclusions and the component map stay in `design.md`; this file is the sequence
-each component runs in.
+publishing, the two resolve entries, clone, and worktree creation. The component
+map is in [components.md](components.md); this file is the sequence each
+component runs in.
 
 ---
 

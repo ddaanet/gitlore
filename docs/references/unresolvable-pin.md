@@ -8,10 +8,17 @@ compose it stops are in [take-and-compose.md](take-and-compose.md); the position
 report beside it is in
 [session.md](session.md).
 
-- The pin — **D79** an unresolvable pin is an integrity error at every level:
-  nothing composes over it and nothing is recorded under it; a tier gitlink is
-  published by the checkout that recorded it or reverted by `/gitlore:resolve`,
-  and the parent's pin on memory has no command
+- The pin — **D79** an unresolvable pin, a recorded commit its repository lacks,
+  is an integrity error at every level: nothing composes over it and nothing is
+  recorded under it, and the memory commit yields where the take would refuse
+  for uncommitted changes (D50); a tier gitlink is published by the checkout
+  that recorded it or reverted whole by `/gitlore:resolve`, and the parent's pin
+  on memory has no command
+
+*Rejected:* a fallback base for the compose · a reset of memory's `live` past
+the commit that recorded a lost pin · reverting only the gitlink line · a
+command or a url change for the parent's pin · a healthy report over an
+unresolvable pin.
 
 ---
 

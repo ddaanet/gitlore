@@ -140,6 +140,19 @@ Per NFR5 (double-commit semantics): memory `live` is pushed before parent push
 on every `git push`. Parent remote always points at a submodule SHA reachable on
 the memory remote.
 
+## The trust boundary (NFR13)
+
+A repository Claude runs in is already trusted, and so is its user's git config:
+a credential there (a `pushurl`, an `insteadOf`, a hand-run `remote set-url`) is
+theirs, git prints it in every terminal they use, and gitlore does not police
+it, only showing such a url cut where it names one. gitlore accepts a url from a
+person in two places, install's url mode and `gitlore-add-tier`, and there a url
+carrying a secret is refused before git takes it (D80). A url or a tier path
+already tracked in the repository, such as a tier's in a `.gitmodules` that
+`SessionStart` initializes, is the repository's, trusted with it:
+`gitlore_tier_paths` drops a path that reads as climbing out of the store, and
+nothing checks further, such as a symlink inside the store.
+
 ## Decisions — D8, D64, D65, D80
 
 Why creating the memory remote asks first, and which url the tracked

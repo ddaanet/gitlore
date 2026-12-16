@@ -5,7 +5,12 @@ What keeps a sandbox mask at a store root out of every commit, written by
 `SessionStart` does is in [session-decisions.md](session-decisions.md).
 
 - The store exclude — **D89** SessionStart, install and `add-tier` write each
-  store's local exclude, so a sandbox mask at a store root is never staged
+  store's local exclude, ignoring root dot-entries except the four a store
+  commits, so a sandbox mask at a store root is never staged; the commit path
+  keeps its `add -A`
+
+*Rejected:* explicit-path staging in the commit · a refusal of zero-byte entries
+at the store root.
 
 ---
 

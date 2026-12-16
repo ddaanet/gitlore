@@ -9,11 +9,26 @@ D84 reads, is in
 
 - The session — **D14** user-facing SessionStart output goes on `systemMessage`
   · **D59** SessionStart moves no module; every advance is an explicit take or
-  push · **D74** compose only where the edit happens; SessionStart reports and
-  writes no index · **D83** SessionStart bounds every fetch it makes, and the
-  `PostToolBatch` pass makes none · **D84** SessionStart reports every store's
-  position in one line · **D98** SessionStart reports the files in Claude Code's
-  default memory directory and never writes there
+  push · **D74** compose only where the edit happens: `PostToolBatch`, the mount
+  and an explicit take are the only writers of an index, `gitlore-compose`
+  clears what no batch will, and the commit aborts on a pending compose;
+  SessionStart reports and writes no index · **D83** SessionStart bounds every
+  fetch it makes by `GITLORE_FETCH_TIMEOUT` and fetches each store's `live`
+  once, and the `PostToolBatch` pass makes none · **D84** SessionStart reports
+  every store's position in one line, naming `/gitlore:push` when any store is
+  ahead or diverged, else `/gitlore:merge` when any is behind · **D98**
+  SessionStart reports the files in Claude Code's default memory directory and
+  never writes there; an install re-run leaves a directory with content alone
+
+*Rejected:* a `WorktreeCreate` hook · the clean-only fast-forward at session
+start · moving a tier at `SessionStart` · composing at `SessionStart` ·
+composing at the commit · splitting the compose pass for a read-only caller ·
+deciding from last-fetched state only at `SessionStart` · an unbounded fetch in
+a hook · one position line per store · hint wording that tells a `HEAD` diverged
+from `live` from a divergence from the remote · a diagnostics paragraph naming
+`/gitlore:merge` for a tier whose `live` is ahead of `HEAD` · a status word
+carrying more than a position · a status command the agent runs on its first
+turn.
 
 ---
 

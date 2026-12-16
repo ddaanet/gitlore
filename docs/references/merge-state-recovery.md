@@ -7,6 +7,11 @@ these states is in [merge-and-resolve.md](merge-and-resolve.md); this node is
 what you need when a store holds a `gitlore-merge-state` you have to reason
 about.
 
+- Abort — **D81** `resolve.sh abort-merge` restores a prepared merge under git's
+  `reset --merge` contract, aimed at the pending commit
+
+*Rejected:* a hand-rolled keep, drop or refuse list for the abort.
+
 ---
 
 A crashed merge leaves the state file behind, and every gate guards on it. The
@@ -129,9 +134,6 @@ that names no pending commit, with the pin gone too, leaves nothing that can say
 whether the merge landed, and the message says so.
 
 ## The deliberate abort — D81
-
-- Abort — **D81** `resolve.sh abort-merge` restores a prepared merge under git's
-  `reset --merge` contract, aimed at the pending commit
 
 `SessionStart`'s mid-merge report names two commands for the memory root: the
 continuation that lands the prepared merge and `resolve.sh abort-merge`, which

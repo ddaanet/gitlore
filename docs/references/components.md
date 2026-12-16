@@ -1,9 +1,9 @@
 # Components
 
-The detail behind the Components map in `design.md`: what each command, skill,
-hook and entry point does, and which decision and node argues it. Read it while
-changing or invoking one of them. `design.md` keeps the map; the conclusions are
-in [decisions.md](../decisions.md).
+The component map behind `design.md`'s Components paragraph: what each command,
+skill, hook and entry point does, and which decision and node argues it. Read it
+while changing or invoking one of them. The conclusions are in
+[decisions.md](../decisions.md).
 
 The components divide by who invokes them: the user or the agent reach the
 commands and skills, git fires the one git hook, Claude Code fires the rest, and
