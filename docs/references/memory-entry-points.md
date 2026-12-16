@@ -84,11 +84,11 @@ its local `live`, onto composed carrier content) → memory's `add -A`, which
 records each tier's `HEAD` and takes every change the store does not ignore,
 which leaves out a root dot-entry other than the four a store commits once a
 session start, install or `add-tier` has written the store's exclude (D89, in
-[session-decisions.md](session-decisions.md)) → memory's commit (its section, or
-the canned index message) → `push . HEAD:live` (ff) → divergence reported. A
-stale merge state is handed back to the sub-agent while `MERGE_HEAD` is there,
-and when a checkout has cleared it the survivors are classified and repaired,
-which may mean carrying straight on
+[store-exclude.md](store-exclude.md)) → memory's commit (its section, or the
+canned index message) → `push . HEAD:live` (ff) → divergence reported. A stale
+merge state is handed back to the sub-agent while `MERGE_HEAD` is there, and
+when a checkout has cleared it the survivors are classified and repaired, which
+may mean carrying straight on
 ([merge-state-recovery.md](merge-state-recovery.md)).
 
 ### Memory Push Entry Point

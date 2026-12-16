@@ -31,7 +31,7 @@ merge is first parent. [branch-model.md](references/branch-model.md)
 *Rejected:* `live` as a working branch.
 
 **Merge and resolve** — the divergence path.
-[merge-and-resolve.md](references/merge-and-resolve.md)
+[merge-and-resolve-decisions.md](references/merge-and-resolve-decisions.md)
 
 - **D3** — ordinary checkout during resolve, not git plumbing
 - **D7** — scripts decide, the agent handles language
@@ -199,7 +199,8 @@ mechanism is in [memory-redirect.md](references/memory-redirect.md).
 
 **The session** — what SessionStart says to whom, why it moves memory nowhere,
 and what it keeps every store from staging.
-[session-decisions.md](references/session-decisions.md); the wiring itself is in
+[session-decisions.md](references/session-decisions.md); D89 in
+[store-exclude.md](references/store-exclude.md); the wiring itself is in
 [session.md](references/session.md)
 
 - **D14** — user-facing SessionStart output goes on `systemMessage`

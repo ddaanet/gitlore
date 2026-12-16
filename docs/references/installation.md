@@ -86,8 +86,8 @@ has no `.git` (registered but not checked out).
    — non-empty initial commit; install is git-atomic. The store's local exclude
    then takes the sandbox-mask block, once the commit holds whatever the
    migration brought, so a later commit in the same session stages no mask (D89,
-   in [session-decisions.md](session-decisions.md)). The gitdir is then absorbed
-   by hand, as `git submodule add` would: `<path>/.git` moves to
+   in [store-exclude.md](store-exclude.md)). The gitdir is then absorbed by
+   hand, as `git submodule add` would: `<path>/.git` moves to
    `.git/modules/gitlore-memory`, a gitfile pointer replaces it, and
    `core.worktree` is set in the module config. `.gitmodules` gets the
    `gitlore-memory` entry with a local placeholder URL, and the parent index

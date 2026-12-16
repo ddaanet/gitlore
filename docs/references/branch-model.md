@@ -4,9 +4,10 @@ What `live` is and how a store sits on it: `live` is the memory trunk and never
 a working branch (D1), every store is checked out detached at it (D41), and a
 merge records the more-authoritative side as first parent (D6). Read it while
 reasoning about where HEAD stands against `live` and `origin/live`, or about
-which side of a divergence wins. The divergence path itself, the skills that
-walk it and the decisions about how it is carried out are in
-[merge-and-resolve.md](merge-and-resolve.md).
+which side of a divergence wins. The divergence path itself and the skills that
+walk it are in [merge-and-resolve.md](merge-and-resolve.md), the decisions about
+how it is carried out in
+[merge-and-resolve-decisions.md](merge-and-resolve-decisions.md).
 
 - Trunk and direction — **D1** `live` is the memory trunk, independent of the
   parent's default branch · **D41** detached at `live`: one branch model per
@@ -101,9 +102,9 @@ authoritative `live`, local then remote", and every resolution re-detaches at
 the new `live`.
 
 The model is the reason D1 and D6 above and D3 in
-[merge-and-resolve.md](merge-and-resolve.md) read as they do, and the reason the
-tier decisions that build on it (D42, D43) can assume one shape of store rather
-than two.
+[merge-and-resolve-decisions.md](merge-and-resolve-decisions.md) read as they
+do, and the reason the tier decisions that build on it (D42, D43) can assume one
+shape of store rather than two.
 
 ## Rejected alternatives
 

@@ -1,8 +1,8 @@
 # Session and hook wiring
 
 What every `SessionStart` does. The decisions that argue for that shape (D14,
-D59, D74, D83, D84, D89, D98) are in
-[session-decisions.md](session-decisions.md). The hook wrapper files gitlore
+D59, D74, D83, D84, D98) are in [session-decisions.md](session-decisions.md),
+and D89 in [store-exclude.md](store-exclude.md). The hook wrapper files gitlore
 writes into the git common dir, and the decisions about where they live and how
 they are anchored (D5, D11), are in [hook-wrappers.md](hook-wrappers.md). The
 mid-session plugin-upgrade notice (D21) has its own node,
@@ -78,16 +78,16 @@ has no memory submodule entry, no-op.
    `gitlore_exclude_masks` (`scripts/lib/mask-exclude.sh`) writes the
    sandbox-mask block into the local exclude file of memory and of each tier its
    `.gitmodules` mounts and that is checked out, a tier this step cloned
-   included (D89, in [session-decisions.md](session-decisions.md)). The file is
-   the one `git -C <store> rev-parse --git-path info/exclude` prints; the block
-   is a marker line, `/.*`, and `!/.gitlore-tiers`, `!/.gitmodules`,
-   `!/.gitignore`, `!/.gitattributes`, in that order. A file that holds the
-   marker line is left as it is; otherwise the block is appended after the lines
-   already there, a newline first when the last of them has none, and a missing
-   `info/` is created. A store whose exclude cannot be read or written is left,
-   silently, and the session goes on. Install writes the same block into the
-   memory store it creates and `add-tier` into the tier it creates or mounts, so
-   a store made mid-session has it before a later commit in it.
+   included (D89, in [store-exclude.md](store-exclude.md)). The file is the one
+   `git -C <store> rev-parse --git-path info/exclude` prints; the block is a
+   marker line, `/.*`, and `!/.gitlore-tiers`, `!/.gitmodules`, `!/.gitignore`,
+   `!/.gitattributes`, in that order. A file that holds the marker line is left
+   as it is; otherwise the block is appended after the lines already there, a
+   newline first when the last of them has none, and a missing `info/` is
+   created. A store whose exclude cannot be read or written is left, silently,
+   and the session goes on. Install writes the same block into the memory store
+   it creates and `add-tier` into the tier it creates or mounts, so a store made
+   mid-session has it before a later commit in it.
 8. **Report the store's diagnostics** and write no index (D74, in
    [session-decisions.md](session-decisions.md)): the rule problems of the
    indexes, a pending compose, then the dangling-pointer report (D34), which
