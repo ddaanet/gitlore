@@ -286,3 +286,21 @@ Decision, 2026-12-15: move the `ls-remote` probe after the stale-merge guard and
 the pin check, with a bats case for each masked report. The two-pass restructure
 of the store loop waits for a report of an unreachable remote masking a later
 store's local divergence.
+
+## The compose loop and a refusal after a write
+
+The three-pass loop in `gitlore_compose` is not removable by reordering the pass
+(tried 2026-12-16; both points reproduced from hand-built fixtures at
+`62f1dcf9`). The loop stays and its cleanup entry is closed.
+
+- A tier ahead of its pin, root forked from `live` and dirty only by an
+  unterminated `MEMORY.md`: pass 1 yields the tier and writes root, which leaves
+  the store clean, so pass 2 no longer yields and refuses the pin.
+  `gitlore_compose` returns 1 with the refusal alone, although it wrote root,
+  and `composed memory/MEMORY.md` is lost.
+- The down projection's order merge is not idempotent. With HEAD root
+  `b e c a f`, working root `b e f d a c` and carrier `e b c f`, pass 1 writes
+  the carrier as `e b c f d a` and pass 2 as `e f d a c b`. One pass would write
+  different bytes, so removing the loop changes the order merge (D37).
+
+Adoption also needs a second pass, and that reason alone is fixable inside one.

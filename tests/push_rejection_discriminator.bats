@@ -295,7 +295,7 @@ HOOK
   # The tier stage is `scripts/lib/session-tiers.sh` and the root's is
   # `scripts/lib/session-memory.sh`; the hook itself is held to the same
   # absence, so the pattern cannot return through any of the three files.
-  grep -qF 'merge-base --is-ancestor' "$PLUGIN_ROOT/scripts/lib/session-tiers.sh"
+  grep -qF 'gitlore_module_position' "$PLUGIN_ROOT/scripts/lib/session-tiers.sh"
   grep -qF 'merge-base --is-ancestor' "$PLUGIN_ROOT/scripts/lib/session-memory.sh"
   for site in scripts/lib/session-tiers.sh scripts/lib/session-memory.sh \
               scripts/cc-hooks/session-start.sh; do

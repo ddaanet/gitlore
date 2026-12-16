@@ -343,15 +343,18 @@ gitlore_tier_pin_relation() {
     printf 'resolve mid-merge\n'
   elif ! git -C "$tierpath" rev-parse -q --verify "${pinned}^{commit}" >/dev/null; then
     printf 'merge unheld\n'
-  elif git -C "$tierpath" merge-base --is-ancestor "$pinned" "$head"; then
-    printf 'merge ahead\n'
-  elif git -C "$tierpath" merge-base --is-ancestor "$head" "$pinned"; then
-    printf 'merge behind\n'
-  elif git -C "$tierpath" rev-parse -q --verify live >/dev/null &&
-    git -C "$tierpath" merge-base --is-ancestor "$pinned" live &&
-    [ -z "$(git -C "$tierpath" for-each-ref --contains "$head" refs/heads refs/remotes)" ]; then
-    printf 'merge forked\n'
   else
-    printf 'checkout beside\n'
+    case "$(gitlore_ref_relation "$tierpath" "$head" "$pinned")" in
+      ahead) printf 'merge ahead\n' ;;
+      behind) printf 'merge behind\n' ;;
+      *)
+        if git -C "$tierpath" rev-parse -q --verify live >/dev/null &&
+          git -C "$tierpath" merge-base --is-ancestor "$pinned" live &&
+          [ -z "$(git -C "$tierpath" for-each-ref --contains "$head" refs/heads refs/remotes)" ]; then
+          printf 'merge forked\n'
+        else
+          printf 'checkout beside\n'
+        fi ;;
+    esac
   fi
 }

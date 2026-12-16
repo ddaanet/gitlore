@@ -2,8 +2,8 @@
 # Where a store's merge state lives, and whether there is one: the gitdir paths
 # of the merge-state file and its read-only briefing artifacts, their single
 # remover, the mid-merge predicates a commit path orders its own work behind,
-# and the dirty-forked-root predicate the take refuses on and the pin guard
-# yields on.
+# the dirty-forked-root predicate the take refuses on and the pin guard yields
+# on, and how one commit of a store stands to another.
 # Part of util.sh; source that, not this file. Function-only (safe to source
 # twice, unlike util.sh), so definition order between the two files does not
 # matter.
@@ -301,4 +301,19 @@ gitlore_tier_has_arrivals() {
   GITLORE_ARRIVALS_FETCHED=1
   remote=$(git -C "$tierpath" rev-parse -q --verify refs/remotes/origin/live) || return 1
   ! git -C "$tierpath" merge-base --is-ancestor "$remote" HEAD
+}
+
+# Print how commit $2 stands to commit $3 in store $1: `same`, `behind` (an
+# ancestor), `ahead` (a descendant) or `diverged`.
+gitlore_ref_relation() {
+  local store="$1" a="$2" b="$3"
+  if [ "$a" = "$b" ]; then
+    echo same
+  elif git -C "$store" merge-base --is-ancestor "$a" "$b"; then
+    echo behind
+  elif git -C "$store" merge-base --is-ancestor "$b" "$a"; then
+    echo ahead
+  else
+    echo diverged
+  fi
 }

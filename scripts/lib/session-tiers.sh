@@ -138,18 +138,3 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
     esac
   done < <(gitlore_tier_paths "$mempath")
 }
-
-# Print how commit $2 stands to commit $3 in store $1: `same`, `behind` (an
-# ancestor), `ahead` (a descendant) or `diverged`.
-gitlore_ref_relation() {
-  local store="$1" a="$2" b="$3"
-  if [ "$a" = "$b" ]; then
-    echo same
-  elif git -C "$store" merge-base --is-ancestor "$a" "$b"; then
-    echo behind
-  elif git -C "$store" merge-base --is-ancestor "$b" "$a"; then
-    echo ahead
-  else
-    echo diverged
-  fi
-}

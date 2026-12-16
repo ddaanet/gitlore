@@ -144,12 +144,12 @@ gitlore_tiers_ahead_of_pin() {
     head=$(git -C "$tierpath" rev-parse -q --verify HEAD) || continue
     [ "$head" != "$pin" ] || continue
     gitlore_tier_holds_gitlink "$mempath" "$tier" "$pin" || return 1
-    if git -C "$tierpath" merge-base --is-ancestor "$pin" "$head"; then
-      printf '%s\n' "$tier"
-    elif ! git -C "$tierpath" merge-base --is-ancestor "$head" "$pin"; then
-      printf 'gitlore: tier '\''%s'\'' sits at %s, which does not contain the commit the memory store'\''s index records (%s), so nothing was recorded for it. The next memory commit refuses that pin and names the remedy.\n' \
-        "$tier" "${head:0:12}" "${pin:0:12}" >&2
-    fi
+    case "$(gitlore_ref_relation "$tierpath" "$head" "$pin")" in
+      ahead) printf '%s\n' "$tier" ;;
+      diverged)
+        printf 'gitlore: tier '\''%s'\'' sits at %s, which does not contain the commit the memory store'\''s index records (%s), so nothing was recorded for it. The next memory commit refuses that pin and names the remedy.\n' \
+          "$tier" "${head:0:12}" "${pin:0:12}" >&2 ;;
+    esac
   done < <(gitlore_tier_paths "$mempath")
 }
 

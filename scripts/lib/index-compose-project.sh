@@ -315,9 +315,8 @@ gitlore_tiers_off_pin() {
     # (mid-mount), and a tier with no commit.
     pin=$(git -C "$mempath" rev-parse -q --verify "$at$tier") || continue
     head=$(git -C "$mempath/$tier" rev-parse -q --verify HEAD) || continue
-    [ "$head" != "$pin" ] || continue
     git -C "$mempath/$tier" rev-parse -q --verify "${pin}^{commit}" >/dev/null || continue
-    git -C "$mempath/$tier" merge-base --is-ancestor "$pin" "$head" || continue
+    [ "$(gitlore_ref_relation "$mempath/$tier" "$head" "$pin")" = ahead ] || continue
     printf '%s\n' "$tier"
   done < <(gitlore_active_tiers "$mempath")
 }
