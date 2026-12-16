@@ -98,21 +98,23 @@ gitlore_guard_every_store() {
 # that moved; the push's behind arm collapses it with `|| return 1`.
 gitlore_merge_one_store() {
   local mempath="$1" store="$2" tier="$3"
-  local label no_remote=0 fetched=0 fetch_err="" remote="" live head adopt_rc=0
+  local label no_remote=0 fetched=0 fetch_rc=0 fetch_err="" remote="" live head adopt_rc=0
   local live_ahead_dirty=0 n unit ff_err
 
   if [ -n "$tier" ]; then label="tier '$tier'"; else label="memory"; fi
 
   if gitlore_store_has_no_remote "$store"; then
     no_remote=1
-  elif fetch_err=$(LC_ALL=C git -C "$store" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
-    fetched=1
-    remote=$(git -C "$store" rev-parse -q --verify refs/remotes/origin/live) || remote=""
   else
-    # git refuses to fetch a ref the remote lacks, so a remote with no `live`
-    # yet is read off that refusal: the expected miss, not a failed fetch.
-    case "$fetch_err" in
-      *"couldn't find remote ref"*) fetched=1 ;;
+    # A take's fetch is unbounded, whatever the environment's timeout says.
+    GITLORE_FETCH_TIMEOUT='' gitlore_fetch_live "$store" bounded -q --no-recurse-submodules || fetch_rc=$?
+    fetch_err="$GITLORE_FETCH_OUT"
+    case "$fetch_rc" in
+      0)
+        fetched=1
+        remote=$(git -C "$store" rev-parse -q --verify refs/remotes/origin/live) || remote=""
+        ;;
+      2) fetched=1 ;;
     esac
   fi
 

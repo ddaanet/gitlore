@@ -111,27 +111,24 @@ report_memory_position() {
   # with git's own reason, ahead of the session line.
   if ! gitlore_store_has_no_remote "$mempath"; then
     rc=0
-    gitlore_fetch_bounded "$mempath" -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" || rc=$?
+    gitlore_fetch_live "$mempath" bounded -q --no-recurse-submodules || rc=$?
     fetch_err="$GITLORE_FETCH_OUT"
-    if [ "$rc" -eq 0 ]; then
-      remote=$(git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live) || remote=""
-    else
-      case "$fetch_err" in
-        *"couldn't find remote ref"*) ;;
-        *)
-          fetched=0
-          if [ "$rc" -eq 124 ]; then
-            add_report "gitlore: could not fetch memory's remote 'live' (timed out after ${GITLORE_FETCH_TIMEOUT}s), so upstream memory is unknown."
-          else
-            # git's stderr can carry text the remote chose (`remote: …` lines),
-            # so it goes to the user only; the agent's context gets the fixed
-            # sentence.
-            add_report_each "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown. git said: $(printf '%s' "$fetch_err" | tr '\n' ' ')" \
-              "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown; the user has git's message."
-          fi
-          ;;
-      esac
-    fi
+    case "$rc" in
+      0) remote=$(git -C "$mempath" rev-parse -q --verify refs/remotes/origin/live) || remote="" ;;
+      2) ;;
+      *)
+        fetched=0
+        if [ "$rc" -eq 124 ]; then
+          add_report "gitlore: could not fetch memory's remote 'live' (timed out after ${GITLORE_FETCH_TIMEOUT}s), so upstream memory is unknown."
+        else
+          # git's stderr can carry text the remote chose (`remote: …` lines),
+          # so it goes to the user only; the agent's context gets the fixed
+          # sentence.
+          add_report_each "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown. git said: $(printf '%s' "$fetch_err" | tr '\n' ' ')" \
+            "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown; the user has git's message."
+        fi
+        ;;
+    esac
   fi
 
   # The parent's pin, once the fetch has had its chance to bring the commit. A

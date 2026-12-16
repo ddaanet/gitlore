@@ -244,16 +244,12 @@ $revert" >&2
 # remote, or a remote with no `live` yet, holds nothing more and returns 0.
 # Args: $1 = tier checkout path.
 gitlore_tier_fetch_live() {
-  local tierpath="$1" err
+  local tierpath="$1" rc=0
   [ -n "$(git -C "$tierpath" config --get remote.origin.url || true)" ] || return 0
-  if err=$(LC_ALL=C gitlore_git -C "$tierpath" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
-    return 0
-  fi
-  [ -z "$err" ] || printf '%s\n' "$err" >&2
-  case "$err" in
-    *"couldn't find remote ref"*) return 0 ;;
-  esac
-  return 1
+  gitlore_fetch_live "$tierpath" retry -q --no-recurse-submodules || rc=$?
+  [ "$rc" -ne 0 ] || return 0
+  [ -z "$GITLORE_FETCH_OUT" ] || printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+  [ "$rc" -eq 2 ]
 }
 
 # `resolve.sh revert-pin <tier>`: revert, on memory's `live`, the memory commit

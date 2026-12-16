@@ -196,6 +196,32 @@ gitlore_fetch_memo_init() {
   fi
 }
 
+# Fetch the remote's `live` into store $1's `origin/live`
+# (GITLORE_LIVE_REFSPEC), git's messages landing in GITLORE_FETCH_OUT. Returns 0
+# when fetched; 2 when the remote has no `live` yet, so it has nothing to give;
+# otherwise the failed fetch's status, 124 when the timeout killed it. $2 says
+# how it runs: `bounded` through gitlore_fetch_bounded, `retry` unbounded through
+# gitlore_git, which retries a lock error.
+# Args: $1 = memory or tier worktree, $2 = `bounded` or `retry`,
+# $3... = fetch options.
+gitlore_fetch_live() {
+  local store="$1" how="$2" rc=0
+  shift 2
+  set -- "$@" origin "$GITLORE_LIVE_REFSPEC"
+  if [ "$how" = retry ]; then
+    GITLORE_FETCH_OUT=$(gitlore_git -C "$store" fetch "$@" 2>&1) || rc=$?
+  else
+    gitlore_fetch_bounded "$store" "$@" || rc=$?
+  fi
+  [ "$rc" -ne 0 ] || return 0
+  case "$GITLORE_FETCH_OUT" in
+    *"couldn't find remote ref"*) return 2 ;;
+  esac
+  # 2 is this function's "no live yet", so a fetch exiting 2 reads as failed.
+  [ "$rc" -ne 2 ] || return 1
+  return "$rc"
+}
+
 # Run `git -C $1 fetch $2...`, bounded by GITLORE_FETCH_TIMEOUT seconds when that
 # is a positive integer (gitlore_fetch_timeout_ok) and unbounded otherwise. Its
 # stdout and stderr land in GITLORE_FETCH_OUT. Exit status is git's, or 124 when

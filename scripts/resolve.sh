@@ -165,7 +165,7 @@ check_store_gates() {
   # `tier` is the store's tier name, empty for the memory root: the head-vs-live
   # gate's remedy differs by store kind, because a tier is pinned at the gitlink
   # the memory store records (D43) and the root is not.
-  local store="$1" tier="${2-}" rc fetch_err remote_live local_live cls=""
+  local store="$1" tier="${2-}" rc fetch_rc remote_live local_live cls=""
   local name="memory"
   [ -z "$tier" ] || name="tier '$tier'"
   rc=0; push_or_report "$store" || rc=$?
@@ -206,18 +206,19 @@ check_store_gates() {
   # is matched here rather than shown. Any other fetch failure leaves the
   # remote's state unknown, so the run stops on git's reason rather than
   # compare against a stale tracking ref.
-  if ! fetch_err=$(gitlore_git -C "$store" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
-    case "$fetch_err" in
-      *"couldn't find remote ref"*) cls=ahead ;;
-      *)
-        printf '%s\n' "$fetch_err" >&2
-        gitlore_say_for_agent_or_user \
-          "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." \
-          "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
-        exit 1
-        ;;
-    esac
-  fi
+  fetch_rc=0
+  gitlore_fetch_live "$store" retry -q --no-recurse-submodules || fetch_rc=$?
+  case "$fetch_rc" in
+    0) ;;
+    2) cls=ahead ;;
+    *)
+      printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+      gitlore_say_for_agent_or_user \
+        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." \
+        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
+      exit 1
+      ;;
+  esac
   # A remote with no `live` holds nothing the local one lacks, so the store is
   # ahead with nothing to classify. Otherwise equality is checked first: the
   # refusal classifier reads equal as behind.

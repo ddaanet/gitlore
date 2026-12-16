@@ -80,23 +80,20 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The outcome goes to the fetch memo, so the pin guard's yield checks
       # reuse it instead of fetching this remote again.
       rc=0
-      gitlore_fetch_bounded "$tierpath" origin "$GITLORE_LIVE_REFSPEC" || rc=$?
+      gitlore_fetch_live "$tierpath" bounded || rc=$?
       fetch_err="$GITLORE_FETCH_OUT"
       gitlore_fetch_memo_record "$rc" "$tierpath"
-      if [ "$rc" -eq 0 ]; then
-        auth=$(git -C "$tierpath" rev-parse -q --verify FETCH_HEAD) || auth=""
-      else
-        case "$fetch_err" in
-          *"couldn't find remote ref"*) ;;
-          *)
-            fetched=0
-            if [ "$rc" -eq 124 ]; then
-              add_sysmsg "gitlore: tier '$tier' could not fetch from its remote (timed out after ${GITLORE_FETCH_TIMEOUT}s); it may be stale."
-            else
-              add_sysmsg "gitlore: tier '$tier' could not fetch from its remote; it may be stale. git said: $fetch_err"
-            fi ;;
-        esac
-      fi
+      case "$rc" in
+        0) auth=$(git -C "$tierpath" rev-parse -q --verify FETCH_HEAD) || auth="" ;;
+        2) ;;
+        *)
+          fetched=0
+          if [ "$rc" -eq 124 ]; then
+            add_sysmsg "gitlore: tier '$tier' could not fetch from its remote (timed out after ${GITLORE_FETCH_TIMEOUT}s); it may be stale."
+          else
+            add_sysmsg "gitlore: tier '$tier' could not fetch from its remote; it may be stale. git said: $fetch_err"
+          fi ;;
+      esac
     fi
     if [ "$fetched" -eq 0 ]; then gitlore_line_add "$tier" unreachable; continue; fi
     if [ -z "$auth" ]; then
