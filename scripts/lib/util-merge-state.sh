@@ -283,7 +283,12 @@ gitlore_fetch_timeout_ok() {
 
 # True when a tier's HEAD does not contain its local `live` or its remote's
 # `live`: ahead of HEAD, forked from it or diverged, each is something to take.
+# Sets GITLORE_ARRIVALS_FETCHED=1 once the remote's `live` is fetched, and leaves
+# it alone when the local `live` answered first. A take in a push reads it to
+# skip its own fetch; no push names a fetch memo or GITLORE_NO_FETCH, so the
+# fetch is this call's.
 # Args: $1 = tier worktree.
+# shellcheck disable=SC2034 # GITLORE_ARRIVALS_FETCHED is read by the take
 gitlore_tier_has_arrivals() {
   local tierpath="$1" live remote
   # `-q --verify` is silent on the expected miss: a tier not mounted by gitlore has no
@@ -293,6 +298,7 @@ gitlore_tier_has_arrivals() {
     return 0
   fi
   gitlore_tier_fetch_memoized "$tierpath" || return 1
+  GITLORE_ARRIVALS_FETCHED=1
   remote=$(git -C "$tierpath" rev-parse -q --verify refs/remotes/origin/live) || return 1
   ! git -C "$tierpath" merge-base --is-ancestor "$remote" HEAD
 }

@@ -85,7 +85,8 @@ gitlore_guard_every_store() {
 }
 
 # One store's take. Args: $1 = memory worktree, $2 = store worktree,
-# $3 = tier name ("" when the store IS the memory root).
+# $3 = tier name ("" when the store IS the memory root), $4 = non-empty when the
+# caller has just fetched the store's remote `live`, so it is not fetched again.
 # Returns 0 when the store is reconciled, 2 after emitting when its remote was
 # left untaken with nothing prepared or to resolve by hand, and 1 after emitting
 # when something was prepared or must be resolved by hand, the prepared merge
@@ -106,9 +107,11 @@ gitlore_merge_one_store() {
   if gitlore_store_has_no_remote "$store"; then
     no_remote=1
   else
-    # A take's fetch is unbounded, whatever the environment's timeout says.
-    GITLORE_FETCH_TIMEOUT='' gitlore_fetch_live "$store" bounded -q --no-recurse-submodules || fetch_rc=$?
-    fetch_err="$GITLORE_FETCH_OUT"
+    if [ -z "${4-}" ]; then
+      # A take's fetch is unbounded, whatever the environment's timeout says.
+      GITLORE_FETCH_TIMEOUT='' gitlore_fetch_live "$store" bounded -q --no-recurse-submodules || fetch_rc=$?
+      fetch_err="$GITLORE_FETCH_OUT"
+    fi
     case "$fetch_rc" in
       0)
         fetched=1

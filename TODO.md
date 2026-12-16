@@ -21,8 +21,6 @@ The 2026-12-15 design pass's decisions and their evidence are in `plans/2026-11-
 
 - Cleanup, its own commit: `gitlore-commit` runs `gitlore_compose_pending` twice (`commit-memory.sh`, `resolve-sync-memory.sh`) with nothing written between, and the pin check three times. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
 
-- Cleanup, its own commit: a push fetches each tier's `origin live` two or three times and has two dirty-tier gates (`gitlore_refuse_dirty_tiers` pre-empts the tier arm in `gitlore_merge_one_store`). Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
-
 - Cleanup, its own commit: `gitlore_compose`'s bounded three-pass loop works around a pass that is not a fixed point (adoption ordered after the down projection); order the passes so one suffices. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.
 
 - Cleanup, its own commit: 16 calls pass one message as both arguments of `gitlore_say_for_agent_or_user`. Plan section "Cleanups deferred by the 2026-11-10 `/simplify`". Trigger: the lost-gitlink and failed-fetch fixes above have landed.

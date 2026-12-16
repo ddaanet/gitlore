@@ -154,3 +154,27 @@ dirty_tier_forked_from_live() {
   run gitlore_compose_pending memory
   [ "$status" -eq 0 ]
 }
+
+# A `git` first on PATH that logs its arguments to $1, then execs the real git.
+log_git_calls() {
+  local real dir="$BATS_TEST_TMPDIR/shim"
+  real=$(command -v git)
+  mkdir -p "$dir"
+  # shellcheck disable=SC2016  # "$*" and "$@" are for the shim to expand
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> %q\nexec %q "$@"\n' "$1" "$real" > "$dir/git"
+  chmod +x "$dir/git"
+  PATH="$dir:$PATH"
+}
+
+@test "push-memory takes a behind tier on the arrivals check's fetch" {
+  take_base_store alpha
+  up=$(push_tier_fact alpha '- [a-up](a-up.md) — published upstream')
+  log_git_calls "$BATS_TEST_TMPDIR/git.log"
+
+  run --separate-stderr bash "$CMD"
+  [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+  [ "$(git -C memory/alpha rev-parse HEAD)" = "$up" ]
+  # One for the take, one ahead of the tier's push.
+  run grep -c -- '^-C memory/alpha fetch ' "$BATS_TEST_TMPDIR/git.log"
+  [ "$output" = 2 ] || { cat "$BATS_TEST_TMPDIR/git.log" >&2; return 1; }
+}
