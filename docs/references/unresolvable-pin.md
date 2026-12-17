@@ -45,14 +45,14 @@ gitlink is what the next memory commit records.
 
 A recorded commit the module lacks is never a base. The compose refuses a tier
 whose base commit the tier does not hold, and composes nothing over it. A take
-refuses a root merge or fast-forward onto a commit recording such a gitlink,
-after taking the tiers, with memory neither moved nor composed; the message
-names the commit, the tier and the remote that lacks it. No compose reads a
-fallback base. The pending report and the dangling report hold back for the lost
-tier: the dangling lines under it are not stale, since their files are in the
-lost commit, and telling anyone to delete them would be wrong. No commit records
-a module below such a pin at another commit, so the pin never moves backward
-silently.
+refuses a root merge, fast-forward or catch-up of `HEAD` onto a local `live`
+ahead of it, onto a commit recording such a gitlink, after taking the tiers,
+with memory neither moved nor composed; the message names the commit, the tier
+and the remote that lacks it. No compose reads a fallback base. The pending
+report and the dangling report hold back for the lost tier: the dangling lines
+under it are not stale, since their files are in the lost commit, and telling
+anyone to delete them would be wrong. No commit records a module below such a
+pin at another commit, so the pin never moves backward silently.
 
 ### The report
 

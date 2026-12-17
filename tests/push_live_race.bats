@@ -85,6 +85,24 @@ other_worktree_commit() {
     "$(GIT_INDEX_FILE="$idx" git -C memory write-tree)"
 }
 
+# The same commit as another worktree really makes it: each memory worktree has
+# its own tier clone, so the ddaanet commit is made in a separate clone of the
+# tier's remote and never pushed, and this worktree's tier clone lacks it. A
+# child of $1 (default `live`). Echoes the memory commit's sha.
+other_worktree_commit_unfetched() {
+  local base="${1:-live}" work tiersha idx
+  work="$BATS_TEST_TMPDIR/other-tier"
+  git clone -q -b live "$TMP_REPO/.bare-ddaanet.git" "$work"
+  printf -- '- written in another worktree\n' >> "$work/MEMORY.md"
+  git -C "$work" commit -qam "unpushed elsewhere"
+  tiersha=$(git -C "$work" rev-parse HEAD)
+  idx="$BATS_TEST_TMPDIR/other-index"
+  GIT_INDEX_FILE="$idx" git -C memory read-tree "$base"
+  GIT_INDEX_FILE="$idx" git -C memory update-index --cacheinfo "160000,$tiersha,ddaanet"
+  git -C memory commit-tree -p "$base" -m "record elsewhere" \
+    "$(GIT_INDEX_FILE="$idx" git -C memory write-tree)"
+}
+
 # Run gitlore-push with a `git` on PATH that moves memory's `live` onto $1 at
 # memory's first fetch, which follows the tier loop.
 push_while_other_worktree_commits() {
@@ -110,13 +128,18 @@ STUB
 @test "memory committed elsewhere after the tier loop is not published over an unpushed tier" {
   take_base_store ddaanet
   local_tier_commit_recorded ddaanet fresh.md
-  other=$(other_worktree_commit)
+  other=$(other_worktree_commit_unfetched)
+  # The fixture discriminates: sending `live` would publish a pin the tier's
+  # remote lacks.
+  run ! git --git-dir="$TMP_REPO/.bare-ddaanet.git" cat-file -e "$(git -C memory rev-parse "$other:ddaanet")^{commit}"
+  head=$(git -C memory rev-parse HEAD)
   run push_while_other_worktree_commits "$other"
   printf '%s\n' "$output"
   [ -e "$BATS_TEST_TMPDIR/other-done" ]
   [ "$(git -C memory rev-parse live)" = "$other" ]
   [ "$status" -eq 0 ]
-  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$(git -C memory rev-parse HEAD)" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$head" ]
+  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$head" ]
   pin=$(git --git-dir="$MEMORY_REMOTE" rev-parse live:ddaanet)
   git --git-dir="$TMP_REPO/.bare-ddaanet.git" cat-file -e "$pin^{commit}"
 }
@@ -156,4 +179,43 @@ STUB
   [[ "$msg" == *"memory — HEAD is not at its local 'live'"*"so memory was not published."* ]] || false
   [[ "$msg" != *"nothing was published"* ]] || false
   [[ "$msg" == *"another worktree"*"/gitlore:push there first"*"put HEAD back on 'live'"*"checkout --detach live"* ]] || false
+}
+
+# A refused push behind the remote takes it (D49), but not onto a `live` another
+# worktree advanced past the sent HEAD with a tier commit only that worktree's
+# tier clone holds: catching HEAD up there is a fast-forward onto an
+# unresolvable pin (D79), refused with HEAD left where it was.
+@test "a refused push behind the remote does not move HEAD onto another worktree's unresolvable pin" {
+  take_base_store ddaanet
+  push_memory_fact
+  git -C memory fetch -q origin live
+  remote=$(git -C memory rev-parse origin/live)
+  head=$(git -C memory rev-parse HEAD)
+  other=$(other_worktree_commit_unfetched "$remote")
+  tiersha=$(git -C memory rev-parse "$other:ddaanet")
+  run push_while_other_worktree_commits "$other"
+  printf '%s\n' "$output"
+  [ -e "$BATS_TEST_TMPDIR/other-done" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$head" ]
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"memory records ${tiersha:0:12} for tier 'ddaanet', and neither the tier nor its remote"* ]] || false
+  [ "$(git --git-dir="$MEMORY_REMOTE" rev-parse live)" = "$remote" ]
+}
+
+# /gitlore:merge's catch-up of HEAD onto a `live` ahead of it (D59) is a
+# fast-forward like any other: onto a commit recording a tier commit no
+# repository here holds, it is refused (D79) and HEAD stays put.
+@test "merge does not catch HEAD up onto a live recording an unresolvable pin" {
+  take_base_store ddaanet
+  head=$(git -C memory rev-parse HEAD)
+  other=$(other_worktree_commit_unfetched)
+  tiersha=$(git -C memory rev-parse "$other:ddaanet")
+  git -C memory update-ref refs/heads/live "$other"
+  run bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  printf '%s\n' "$output"
+  [ "$(git -C memory rev-parse HEAD)" = "$head" ]
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"memory records ${tiersha:0:12} for tier 'ddaanet', and neither the tier nor its remote"* ]] || false
+  [[ "$output" != *"fast-forwarded HEAD onto its local live"* ]] || false
+  [ "$(git -C memory rev-parse live)" = "$other" ]
 }

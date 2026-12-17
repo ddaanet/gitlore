@@ -50,19 +50,20 @@ the same five things, in this order.
    arrivals, and its merge lands locally, the rerun push publishing it (D75,
    D86). A tier that yields a prepared merge, or refuses with anything but an
    untaken remote, stops the run.
-3. **Reconcile and take root.** A root fast-forward onto a commit recording a
-   tier gitlink that no repository holds is refused; a diverged root prepares
-   its merge, which records each tier's `HEAD` itself (below). A store, tier or
-   root, whose remote is left untaken with nothing prepared or to resolve by
-   hand sits wherever the adoption or catch-up left it, and the run still
-   reaches step 4: the tiers step 2 moved are recorded all the same, staged on a
-   dirty root (D43) or committed on a clean one, and the refusal stands. The
-   push's own take (`scripts/push-memory.sh`) is the exception: it exits on such
-   a tier before any compose, a comment at its call records why. When a tier's
-   remote was left untaken and root's fast-forward is then refused for a gitlink
-   no repository holds, root is clean and behind `origin/live`: step 4 stages
-   the moved tiers and never commits, since a commit would fork root from the
-   commit it is behind, and the run still fails.
+3. **Reconcile and take root.** A root fast-forward, or catch-up of `HEAD` onto
+   a local `live` ahead of it, onto a commit recording a tier gitlink that no
+   repository holds is refused; a diverged root prepares its merge, which
+   records each tier's `HEAD` itself (below). A store, tier or root, whose
+   remote is left untaken with nothing prepared or to resolve by hand sits
+   wherever the adoption or catch-up left it, and the run still reaches step 4:
+   the tiers step 2 moved are recorded all the same, staged on a dirty root
+   (D43) or committed on a clean one, and the refusal stands. The push's own
+   take (`scripts/push-memory.sh`) is the exception: it exits on such a tier
+   before any compose, a comment at its call records why. When a tier's remote
+   was left untaken and root's fast-forward is then refused for a gitlink no
+   repository holds, root is clean and behind `origin/live`: step 4 stages the
+   moved tiers and never commits, since a commit would fork root from the commit
+   it is behind, and the run still fails.
 4. **Compose and record once** (`gitlore_compose_moved_tiers`). Every mounted
    tier whose `HEAD` strictly descends the gitlink memory's *index* records is
    composed up into root's `MEMORY.md` in one write, the file and the moved

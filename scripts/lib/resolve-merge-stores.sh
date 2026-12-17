@@ -148,6 +148,9 @@ gitlore_merge_one_store() {
       printf 'gitlore: memory has uncommitted changes, so HEAD was not moved onto live (%s %s ahead) — commit memory, then run /gitlore:merge again.\n' "$n" "$unit"
       live_ahead_dirty=1
     else
+      # `live` may record a tier commit no repository holds (D79), as another
+      # worktree's unpublished pin does; HEAD must not move onto it.
+      gitlore_refuse_unresolvable_gitlinks "$mempath" live || return 3
       if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
         gitlore_say_for_agent_or_user \
           "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
