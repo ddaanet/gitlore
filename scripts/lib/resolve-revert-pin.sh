@@ -19,18 +19,18 @@ gitlore_revert_lost_pin() {
     echo "gitlore: a merge is prepared in the memory store or a tier; land or abort it before reverting. Nothing was reverted." >&2
     return 1
   fi
-  # The tiers are left out: the lost tier is checked out off the commit memory
-  # records by definition, and a revert writes no tier's worktree.
-  if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all)" ]; then
+  # The tiers' worktrees are left out: the lost tier is checked out off the
+  # commit memory records by definition, and a revert writes no tier's worktree.
+  # A staged tier gitlink is not: the revert refuses over it.
+  if gitlore_memory_has_changes "$mempath"; then
     # A commit cannot clean the tree: it yields where the take would refuse for
     # uncommitted changes, so the remedy sets the changes aside instead. The revert
     # step can still refuse on a later check, so the restore runs either way.
     repo=$(git rev-parse --show-toplevel)
     root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+    gitlore_set_aside_lines "$mempath" pop
     echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, revert, then restore them: run the third line whether or not the second reverted, since the changes stay set aside until it runs. After a revert the restore can conflict with what the revert undoes, so review the result. Nothing was reverted.
-gitlore:   cd \"$repo\" && git -C \"$mempath\" stash push -u
-gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")
-gitlore:   cd \"$repo\" && git -C \"$mempath\" stash pop" >&2
+${GITLORE_ASIDE}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${GITLORE_RESTORE}" >&2
     return 1
   fi
   head=$(git -C "$mempath" rev-parse HEAD)
@@ -95,6 +95,6 @@ $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
   msg="gitlore: reverted memory commit ${rec:0:12}, which recorded tier '$tier' at ${lost:0:12}, on live; the commit stays in history. Run /gitlore:push to publish the revert.
 The reverted commit changed these paths, the revert undoes them all:
 $paths
-See the full diff with: cd \"$repo\" && git -C \"$mempath\" show ${rec:0:12}"
+See the full diff with: cd $(printf '%q' "$repo") && git -C $(printf '%q' "$mempath") show ${rec:0:12}"
   gitlore_say_for_agent_or_user "$msg" >&2
 }

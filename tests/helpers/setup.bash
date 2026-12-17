@@ -129,11 +129,12 @@ scratch_publish() { # <dir> <message> [<refspec>…]
   [ "$#" -eq 0 ] || git -C "$dir" push -q origin "$@"
 }
 
-# The command lines of printed text ($1): `cd "<dir>" && ...`, with the indentation
-# and an optional `gitlore:` prefix removed.
+# The command lines of printed text ($1): `cd <dir> && ...`, the directory in
+# double quotes or in `printf %q` form, with the indentation and an optional
+# `gitlore:` prefix removed.
 printed_commands() { # <text>
   printf '%s\n' "$1" \
-    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p'
+    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd [^[:space:]].* && .*\)$/\2/p'
 }
 
 # A macOS check drives bats with a modern bash while the scripts under test

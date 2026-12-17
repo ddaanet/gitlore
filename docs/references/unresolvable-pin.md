@@ -84,11 +84,15 @@ The remedy is per level.
   `live` and read `origin/live:<tier>` when memory's `HEAD` and `live` sit under
   it. The report prints the fast-forward of memory's `live` and `HEAD` to
   `origin/live` as a verbatim command, then the revert; over memory's
-  uncommitted or staged changes the sequence opens with `stash push -u` and
-  closes with `stash pop --index`, run whether or not the steps before it went
-  through. Neither command is run for the user, and `revert-pin` over that state
-  refuses with the same fast-forward rather than saying there is nothing to
-  revert.
+  uncommitted or staged changes the sequence opens by setting them aside and
+  closes by restoring them, run whether or not the steps before it went through.
+  Any change beyond a tier gitlink is set aside with `stash push -u` and
+  restored with `stash pop --index`; staged tier gitlinks alone, which
+  `git stash` does not save, are unstaged with `reset` and restaged at the
+  staged commit with `update-index --cacheinfo`. Every path in the printed
+  commands is `%q`-quoted. Neither command is run for the user, and `revert-pin`
+  over that state refuses with the same fast-forward rather than saying there is
+  nothing to revert.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -108,12 +112,13 @@ alive afterwards sits ahead of the reverted pin, and the compose re-adopts its
 lines. It refuses, saying why and changing nothing, when
 
 - the tier is not checked out, or a store is mid-merge, or memory has
-  uncommitted changes (the tier paths excepted, since the lost tier is off the
-  recorded commit by definition and a revert writes no tier's worktree); the
-  uncommitted-changes refusal prints the stash, revert and stash-pop commands,
-  since a memory commit yields where the take would refuse for uncommitted
-  changes (D50) and so cannot clean the tree, and says the stash-pop runs
-  whether or not the revert went through;
+  uncommitted changes, a staged tier gitlink included (a tier's worktree is
+  excepted, since the lost tier is off the recorded commit by definition and a
+  revert writes no tier's worktree); the uncommitted-changes refusal prints the
+  set-aside, revert and restore commands, the same ones the report prints, since
+  a memory commit yields where the take would refuse for uncommitted changes
+  (D50) and so cannot clean the tree, and says the restore runs whether or not
+  the revert went through;
 - memory's `HEAD` is not on its `live`;
 - `live` records no commit for the tier, the tier holds the commit after a fetch
   (then `/gitlore:merge` is the remedy), the fetch of the tier's remote failed

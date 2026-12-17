@@ -125,3 +125,50 @@ remote_only_lost_pin_over_staged_changes() {
   [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
   [ -z "$(git -C memory stash list)" ]
 }
+
+# remote_only_lost_pin, with the only change in memory a staged tier gitlink on
+# a commit the tier holds: a change `git stash` does not see. A stash of the
+# user's own sits in memory already. Leaves $staged_pin.
+remote_only_lost_pin_over_a_staged_gitlink() {
+  remote_only_lost_pin
+  printf 'mine\n' > memory/mine.md
+  git -C memory stash push -q -u -m "the user's own"
+  staged_pin=$(push_tier_fact ddaanet "- [later](later.md) — taken")
+  git -C memory/ddaanet fetch -q origin live
+  git -C memory/ddaanet checkout -q --detach "$staged_pin"
+  git -C memory add ddaanet
+  [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
+  run ! git -C memory diff --cached --quiet --ignore-submodules=none
+}
+
+@test "the fast-forward /gitlore:resolve prints over a staged tier gitlink alone, followed verbatim, reverts, restages it and pops no stash of the user's" {
+  remote_only_lost_pin_over_a_staged_gitlink
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  rc=0
+  follow_printed "$(said)" || rc=$?
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ] || {
+    printf 'the user stash list changed:\n%s\n' "$(git -C memory stash list)" >&2
+    return 1
+  }
+  [ ! -e memory/mine.md ]
+  [ "$rc" -eq 0 ]
+  git -C memory merge-base --is-ancestor "$recording" live
+  [ "$(git -C memory rev-parse live)" != "$recording" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
+}
+
+@test "the fast-forward /gitlore:resolve prints over paths holding a \$, followed verbatim through bash, reverts and keeps the changes" {
+  dollar_paths
+  remote_only_lost_pin_over_staged_changes
+  CLAUDECODE='' run --separate-stderr bash "$RESOLVE"
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)"
+  git -C memory merge-base --is-ancestor "$recording" live
+  [ "$(git -C memory rev-parse live)" != "$recording" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
+  grep -qF 'a staged edit' memory/MEMORY.md
+  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
+  [ -z "$(git -C memory stash list)" ]
+}

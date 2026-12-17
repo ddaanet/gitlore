@@ -74,8 +74,40 @@ gitlore_memory_has_changes() {
 gitlore_fast_forward_to_remote_lines() {
   local mempath="$1" repo
   repo=$(git rev-parse --show-toplevel)
-  printf 'gitlore:   cd "%s" && git -C "%s" push -q . refs/remotes/origin/live:refs/heads/live\n' "$repo" "$mempath"
-  printf 'gitlore:   cd "%s" && git -C "%s" checkout -q --detach live' "$repo" "$mempath"
+  printf 'gitlore:   cd %q && git -C %q push -q . refs/remotes/origin/live:refs/heads/live\n' "$repo" "$mempath"
+  printf 'gitlore:   cd %q && git -C %q checkout -q --detach live' "$repo" "$mempath"
+}
+
+# The verbatim commands that set memory's changes aside before a sequence and
+# restore them after it: GITLORE_ASIDE, each line ending in a newline, and
+# GITLORE_RESTORE, each line opening with one. `git stash` does not see a
+# staged tier gitlink: alongside other changes its index tree carries the
+# gitlink, but with nothing else to save it saves nothing and the pop would take
+# an older stash. A gitlink staged alone is unstaged instead, and restaged at
+# the commit it was staged at; a checkout without submodule recursion never
+# writes the tier's worktree.
+# Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
+# `pop --index`).
+gitlore_set_aside_lines() {
+  local mempath="$1" pop="$2" enter mem meta path nmode nsha
+  local unstage="" restage=""
+  enter="cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
+  mem=$(printf '%q' "$mempath")
+  if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all)" ]; then
+    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u"$'\n'
+    GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem stash $pop"
+    return 0
+  fi
+  # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
+  # NUL-terminated; the first carries no path, so splitting it is safe.
+  while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+    read -r _ nmode _ nsha _ <<<"$meta"
+    [ "$nmode" = 160000 ] || continue
+    unstage="$unstage $(printf '%q' "$path")"
+    restage="$restage --cacheinfo 160000,$nsha,$(printf '%q' "$path")"
+  done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
+  GITLORE_ASIDE="gitlore:   $enter && git -C $mem reset -q --$unstage"$'\n'
+  GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem update-index --add$restage"
 }
 
 # Print the commit the parent's index records for memory when the memory store
@@ -231,8 +263,8 @@ gitlore_resolve_check_pins() {
       if gitlore_memory_has_changes "$mempath"; then
         step="set memory's uncommitted changes aside, ${step}"
         restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
-        stash="gitlore:   cd \"$repo\" && git -C \"$mempath\" stash push -u"$'\n'
-        pop=$'\n'"gitlore:   cd \"$repo\" && git -C \"$mempath\" stash pop --index"
+        gitlore_set_aside_lines "$mempath" "pop --index"
+        stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
       fi
     fi
     if [ "$rc" -eq 2 ]; then
@@ -243,7 +275,7 @@ gitlore_resolve_check_pins() {
     [ -n "$pin" ] || continue
     found=1
     revert="gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
-${stash}${ff}gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")${pop}"
+${stash}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${pop}"
     gitlore_say_for_agent_or_user \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")
 $revert" \

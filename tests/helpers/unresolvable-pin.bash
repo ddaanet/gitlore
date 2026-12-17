@@ -130,6 +130,42 @@ remote_only_lost_pin() {
   return 0
 }
 
+# The fixture root and the plugin root move to paths holding a `$`, which a
+# printed command must quote for the shell; called first in a test. Leaves
+# $RESOLVE, the resolver reached through the moved plugin root.
+dollar_paths() {
+  local outer="$BATS_TEST_TMPDIR/outer \$HOME dir" plugin="$BATS_TEST_TMPDIR/plugin \$HOME"
+  mkdir -p "$outer"
+  ln -s "$PLUGIN_ROOT" "$plugin"
+  RESOLVE="$plugin/scripts/resolve.sh"
+  rm -rf "$TMP_REPO"
+  TMP_REPO="$outer/proj \$HOME dir"
+  MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
+  export MEMORY_REMOTE
+  mkdir "$TMP_REPO"
+  cd "$TMP_REPO" || return 1
+  git init -q -b main
+  git config user.email "test@example.com"
+  git config user.name "Test"
+}
+
+# Follow the commands text $1 prints, each a line `cd <dir> && ...`, as a
+# reader does: in order, and once one fails, only the last, which the text says
+# runs whether or not the ones before it went through. Return 1 when any step
+# that ran failed, after printing it.
+follow_printed() {
+  local text="$1" cmds cmd n i=0 rc=0
+  cmds=$(printed_commands "$text")
+  n=$(printf '%s\n' "$cmds" | grep -c . || true)
+  [ "$n" -gt 0 ] || { printf 'no command printed:\n%s\n' "$text" >&2; return 1; }
+  while IFS= read -r cmd; do
+    i=$((i + 1))
+    [ "$rc" -eq 0 ] || [ "$i" -eq "$n" ] || continue
+    bash -c "$cmd" >/dev/null 2>&1 || { rc=1; printf 'printed step failed: %s\n' "$cmd" >&2; }
+  done <<<"$cmds"
+  return "$rc"
+}
+
 # Run, in order, every `cd "<dir>" && ...` command in $1 that mentions $2, as
 # the user pastes them.
 run_printed_commands() {

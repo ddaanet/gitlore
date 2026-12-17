@@ -25,11 +25,14 @@ it, and the resolver does not say the state is healthy. Three shapes:
   remote records tier`, memory's own `live` does not record the commit yet: the
   line names two commands first, the fast-forward of memory's `live` and HEAD to
   `origin/live`, to run in order before the revert; the `SessionStart` report
-  carries no command, so run `/gitlore:resolve` to get it. The report prints
-  the command with its absolute paths; run that line as printed. It reads:
+  carries no command, so run `/gitlore:resolve` to get it. Over memory's
+  uncommitted or staged changes the sequence opens with a line that sets them
+  aside and closes with one that restores them, which runs whether or not the
+  lines before it went through. The report prints each command with its
+  absolute paths shell-quoted; run each line as printed. The revert reads:
 
   ```bash
-  cd "<repo>" && bash "<abs-path-to-resolve.sh>" revert-pin <tier>
+  cd <repo> && bash <abs-path-to-resolve.sh> revert-pin <tier>
   ```
 
   Run it only after the user confirms no checkout holds the commit. It reverts

@@ -199,3 +199,61 @@ follow_remedy() {
   }
   [[ "$stderr" != *"refused over the lost pin"* ]]
 }
+
+@test "revert-pin over memory whose only change is a staged tier gitlink gives a remedy that, followed, reverts, restages it and pops no stash of the user's" {
+  tier_gitlink_nobody_holds
+  # A second tier, which the mount commits in memory, and whose gitlink the
+  # user then stages at a local commit.
+  mount_tier_at_live other
+  git -C memory push -q . HEAD:refs/heads/live
+  live_before=$(git -C memory rev-parse live)
+  printf 'mine\n' > memory/mine.md
+  git -C memory stash push -q -u -m "the user's own"
+  printf 'local\n' > memory/other/local.md
+  git -C memory/other add local.md
+  git -C memory/other commit -qm "a local tier commit"
+  ahead=$(git -C memory/other rev-parse HEAD)
+  git -C memory add other
+  [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
+  run ! git -C memory diff --cached --quiet --ignore-submodules=none
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  rc=0
+  follow_printed "$stderr" || rc=$?
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ] || {
+    printf 'the user stash list changed:\n%s\n' "$(git -C memory stash list)" >&2
+    return 1
+  }
+  [ "$rc" -eq 0 ]
+  git -C memory merge-base --is-ancestor "$live_before" live
+  [ "$(git -C memory rev-parse live)" != "$live_before" ]
+  [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
+  [ "$(git -C memory rev-parse :other)" = "$ahead" ]
+  [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
+}
+
+@test "revert-pin's uncommitted-changes remedy and its show line, over paths holding a \$, run through bash as printed" {
+  dollar_paths
+  tier_gitlink_nobody_holds
+  printf 'a new fact\n' > memory/new-fact.md
+  run --separate-stderr bash "$RESOLVE" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  git -C memory merge-base --is-ancestor "$recording" live
+  [ "$(git -C memory rev-parse live)" != "$recording" ]
+  grep -qF 'a new fact' memory/new-fact.md
+  [ -z "$(git -C memory stash list)" ]
+}
+
+@test "revert-pin's show line, over paths holding a \$, runs through bash as printed" {
+  dollar_paths
+  tier_gitlink_nobody_holds
+  run --separate-stderr bash "$RESOLVE" revert-pin ddaanet
+  [ "$status" -eq 0 ]
+  show=$(said | sed -n 's/^See the full diff with: //p')
+  [ -n "$show" ] || { printf 'no show line:\n%s\n' "$(said)" >&2; return 1; }
+  run --separate-stderr bash -c "$show"
+  [ "$status" -eq 0 ] || { printf 'the show line failed: %s\n%s\n' "$show" "$stderr" >&2; return 1; }
+  [[ "$output" == *"record a tier commit nobody holds"* ]]
+}
