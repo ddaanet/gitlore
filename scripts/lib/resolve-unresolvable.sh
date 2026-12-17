@@ -84,20 +84,23 @@ gitlore_fast_forward_to_remote_lines() {
 # restore them after it: GITLORE_ASIDE, each line ending in a newline, and
 # GITLORE_RESTORE, each line opening with one. `git stash` does not see a
 # staged tier gitlink: alongside other changes its index tree carries the
-# gitlink, but with nothing else to save it saves nothing and the pop would take
-# an older stash. A gitlink staged alone is unstaged instead, and restaged at
-# the commit it was staged at; a checkout without submodule recursion never
-# writes the tier's worktree.
+# gitlink, but with nothing else to save it saves nothing. It saves nothing for
+# an untracked nested repository either. The stash is pushed under a message
+# unique to this report and the restore pops the entry carrying it, so when the
+# push saved nothing the restore pops nothing, never an older stash. A gitlink
+# staged alone is unstaged instead, and restaged at the commit it was staged at;
+# a checkout without submodule recursion never writes the tier's worktree.
 # Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
 # `pop --index`).
 gitlore_set_aside_lines() {
-  local mempath="$1" pop="$2" enter mem meta path nmode nsha
+  local mempath="$1" pop="$2" enter mem meta path nmode nsha tag
   local unstage="" restage=""
   enter="cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
   mem=$(printf '%q' "$mempath")
   if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all)" ]; then
-    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u"$'\n'
-    GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem stash $pop"
+    tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
+    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
+    GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
     return 0
   fi
   # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both

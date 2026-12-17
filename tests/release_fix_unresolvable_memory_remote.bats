@@ -159,6 +159,29 @@ remote_only_lost_pin_over_a_staged_gitlink() {
   [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
 }
 
+# An intent-to-add file makes `git stash push` fail and save nothing, and a pop
+# run anyway takes the user's own older stash instead.
+@test "the fast-forward /gitlore:resolve prints over a change stash cannot save, followed verbatim, leaves the user's own stash and the tree alone" {
+  remote_only_lost_pin
+  printf 'mine\n' > memory/mine.md
+  git -C memory stash push -q -u -m "the user's own"
+  printf 'intent\n' > memory/intent.md
+  git -C memory add -N intent.md
+  before=$(git -C memory status --porcelain --ignore-submodules=all)
+  [ "$before" = " A intent.md" ] || { printf 'status:\n%s\n' "$before" >&2; return 1; }
+  run ! git -C memory stash push -u -q
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  # The steps after the stash may refuse over the file; the restore still runs.
+  follow_printed "$(said)" 2>/dev/null || true
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ] || {
+    printf 'the user stash list changed:\n%s\n' "$(git -C memory stash list)" >&2
+    return 1
+  }
+  [ ! -e memory/mine.md ]
+  [ "$(git -C memory status --porcelain --ignore-submodules=all)" = "$before" ]
+}
+
 @test "the fast-forward /gitlore:resolve prints over paths holding a \$, followed verbatim through bash, reverts and keeps the changes" {
   dollar_paths
   remote_only_lost_pin_over_staged_changes

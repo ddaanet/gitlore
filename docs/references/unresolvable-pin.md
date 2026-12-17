@@ -86,13 +86,15 @@ The remedy is per level.
   `origin/live` as a verbatim command, then the revert; over memory's
   uncommitted or staged changes the sequence opens by setting them aside and
   closes by restoring them, run whether or not the steps before it went through.
-  Any change beyond a tier gitlink is set aside with `stash push -u` and
-  restored with `stash pop --index`; staged tier gitlinks alone, which
-  `git stash` does not save, are unstaged with `reset` and restaged at the
-  staged commit with `update-index --cacheinfo`. Every path in the printed
-  commands is `%q`-quoted. Neither command is run for the user, and `revert-pin`
-  over that state refuses with the same fast-forward rather than saying there is
-  nothing to revert.
+  Any change beyond a tier gitlink is set aside with `stash push -u -m <tag>`,
+  the tag unique to the report, and restored by popping with `--index` the entry
+  carrying that tag, so a push that saved nothing (it can fail, as over an
+  intent-to-add file) restores nothing and never takes an older stash; staged
+  tier gitlinks alone, which `git stash` does not save, are unstaged with
+  `reset` and restaged at the staged commit with `update-index --cacheinfo`.
+  Every path in the printed commands is `%q`-quoted. Neither command is run for
+  the user, and `revert-pin` over that state refuses with the same fast-forward
+  rather than saying there is nothing to revert.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;

@@ -28,7 +28,8 @@ it, and the resolver does not say the state is healthy. Three shapes:
   carries no command, so run `/gitlore:resolve` to get it. Over memory's
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
-  lines before it went through. The report prints each command with its
+  lines before it went through and pops only the stash the first line made,
+  none when that line saved nothing. The report prints each command with its
   absolute paths shell-quoted; run each line as printed. The revert reads:
 
   ```bash
