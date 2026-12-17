@@ -205,7 +205,7 @@ A url in the user's config can carry a credential, and a pull request can carry
 a url of its own, so a report that names one is a channel for both. Four rules
 (`gitlore_url_has_credential`, `gitlore_url_for_display`,
 `gitlore_url_without_userinfo` and `gitlore_same_repo_url`, in
-`scripts/lib/util-config.sh` and `scripts/lib/resolve-unresolvable.sh`):
+`scripts/lib/util-config.sh` and `scripts/lib/resolve-unresolvable-parent.sh`):
 
 - **Refused.** A url a person hands gitlore — the memory url of install's url
   mode (`scripts/install/run.sh`), the `url=` of a `gitlore-add-tier` mount or

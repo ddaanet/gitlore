@@ -33,6 +33,8 @@
 #                            commit for the tiers it moved
 #   resolve-unresolvable.sh a recorded commit no repository holds: its report
 #                            and /gitlore:resolve's check
+#   resolve-unresolvable-parent.sh
+#                            the same for the parent's pin on memory
 #   resolve-revert-pin.sh   revert-pin: revert the memory commit that recorded
 #                            a tier at a commit no repository holds
 # shellcheck disable=SC1091
@@ -69,6 +71,8 @@ source "${BASH_SOURCE[0]%/*}/resolve-adopt.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-adopt-report.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-unresolvable.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-unresolvable-parent.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-revert-pin.sh"
 
