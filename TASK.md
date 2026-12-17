@@ -1,1 +1,3 @@
-The fold of the decisions index into the design hub is finished and reviewed; `docs/design.md` sits just under its size cap, and my human partner chose not to delegate another decision group until a new decision needs the room. No other task is in flight. First action: tell my human partner that the next step is a release of dev through the edify release cascade, with the TODO.md cleanups as the work after it (check their trigger has fired), and wait for their word before starting either.
+## Current task
+
+The design-questions file is flushed into plans, references and comments, P1 of the D79 (unresolvable pin) push-path work landed (the root catch-up in gitlore_merge_one_store refuses an unresolvable pin before moving HEAD), and the dropped all-stdout output-channels rule left no inference in the tree: it only ever lived in the TODO and plan text that commit 9c81381d removed. Next: release dev through edify:release, per its TODO.md entry.

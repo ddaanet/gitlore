@@ -4,4 +4,4 @@
 
 - Cross-repo parent merge for an outside contributor's PR carrying a memory pin or module URL. Plan: `plans/2026-12-17-cross-repo-parent-merge.md`. Trigger: the first such PR.
 
-- Move agent-facing scripts' `gitlore:` lines from stderr to stdout, one sweep with its 119 `--separate-stderr` test files. Plan: `plans/2026-12-17-output-channels.md`. Trigger: a harness or channel seen dropping stderr from an agent's report.
+- Release `dev` through `edify:release`: it carries this session's commits (design-questions flush, cross-repo probes, D79 catch-up refusal, item-4 drop) and publishes the memory commit still unpushed.
