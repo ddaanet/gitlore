@@ -76,7 +76,7 @@ session-start report names, which it prints with its absolute paths and which is
 run as printed:
 
 ```bash
-cd "<repo>" && bash "<abs-path-to-resolve.sh>" abort-merge
+cd <repo> && bash <abs-path-to-resolve.sh> abort-merge
 ```
 
 It works on the memory root's merge, restores the store to the commit the merge

@@ -178,7 +178,7 @@ report_memory_position() {
 }
 
 # The root's mid-merge report: the command that completes the prepared merge
-# and the one that aborts it, on both channels, as `cd "<repo>" && …` lines the
+# and the one that aborts it, on both channels, as `cd <repo> && …` lines the
 # agent runs verbatim. Both flavors complete through `continue-after-merge`. A
 # MERGE_HEAD with no state file is a merge gitlore did not prepare — a hand-run
 # `git merge`, or an agent asked to merge by hand; gitlore writes the state

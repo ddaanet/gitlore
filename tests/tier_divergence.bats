@@ -217,7 +217,7 @@ load helpers/tier-divergence
 }
 
 # The tier has no `abort-merge`, so its notice names the hand abort, on both
-# channels as one `cd "<repo>" && …` line, and says the merge is prepared again
+# channels as one `cd <repo> && …` line, and says the merge is prepared again
 # while the divergence stands. The agent's line keeps the prohibition first and
 # gates the abort on the user.
 @test "SessionStart names the hand abort of a tier's prepared merge" {
