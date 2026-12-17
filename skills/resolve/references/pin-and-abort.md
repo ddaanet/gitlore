@@ -25,7 +25,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   remote records tier`, memory's own `live` does not record the commit yet: the
   line names two commands first, the fast-forward of memory's `live` and HEAD to
   `origin/live`, to run in order before the revert; the `SessionStart` report
-  carries no command, so run `/gitlore:resolve` to get it. Over memory's
+  carries no command, so run `/gitlore:resolve` to get it. When it opens
+  `memory's local live, ahead of HEAD, records tier`, another checkout of the
+  store recorded the commit on `live` and memory's HEAD sits behind it: the line
+  names the checkout of `live` first, then the revert. Over memory's
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
   lines before it went through and pops only the stash the first line made,
@@ -51,12 +54,12 @@ it, and the resolver does not say the state is healthy. Three shapes:
   neither the tier nor its remote holds the commit, or the tier has no remote.
   Relay it: the checkout that recorded the commit runs `/gitlore:push`, after
   which `/gitlore:merge` retries; for a tier with no remote no push can supply
-  the commit. `/gitlore:resolve` supplies a revert only when the pin sits on
-  memory's remote `origin/live` and memory's HEAD and `live` are both its
-  ancestors (the fast-forward onto the remote): the user confirms that no
-  checkout holds the commit, then the printed lines run in order. A merge
-  preparation that diverged prints no revert, and a catch-up onto a local `live`
-  the remote lacks reports nothing to run.
+  the commit. `/gitlore:resolve` supplies a revert when the pin sits on memory's
+  remote `origin/live` and memory's HEAD and `live` are both its ancestors (the
+  fast-forward onto the remote), or on a local `live` that HEAD is behind (the
+  catch-up onto a local `live`): the user confirms that no checkout holds the
+  commit, then the printed lines run in order. A merge preparation that diverged
+  prints no revert.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's

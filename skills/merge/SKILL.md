@@ -116,8 +116,9 @@ take repairs from scratch.
   `/gitlore:push`; `/gitlore:merge` then retries. When the pin sits on memory's
   remote `live` with memory's HEAD and `live` both its ancestors and the user
   says that checkout is gone, `/gitlore:resolve` prints the fast-forward onto the
-  remote and then the revert; run the printed lines in order only after the user
-  confirms. In any other case relay the line. When it goes on `the tier
+  remote and then the revert; when it sits on a local `live` ahead of memory's
+  HEAD (the catch-up), it prints the checkout of `live` and then the revert. Run
+  the printed lines in order only after the user confirms. In any other case relay the line. When it goes on `the tier
   has no remote and does not hold it …`, no push can supply the commit: relay the
   line.
 

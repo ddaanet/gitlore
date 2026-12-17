@@ -10,7 +10,7 @@
 # Returns 1 after saying why on stderr when nothing was reverted.
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_revert_lost_pin() {
-  local mempath="$1" tier="$2" lost rec parents head live msg paths repo root
+  local mempath="$1" tier="$2" lost rec parents head live msg paths repo root rc
   if [ ! -e "$mempath/$tier/.git" ]; then
     echo "gitlore: tier '$tier' is not checked out in $mempath, so whether it holds its recorded commit cannot be told; nothing was reverted." >&2
     return 1
@@ -36,6 +36,22 @@ ${GITLORE_ASIDE}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$roo
   head=$(git -C "$mempath" rev-parse HEAD)
   live=$(git -C "$mempath" rev-parse -q --verify refs/heads/live) || live=""
   if [ "$head" != "$live" ]; then
+    # A lost gitlink on a local `live` ahead of HEAD is one the take's catch-up
+    # refuses, so /gitlore:merge cannot be the way there: the checkout is.
+    rc=0
+    lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live) || rc=$?
+    if [ "$rc" -eq 2 ]; then
+      echo "gitlore: the fetch from the remote of tier '$tier' failed, so whether it holds the commit memory's live records for the tier (${lost:0:12}) cannot be told. Make the remote reachable and run this again. Nothing was reverted." >&2
+      return 1
+    fi
+    if [ "$rc" -eq 0 ] && [ -n "$lost" ]; then
+      repo=$(git rev-parse --show-toplevel)
+      root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+      echo "gitlore: memory's live records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's HEAD is behind live, where /gitlore:merge refuses to move it. Bring HEAD onto live, then run revert-pin again. Nothing was reverted.
+$(gitlore_catch_up_to_live_line "$mempath")
+gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")" >&2
+      return 1
+    fi
     echo "gitlore: memory's HEAD is not on its live; run /gitlore:merge first. Nothing was reverted." >&2
     return 1
   fi

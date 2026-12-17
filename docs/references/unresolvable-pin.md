@@ -42,7 +42,9 @@ command, and exits 1; `revert-pin` refuses over it. A failed fetch of memory's
 as unresolvable.
 
 The tier pin is read from memory's *index*, as the pin guard reads it: a staged
-gitlink is what the next memory commit records.
+gitlink is what the next memory commit records. Only when the index records none
+the tier lacks does `/gitlore:resolve` read the pin a take refuses on memory's
+`origin/live`, then on a local `live` ahead of `HEAD` (below).
 
 ### What it stops
 
@@ -83,18 +85,24 @@ The remedy is per level.
   way the take reads it: `/gitlore:resolve` and `revert-pin` fetch memory's
   `live` and read `origin/live:<tier>` when memory's `HEAD` and `live` sit under
   it. The report prints the fast-forward of memory's `live` and `HEAD` to
-  `origin/live` as a verbatim command, then the revert; over memory's
-  uncommitted or staged changes the sequence opens by setting them aside and
-  closes by restoring them, run whether or not the steps before it went through.
-  Any change beyond a tier gitlink is set aside with `stash push -u -m <tag>`,
-  the tag unique to the report, and restored by popping with `--index` the entry
-  carrying that tag, so a push that saved nothing (it can fail, as over an
-  intent-to-add file) restores nothing and never takes an older stash; staged
-  tier gitlinks alone, which `git stash` does not save, are unstaged with
-  `reset` and restaged at the staged commit with `update-index --cacheinfo`.
-  Every path in the printed commands is `%q`-quoted. Neither command is run for
-  the user, and `revert-pin` over that state refuses with the same fast-forward
-  rather than saying there is nothing to revert.
+  `origin/live` as a verbatim command, then the revert. A pin recorded only on
+  memory's local `live` ahead of `HEAD`, which another checkout of the store
+  committed and the root's catch-up refuses (D59), is read from `live:<tier>`
+  when `HEAD` sits strictly under `live`, after the index and `origin/live`
+  found none; the report prints `checkout --detach live`, then the revert. Over
+  memory's uncommitted or staged changes either sequence opens by setting them
+  aside and closes by restoring them, run whether or not the steps before it
+  went through. Any change beyond a tier gitlink is set aside with
+  `stash push -u -m <tag>`, the tag unique to the report, and restored by
+  popping with `--index` the entry carrying that tag, so a push that saved
+  nothing (it can fail, as over an intent-to-add file) restores nothing and
+  never takes an older stash; staged tier gitlinks alone, which `git stash` does
+  not save, are unstaged with `reset` and restaged at the staged commit with
+  `update-index --cacheinfo`. Every path in the printed commands is `%q`-quoted.
+  No command is run for the user, and `revert-pin` over the remote state refuses
+  with the same fast-forward rather than saying there is nothing to revert; over
+  the local `live` state it refuses with the checkout and its own command again,
+  not with `/gitlore:merge`, whose catch-up refuses that pin.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -121,7 +129,8 @@ lines. It refuses, saying why and changing nothing, when
   a memory commit yields where the take would refuse for uncommitted changes
   (D50) and so cannot clean the tree, and says the restore runs whether or not
   the revert went through;
-- memory's `HEAD` is not on its `live`;
+- memory's `HEAD` is not on its `live` (when `HEAD` is behind a `live` that
+  records the lost pin, with the checkout of `live` and the revert to run);
 - `live` records no commit for the tier, the tier holds the commit after a fetch
   (then `/gitlore:merge` is the remedy), the fetch of the tier's remote failed
   (a remote with no `live` yet is not a failure), or no commit on `live` records
