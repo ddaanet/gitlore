@@ -257,9 +257,11 @@ gitlore_compose_check_pins() {
 " ;;
       *)
         # Absolute, so the printed command runs from anywhere; quoted, so a tier
-        # path containing whitespace survives being pasted into a shell.
+        # path containing whitespace survives being pasted into a shell. The
+        # branch comes first: a checkout of the pin leaves HEAD's commits to
+        # the reflog alone, and no take can record a rewritten tier history.
         abs=$(CDPATH='' cd -- "$tierpath" && pwd) || abs="$tierpath"
-        problems="${problems}tier '$tier' is checked out at ${head:0:12} but the memory store records ${pinned:0:12}: it was moved outside /gitlore:merge, and projecting the root index onto it would overwrite what it holds. Return it to the pin with \`git -C \"$abs\" checkout --detach $pinned\`, then run /gitlore:merge to take upstream properly.
+        problems="${problems}tier '$tier' is checked out at ${head:0:12} but the memory store records ${pinned:0:12}: it was moved outside /gitlore:merge, and projecting the root index onto it would overwrite what it holds. Keep its commits reachable with \`git -C \"$abs\" branch reauthored-${head:0:12} HEAD\`, return it to the pin with \`git -C \"$abs\" checkout --detach $pinned\`, then run /gitlore:merge to take upstream properly.
 " ;;
     esac
   done < <(gitlore_tier_paths "$mempath")
@@ -341,15 +343,18 @@ gitlore_tier_pin_relation() {
     printf 'resolve mid-merge\n'
   elif ! git -C "$tierpath" rev-parse -q --verify "${pinned}^{commit}" >/dev/null; then
     printf 'merge unheld\n'
-  elif git -C "$tierpath" merge-base --is-ancestor "$pinned" "$head"; then
-    printf 'merge ahead\n'
-  elif git -C "$tierpath" merge-base --is-ancestor "$head" "$pinned"; then
-    printf 'merge behind\n'
-  elif git -C "$tierpath" rev-parse -q --verify live >/dev/null &&
-    git -C "$tierpath" merge-base --is-ancestor "$pinned" live &&
-    [ -z "$(git -C "$tierpath" for-each-ref --contains "$head" refs/heads refs/remotes)" ]; then
-    printf 'merge forked\n'
   else
-    printf 'checkout beside\n'
+    case "$(gitlore_ref_relation "$tierpath" "$head" "$pinned")" in
+      ahead) printf 'merge ahead\n' ;;
+      behind) printf 'merge behind\n' ;;
+      *)
+        if git -C "$tierpath" rev-parse -q --verify live >/dev/null &&
+          git -C "$tierpath" merge-base --is-ancestor "$pinned" live &&
+          [ -z "$(git -C "$tierpath" for-each-ref --contains "$head" refs/heads refs/remotes)" ]; then
+          printf 'merge forked\n'
+        else
+          printf 'checkout beside\n'
+        fi ;;
+    esac
   fi
 }

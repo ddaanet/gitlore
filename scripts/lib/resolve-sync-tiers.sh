@@ -41,7 +41,6 @@ gitlore_sync_tiers_to_live() {
     body=$(gitlore_summary_section "$summary" "$tier")
     if [ -z "${body//[[:space:]]/}" ]; then
       gitlore_say_for_agent_or_user \
-        "gitlore: tier '$tier' has changes but its summary has no section for it, so nothing was committed. Run /gitlore:commit." \
         "gitlore: tier '$tier' has changes but its summary has no section for it, so nothing was committed. Run /gitlore:commit." >&2
       return 1
     fi

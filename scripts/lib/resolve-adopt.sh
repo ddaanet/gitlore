@@ -46,8 +46,6 @@ gitlore_adopt_advanced_live() {
   if ! err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
     gitlore_say_for_agent_or_user \
       "gitlore: $label — its working tree could not follow its local 'live'. git said:
-$err" \
-      "gitlore: $label — its working tree could not follow its local 'live'. git said:
 $err" >&2
     return 1
   fi

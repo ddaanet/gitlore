@@ -2,8 +2,8 @@
 # Where a store's merge state lives, and whether there is one: the gitdir paths
 # of the merge-state file and its read-only briefing artifacts, their single
 # remover, the mid-merge predicates a commit path orders its own work behind,
-# and the dirty-forked-root predicate the take refuses on and the pin guard
-# yields on.
+# the dirty-forked-root predicate the take refuses on and the pin guard yields
+# on, and how one commit of a store stands to another.
 # Part of util.sh; source that, not this file. Function-only (safe to source
 # twice, unlike util.sh), so definition order between the two files does not
 # matter.
@@ -196,6 +196,32 @@ gitlore_fetch_memo_init() {
   fi
 }
 
+# Fetch the remote's `live` into store $1's `origin/live`
+# (GITLORE_LIVE_REFSPEC), git's messages landing in GITLORE_FETCH_OUT. Returns 0
+# when fetched; 2 when the remote has no `live` yet, so it has nothing to give;
+# otherwise the failed fetch's status, 124 when the timeout killed it. $2 says
+# how it runs: `bounded` through gitlore_fetch_bounded, `retry` unbounded through
+# gitlore_git, which retries a lock error.
+# Args: $1 = memory or tier worktree, $2 = `bounded` or `retry`,
+# $3... = fetch options.
+gitlore_fetch_live() {
+  local store="$1" how="$2" rc=0
+  shift 2
+  set -- "$@" origin "$GITLORE_LIVE_REFSPEC"
+  if [ "$how" = retry ]; then
+    GITLORE_FETCH_OUT=$(gitlore_git -C "$store" fetch "$@" 2>&1) || rc=$?
+  else
+    gitlore_fetch_bounded "$store" "$@" || rc=$?
+  fi
+  [ "$rc" -ne 0 ] || return 0
+  case "$GITLORE_FETCH_OUT" in
+    *"couldn't find remote ref"*) return 2 ;;
+  esac
+  # 2 is this function's "no live yet", so a fetch exiting 2 reads as failed.
+  [ "$rc" -ne 2 ] || return 1
+  return "$rc"
+}
+
 # Run `git -C $1 fetch $2...`, bounded by GITLORE_FETCH_TIMEOUT seconds when that
 # is a positive integer (gitlore_fetch_timeout_ok) and unbounded otherwise. Its
 # stdout and stderr land in GITLORE_FETCH_OUT. Exit status is git's, or 124 when
@@ -257,7 +283,12 @@ gitlore_fetch_timeout_ok() {
 
 # True when a tier's HEAD does not contain its local `live` or its remote's
 # `live`: ahead of HEAD, forked from it or diverged, each is something to take.
+# Sets GITLORE_ARRIVALS_FETCHED=1 once the remote's `live` is fetched, and leaves
+# it alone when the local `live` answered first. A take in a push reads it to
+# skip its own fetch; no push names a fetch memo or GITLORE_NO_FETCH, so the
+# fetch is this call's.
 # Args: $1 = tier worktree.
+# shellcheck disable=SC2034 # GITLORE_ARRIVALS_FETCHED is read by the take
 gitlore_tier_has_arrivals() {
   local tierpath="$1" live remote
   # `-q --verify` is silent on the expected miss: a tier not mounted by gitlore has no
@@ -267,6 +298,22 @@ gitlore_tier_has_arrivals() {
     return 0
   fi
   gitlore_tier_fetch_memoized "$tierpath" || return 1
+  GITLORE_ARRIVALS_FETCHED=1
   remote=$(git -C "$tierpath" rev-parse -q --verify refs/remotes/origin/live) || return 1
   ! git -C "$tierpath" merge-base --is-ancestor "$remote" HEAD
+}
+
+# Print how commit $2 stands to commit $3 in store $1: `same`, `behind` (an
+# ancestor), `ahead` (a descendant) or `diverged`.
+gitlore_ref_relation() {
+  local store="$1" a="$2" b="$3"
+  if [ "$a" = "$b" ]; then
+    echo same
+  elif git -C "$store" merge-base --is-ancestor "$a" "$b"; then
+    echo behind
+  elif git -C "$store" merge-base --is-ancestor "$b" "$a"; then
+    echo ahead
+  else
+    echo diverged
+  fi
 }

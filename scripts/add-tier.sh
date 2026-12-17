@@ -35,9 +35,18 @@ source "$PLUGIN_ROOT/scripts/lib/index-sync.sh"
 # gitlore_compose_and_report, gitlore_sync_memory_to_live, gitlore_stage_memory_pointer.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
+# gitlore_add_tier_read_intent.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-intent.sh"
 # check_url.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-url.sh"
+# gitlore_add_tier_carrier_problems.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-carrier.sh"
+# gitlore_add_tier_merge_refusal.
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/add-tier-merge.sh"
 # gitlore_add_tier_seed_remote.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/add-tier-seed.sh"
@@ -49,6 +58,8 @@ source "$PLUGIN_ROOT/scripts/lib/mask-exclude.sh"
 # of MEMORY.md. One EXIT trap covers both on every exit, including the die paths.
 seed=""
 pre_index=""
+# The mount's clone, from its `git clone` until `submodule add` adopts it.
+clone=""
 # Fetch memo shared by the pre-check, the post-mount pass and the memory sync:
 # each tier is fetched at most once. Created here, not by gitlore_fetch_memo_init,
 # whose EXIT trap would replace cleanup.
@@ -59,6 +70,7 @@ cleanup() {
   [ -z "$GITLORE_FETCH_MEMO" ] || rm -f "$GITLORE_FETCH_MEMO"
   [ -z "$seed" ] || rm -rf "$seed"
   [ -z "$pre_index" ] || rm -f "$pre_index"
+  [ -z "$clone" ] || rm -rf "$clone"
 }
 trap cleanup EXIT
 
@@ -88,7 +100,7 @@ if [ -t 0 ]; then no_intent; fi
 # would land in the merge's index (root) or be composed over a store whose merge
 # has not landed (tier), and be lost or carried by whichever way the merge ends.
 if gitlore_any_store_mid_merge "$mempath"; then
-  die "the memory store or a mounted tier holds a merge that has not landed, so nothing was mounted. Run /gitlore:resolve to land or abort it, then add the tier again."
+  die "$(gitlore_add_tier_merge_refusal "$mempath")"
 fi
 
 # Whatever the compose pass would refuse on the stores already mounted is
@@ -113,77 +125,8 @@ if [ -f "$mempath/MEMORY.md" ]; then
   cp "$mempath/MEMORY.md" "$pre_index"
 fi
 
-# ---------------------------------------------------------------- parse intent
-# `key=value`, value is the REST OF THE LINE verbatim — a description carries
-# spaces by construction and a url may. Only the line's outer whitespace is
-# trimmed. Unknown keys are an error, not a silent drop: a typo'd `descripton=`
-# would otherwise seed a tier with no routing guidance at all.
-mode="" name="" url="" description=""
-lineno=0 seen=0
-while IFS= read -r line || [ -n "$line" ]; do
-  lineno=$((lineno + 1))
-  line="${line#"${line%%[![:space:]]*}"}"
-  line="${line%"${line##*[![:space:]]}"}"
-  [ -n "$line" ] || continue
-  case "$line" in \#*) continue ;; esac
-  seen=1
-  case "$line" in
-    *=*) key="${line%%=*}"; value="${line#*=}" ;;
-    *)   die "intent line $lineno is not key=value: $line" ;;
-  esac
-  key="${key%"${key##*[![:space:]]}"}"
-  value="${value#"${value%%[![:space:]]*}"}"
-  case "$key" in
-    mode)        mode="$value" ;;
-    name)        name="$value" ;;
-    url)         url="$value" ;;
-    description) description="$value" ;;
-    *)           die "unknown intent key '$key' on line $lineno." ;;
-  esac
-done
-[ "$seen" = 1 ] || no_intent
-
-# ------------------------------------------------------------------ validation
-case "$mode" in
-  mount|create) ;;
-  "") die "intent has no 'mode='; write mode=mount or mode=create." ;;
-  *)  die "unknown mode '$mode'; write mode=mount or mode=create." ;;
-esac
-
-[ -n "$name" ] || die "intent has no 'name=' (the directory the tier mounts at, under $mempath/)."
-case "$name" in
-  */*)  die "tier name '$name' contains a slash; a tier mounts directly under $mempath/." ;;
-  .*)   die "tier name '$name' starts with a dot." ;;
-esac
-# A name with whitespace would mount fine but could never be LISTED: the
-# activation manifest is line-oriented and trims its entries. Refuse up front
-# rather than produce a tier that composition can never activate.
-case "$name" in
-  *[[:space:]]*) die "tier name '$name' contains whitespace; the activation manifest could never list it." ;;
-esac
-
-[ ! -e "$mempath/$name" ] || die "$mempath/$name already exists."
-while IFS= read -r existing; do
-  if [ "$existing" = "$name" ]; then die "'$name' is already a mounted tier."; fi
-done < <(gitlore_tier_paths "$mempath")
-
-# A url holding a secret is refused before any git call takes it, in both
-# modes, and before check_url, so no message shows it as given: git prints a
-# url as given, in its errors, in .gitmodules and in the tier's config, so a
-# token handed over here would reach all of them. A url derived from gh below
-# never carries one.
-if [ -n "$url" ] && gitlore_url_has_credential "$url"; then
-  undone="nothing was mounted"
-  [ "$mode" != create ] || undone="no tier was created and $undone"
-  die "$(gitlore_credential_url_refusal "$url" "$undone")"
-fi
-if [ "$mode" = "mount" ]; then
-  [ -n "$url" ] || die "mount needs a 'url=' for the existing tier remote."
-  check_url "$url"
-else
-  [ -n "$description" ] || \
-    die "create needs a 'description=' — it becomes the tier's routing guidance, which is how every consumer learns what belongs in it."
-fi
+# The intent, parsed from stdin and validated before any write.
+gitlore_add_tier_read_intent
 
 # --------------------------------------------------------------- create branch
 # Seed the tier's content and its remote BEFORE mounting, so the mount below is
@@ -203,8 +146,31 @@ fi
 # mode it may have been derived from gh since the check in
 # scripts/lib/add-tier-seed.sh.
 check_url "$url"
+# The tier is cloned first, so its own index is checked before the first write
+# to root: a duplicate, welded, interleaved or conflict-marked line there is
+# visible only after the clone, and past the mount it would leave root dirty.
+# `submodule add` then adopts the clone, and its gitdir moves under the memory
+# store's, where a clone made by `submodule add` already is.
+# A ./ or ../ url is resolved as `submodule add` resolves it, against the memory
+# store's default remote, and cloned from the store's top, where git would run
+# that clone; `.gitmodules` keeps the url as given.
+if ! clone_url=$(gitlore_submodule_add_url "$mempath" "$url"); then
+  die "nothing was mounted: the url '$url' cannot be resolved against the memory store's remote, as the message above says."
+fi
+clone="$mempath/$name"
+if ! clone_err=$(git -C "$mempath" clone -q -- "$clone_url" "$name" 2>&1); then
+  die "could not clone $url. git said: $clone_err"
+fi
+if ! carrier_problems=$(gitlore_add_tier_carrier_problems "$clone" "$mempath" "$name"); then
+  printf '%s\n' "$carrier_problems" >&2
+  die "nothing was mounted: the tier's own index holds the problems above. Fix them in the tier and add it again."
+fi
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
   die "submodule add failed for $url. git said: $add_err"
+fi
+clone=""
+if ! absorb_err=$(git -C "$mempath" submodule absorbgitdirs -- "$name" 2>&1); then
+  die "could not move the tier's git directory under the memory store. git said: $absorb_err"
 fi
 
 tierpath="$mempath/$name"

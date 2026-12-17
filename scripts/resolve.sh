@@ -153,19 +153,6 @@ gitlore_has_submodule || {
 mempath=$(gitlore_memory_path)
 any_report=""
 
-# Memory's reachability probe comes first, ahead of semantic-merge detection,
-# and only when a real remote is configured: a memory store with no remote or
-# a placeholder one is local by choice, and nothing here creates a remote.
-if ! gitlore_store_has_no_remote "$mempath"; then
-  if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
-    printf '%s\n' "$ls_remote_err" >&2
-    gitlore_say_for_agent_or_user \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
-    exit 1
-  fi
-fi
-
 # Both gates for one store: local `live` first (cheaper, local-only), then the
 # remote's. No branch guard is needed at either level — every store is checked
 # out detached, so `HEAD:live` is always the right question and is a silent
@@ -178,7 +165,7 @@ check_store_gates() {
   # `tier` is the store's tier name, empty for the memory root: the head-vs-live
   # gate's remedy differs by store kind, because a tier is pinned at the gitlink
   # the memory store records (D43) and the root is not.
-  local store="$1" tier="${2-}" rc fetch_err remote_live local_live cls=""
+  local store="$1" tier="${2-}" rc fetch_rc remote_live local_live cls=""
   local name="memory"
   [ -z "$tier" ] || name="tier '$tier'"
   rc=0; push_or_report "$store" || rc=$?
@@ -195,7 +182,6 @@ check_store_gates() {
       exit 1
     elif gitlore_check_head_live_agree "$store" "$store" "$tier"; then
       gitlore_say_for_agent_or_user \
-        "gitlore: pushing HEAD to $store's local 'live' was refused, though HEAD and 'live' agree and neither has diverged." \
         "gitlore: pushing HEAD to $store's local 'live' was refused, though HEAD and 'live' agree and neither has diverged." >&2
       exit 1
     else
@@ -206,31 +192,30 @@ check_store_gates() {
   # reported as local, with no command to run.
   if gitlore_store_has_no_remote "$store"; then
     gitlore_say_for_agent_or_user \
-      "gitlore: $name has no remote, so it stays local." \
       "gitlore: $name has no remote, so it stays local." >&2
     any_report=yes
     return 0
   fi
   # The remote gate, after the local one: this store's unreachable remote does
   # not hide its own local divergence, which the local gate prepares without
-  # it. (Memory's reachability probe above, and an earlier store's failed fetch,
-  # still end the run before a later store's local gate.) A remote with no `live`
+  # it. (Memory's reachability probe, and an earlier store's failed fetch, still
+  # end the run before a later store's local gate.) A remote with no `live`
   # yet is the expected first-publish state: the fetch says so, and that line
   # is matched here rather than shown. Any other fetch failure leaves the
   # remote's state unknown, so the run stops on git's reason rather than
   # compare against a stale tracking ref.
-  if ! fetch_err=$(gitlore_git -C "$store" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
-    case "$fetch_err" in
-      *"couldn't find remote ref"*) cls=ahead ;;
-      *)
-        printf '%s\n' "$fetch_err" >&2
-        gitlore_say_for_agent_or_user \
-          "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." \
-          "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
-        exit 1
-        ;;
-    esac
-  fi
+  fetch_rc=0
+  gitlore_fetch_live "$store" retry -q --no-recurse-submodules || fetch_rc=$?
+  case "$fetch_rc" in
+    0) ;;
+    2) cls=ahead ;;
+    *)
+      printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+      gitlore_say_for_agent_or_user \
+        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
+      exit 1
+      ;;
+  esac
   # A remote with no `live` holds nothing the local one lacks, so the store is
   # ahead with nothing to classify. Otherwise equality is checked first: the
   # refusal classifier reads equal as behind.
@@ -245,7 +230,6 @@ check_store_gates() {
   case "$cls" in
     ahead)
       gitlore_say_for_agent_or_user \
-        "gitlore: $name is ahead of its remote. Run /gitlore:push to publish it." \
         "gitlore: $name is ahead of its remote. Run /gitlore:push to publish it." >&2
       any_report=yes
       ;;
@@ -253,7 +237,6 @@ check_store_gates() {
       # Nothing of ours to publish — the remote is ahead, which is
       # /gitlore:merge's business.
       gitlore_say_for_agent_or_user \
-        "gitlore: $name has nothing to publish — its remote 'live' is ahead of the local one. Run /gitlore:merge to take those facts." \
         "gitlore: $name has nothing to publish — its remote 'live' is ahead of the local one. Run /gitlore:merge to take those facts." >&2
       any_report=yes
       ;;
@@ -265,7 +248,6 @@ check_store_gates() {
       # A ref that cannot be read is no classification; a merge prepared on
       # it would be a guess.
       gitlore_say_for_agent_or_user \
-        "gitlore: could not tell how $name's 'live' relates to its remote's: one of the two refs cannot be read. No merge was prepared." \
         "gitlore: could not tell how $name's 'live' relates to its remote's: one of the two refs cannot be read. No merge was prepared." >&2
       exit 1
       ;;
@@ -273,16 +255,30 @@ check_store_gates() {
 }
 
 # A half-finished merge anywhere is reported ahead of every gate: pushing on top
-# of one is exactly what the guard exists to prevent. Memory's reachability
-# probe above still runs first, so an unreachable memory remote ends the run
-# before this report.
+# of one is exactly what the guard exists to prevent.
 while IFS= read -r store; do
   gitlore_guard_stale_merge_state "$store" || exit 1
 done < <(gitlore_memory_stores "$mempath")
 
 # A recorded commit no repository holds is an integrity error, not a state to
-# call healthy, and it goes before the gates so no push publishes past it.
+# call healthy, and it goes before the gates so no push publishes past it. Over
+# a failed fetch of memory's `live` it withholds every verdict that reads
+# memory's remote, so the probe below is what reports that remote.
 gitlore_resolve_check_pins "$mempath" || exit 1
+
+# Memory's reachability probe comes after the local reports above (the stale
+# merge guard and the pin check), so an unreachable memory remote does not mask
+# them, and before every gate, and only when a real remote is configured: a
+# memory store with no remote or a placeholder one is local by choice, and
+# nothing here creates a remote.
+if ! gitlore_store_has_no_remote "$mempath"; then
+  if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
+    printf '%s\n' "$ls_remote_err" >&2
+    gitlore_say_for_agent_or_user \
+      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
+    exit 1
+  fi
+fi
 
 # Every mounted tier, through the identical pair of gates — one merge policy at
 # every level — and before memory's: detection keeps the order

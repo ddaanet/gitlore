@@ -21,12 +21,18 @@ it, and the resolver does not say the state is healthy. Three shapes:
   recorded it runs `/gitlore:push`, which publishes it. If the user says that
   checkout no longer exists, `/gitlore:resolve`'s output carries, after the
   report, a `once no checkout holds it` line and then, last, the command that
-  reverts the memory commit which recorded it; the `SessionStart` report
-  carries no command, so run `/gitlore:resolve` to get it. The report prints
-  the command with its absolute paths; run that line as printed. It reads:
+  reverts the memory commit which recorded it. When the report opens `memory's
+  remote records tier`, memory's own `live` does not record the commit yet: the
+  line names two commands first, the fast-forward of memory's `live` and HEAD to
+  `origin/live`, to run in order before the revert; the `SessionStart` report
+  carries no command, so run `/gitlore:resolve` to get it. Over memory's
+  uncommitted or staged changes the sequence opens with a line that sets them
+  aside and closes with one that restores them, which runs whether or not the
+  lines before it went through. The report prints each command with its
+  absolute paths shell-quoted; run each line as printed. The revert reads:
 
   ```bash
-  cd "<repo>" && bash "<abs-path-to-resolve.sh>" revert-pin <tier>
+  cd <repo> && bash <abs-path-to-resolve.sh> revert-pin <tier>
   ```
 
   Run it only after the user confirms no checkout holds the commit. It reverts
@@ -38,12 +44,18 @@ it, and the resolver does not say the state is healthy. Three shapes:
   tell the user to run `/gitlore:push` to publish the revert. A holder found
   alive afterwards sits ahead of the reverted pin, and the next compose re-adopts
   its lines.
-- **A tier gitlink met while preparing a merge.** The line reads `gitlore:
-  memory records <sha> for tier '<t>', and …` and says neither the tier nor its
-  remote holds the commit, or the tier has no remote. No revert command is
-  printed and none applies: relay it. The checkout that recorded the commit runs
-  `/gitlore:push`, after which `/gitlore:merge` retries; for a tier with no remote
-  no push can supply the commit.
+- **A tier gitlink met while taking memory.** A merge preparation, a catch-up
+  onto a local `live`, a fast-forward onto the remote and an adoption report
+  each print `gitlore: memory records <sha> for tier '<t>', and …`, saying
+  neither the tier nor its remote holds the commit, or the tier has no remote.
+  Relay it: the checkout that recorded the commit runs `/gitlore:push`, after
+  which `/gitlore:merge` retries; for a tier with no remote no push can supply
+  the commit. `/gitlore:resolve` supplies a revert only when the pin sits on
+  memory's remote `origin/live` and memory's HEAD and `live` are both its
+  ancestors (the fast-forward onto the remote): the user confirms that no
+  checkout holds the commit, then the printed lines run in order. A merge
+  preparation that diverged prints no revert, and a catch-up onto a local `live`
+  the remote lacks reports nothing to run.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's
@@ -68,3 +80,8 @@ discards the merge's staged result, so run it only when the user asks to abandon
 the merge, never to clear an obstacle. It refuses, saying why, when no merge gitlore
 prepared is there or the store cannot be returned. The next `/gitlore:merge` or
 `/gitlore:push` prepares the merge again if the divergence is still there.
+
+A tier has no `abort-merge`: its session-start notice names the hand abort,
+`git -C <tier> merge --abort`, run as printed and only when the user asks to
+abandon the merge. The next `resolve.sh` run discards the state file and
+prepares the merge again while the divergence stands.

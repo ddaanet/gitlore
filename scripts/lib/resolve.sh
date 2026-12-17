@@ -31,8 +31,10 @@
 #                            repair a carrier that arrived defective
 #   resolve-adopt-report.sh the end of a take: one root write and one bookkeeping
 #                            commit for the tiers it moved
-#   resolve-unresolvable.sh a recorded commit no repository holds: its report,
-#                            /gitlore:resolve's check and its revert
+#   resolve-unresolvable.sh a recorded commit no repository holds: its report
+#                            and /gitlore:resolve's check
+#   resolve-revert-pin.sh   revert-pin: revert the memory commit that recorded
+#                            a tier at a commit no repository holds
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/index-compose.sh"
 # shellcheck disable=SC1091
@@ -67,6 +69,8 @@ source "${BASH_SOURCE[0]%/*}/resolve-adopt.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-adopt-report.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-unresolvable.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-revert-pin.sh"
 
 # Print every store under this memory tree — memory itself, then each mounted
 # tier — in the order the gates visit them. One merge policy applies at every
@@ -156,7 +160,6 @@ gitlore_guard_stale_merge_state() {
       # written now and the merge continues like any other.
       if ! gitlore_complete_merge_state "$mempath"; then
         gitlore_say_for_agent_or_user \
-          "gitlore: $mempath holds a prepared merge whose state file could not be completed, so no sub-agent can be briefed on it. Read $statefile, then inspect the store." \
           "gitlore: $mempath holds a prepared merge whose state file could not be completed, so no sub-agent can be briefed on it. Read $statefile, then inspect the store." >&2
         return 1
       fi
@@ -178,7 +181,7 @@ gitlore_guard_stale_merge_state() {
       orph_msg="gitlore: $mempath holds a merge gitlore did not prepare (MERGE_HEAD $mh, no merge state file), so nothing was changed. Finish it or undo it in the store, then re-run the operation:
 gitlore:   git -C \"$mempath\" status --short
 gitlore:   git -C \"$mempath\" merge --abort"
-      gitlore_say_for_agent_or_user "$orph_msg" "$orph_msg" >&2
+      gitlore_say_for_agent_or_user "$orph_msg" >&2
       return 1
       ;;
   esac
@@ -275,7 +278,6 @@ gitlore_check_head_live_agree() {
   # `$label — …` rather than `$label's …`: a tier label already carries quotes
   # around its name, and an apostrophe-s on top of them renders `'ddaanet''s`.
   gitlore_say_for_agent_or_user \
-    "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" \
     "gitlore: $label — HEAD is not at its local 'live' (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so $label was not published. $remedy" >&2
   return 1
 }

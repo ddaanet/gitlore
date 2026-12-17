@@ -228,7 +228,9 @@ if [ "$root_content" = "1" ] || [ -n "$dirty_tiers" ]; then records_apart=1; fi
 memory_before=$(git -C "$mempath" rev-parse HEAD)
 live_before=$(git -C "$mempath" rev-parse -q --verify refs/heads/live) || live_before=""
 sync_rc=0
-gitlore_sync_memory_to_live "$mempath" "$summary" "$records_apart" || sync_rc=$?
+# The sync takes the compose check's result from above: nothing between the two
+# writes to a store.
+gitlore_sync_memory_to_live "$mempath" "$summary" "$records_apart" "$pending_rc" "$pending" || sync_rc=$?
 memory_after=$(git -C "$mempath" rev-parse HEAD)
 if [ "$sync_rc" -eq 0 ]; then
   [ "$memory_before" = "$memory_after" ] || gitlore_stage_memory_pointer "$mempath"

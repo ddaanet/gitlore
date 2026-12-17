@@ -49,8 +49,9 @@ gitlore_take_tiers() {
 gitlore_take_tier() {
   local mempath="$1" tier="$2" tierpath="$1/$2" rc=0
   gitlore_reconcile_one "$tierpath" "tier '$tier'" || return 1
+  GITLORE_ARRIVALS_FETCHED=""
   if [ -z "${GITLORE_TAKE_IN_PUSH:-}" ] || gitlore_tier_has_arrivals "$tierpath"; then
-    gitlore_merge_one_store "$mempath" "$tierpath" "$tier" || rc=$?
+    gitlore_merge_one_store "$mempath" "$tierpath" "$tier" "$GITLORE_ARRIVALS_FETCHED" || rc=$?
     [ "$rc" -eq 0 ] || return "$rc"
   fi
   gitlore_repair_moved_carrier "$mempath" "$tier"

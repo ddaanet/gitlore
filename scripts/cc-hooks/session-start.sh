@@ -27,7 +27,8 @@ source "$PLUGIN_ROOT/scripts/lib/session-tiers.sh"
 # report_memory_position, the "where memory stands" stage below.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/session-memory.sh"
-# report_store_diagnostics and report_stray_memory, stages below.
+# report_store_diagnostics, report_stray_memory and
+# report_stale_launcher_shims, stages below.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/session-diagnostics.sh"
 # gitlore_retire_store_gates, the retired-gate cleanup stage below.
@@ -121,6 +122,7 @@ if [ -z "${GITLORE_LAUNCHED:-}" ]; then
     "gitlore: GITLORE_LAUNCHED is unset — the launcher shim did not run, or passed through a launch given the user's own --settings (including 'claude remote-control'), so CC auto-memory is writing to Claude Code's default memory directory, NOT the gitlore submodule. Tell the user to run 'direnv allow' (Placement A) or, without direnv, '/gitlore:install', which installs the global launcher shim (Placement B), and restart; or, when the launch carried its own --settings, to restart without --settings. Do NOT write autoMemoryDirectory to any settings file — it takes an absolute path, fixed at launch: it cannot redirect this session or fit another clone, and the global file would redirect every project."
 fi
 report_stray_memory
+report_stale_launcher_shims
 
 # Hook dir + wrappers.
 git config gitlore.hooksDir "$PLUGIN_ROOT/scripts/git-hooks"

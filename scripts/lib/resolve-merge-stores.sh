@@ -49,8 +49,15 @@ gitlore_merge_stores() {
 
   gitlore_reconcile_one "$mempath" memory || return 1
   gitlore_merge_one_store "$mempath" "$mempath" "" || root_rc=$?
+  # A 3 is root's fast-forward, or catch-up onto a local `live`, refused for a
+  # gitlink nobody holds. Only after a tier's failed fetch does it still record
+  # the tiers that moved, and only staged: root is known behind a `live`, so a
+  # commit here would fork it.
+  local stage_only=""
   case "$root_rc" in
     0|2) ;;
+    3) [ "$tiers_rc" -eq 2 ] || return 1
+       stage_only=1 ;;
     *) return 1 ;;
   esac
 
@@ -62,7 +69,7 @@ gitlore_merge_stores() {
   # since the commit's pin guard refuses a tier ahead of its pin naming this
   # take, and the commit the refusal asks for is what carries a staged record.
   # The refusal itself still stands, so the run fails after the record.
-  gitlore_compose_moved_tiers "$mempath" || return 1
+  gitlore_compose_moved_tiers "$mempath" "$stage_only" || return 1
   [ "$tiers_rc" -eq 0 ] && [ "$root_rc" -eq 0 ]
 }
 
@@ -79,33 +86,39 @@ gitlore_guard_every_store() {
 }
 
 # One store's take. Args: $1 = memory worktree, $2 = store worktree,
-# $3 = tier name ("" when the store IS the memory root).
+# $3 = tier name ("" when the store IS the memory root), $4 = non-empty when the
+# caller has just fetched the store's remote `live`, so it is not fetched again.
 # Returns 0 when the store is reconciled, 2 after emitting when its remote was
 # left untaken with nothing prepared or to resolve by hand, and 1 after emitting
 # when something was prepared or must be resolved by hand, the prepared merge
-# included. A 2 says nothing about HEAD: the adoption of an advanced local
-# `live` and root's catch-up onto its own (D59) run before the remote is read,
+# included. A 3, root only, is root's fast-forward or catch-up refused for a
+# gitlink nobody holds, emitted; it is a 1 for every caller but gitlore_merge_stores. A 2 says
+# nothing about HEAD: the adoption of an advanced local `live` and root's catch-up onto its own (D59) run before the remote is read,
 # and may have moved it, so the store sits wherever they left it.
 # gitlore_take_tiers, gitlore_merge_stores and
 # gitlore_compose_moved_tiers_for_push read the 2 to still record the tiers
 # that moved; the push's behind arm collapses it with `|| return 1`.
 gitlore_merge_one_store() {
   local mempath="$1" store="$2" tier="$3"
-  local label no_remote=0 fetched=0 fetch_err="" remote="" live head adopt_rc=0
+  local label no_remote=0 fetched=0 fetch_rc=0 fetch_err="" remote="" live head adopt_rc=0
   local live_ahead_dirty=0 n unit ff_err
 
   if [ -n "$tier" ]; then label="tier '$tier'"; else label="memory"; fi
 
   if gitlore_store_has_no_remote "$store"; then
     no_remote=1
-  elif fetch_err=$(LC_ALL=C git -C "$store" fetch -q --no-recurse-submodules origin "$GITLORE_LIVE_REFSPEC" 2>&1); then
-    fetched=1
-    remote=$(git -C "$store" rev-parse -q --verify refs/remotes/origin/live) || remote=""
   else
-    # git refuses to fetch a ref the remote lacks, so a remote with no `live`
-    # yet is read off that refusal: the expected miss, not a failed fetch.
-    case "$fetch_err" in
-      *"couldn't find remote ref"*) fetched=1 ;;
+    if [ -z "${4-}" ]; then
+      # A take's fetch is unbounded, whatever the environment's timeout says.
+      GITLORE_FETCH_TIMEOUT='' gitlore_fetch_live "$store" bounded -q --no-recurse-submodules || fetch_rc=$?
+      fetch_err="$GITLORE_FETCH_OUT"
+    fi
+    case "$fetch_rc" in
+      0)
+        fetched=1
+        remote=$(git -C "$store" rev-parse -q --verify refs/remotes/origin/live) || remote=""
+        ;;
+      2) fetched=1 ;;
     esac
   fi
 
@@ -136,10 +149,11 @@ gitlore_merge_one_store() {
       printf 'gitlore: memory has uncommitted changes, so HEAD was not moved onto live (%s %s ahead) — commit memory, then run /gitlore:merge again.\n' "$n" "$unit"
       live_ahead_dirty=1
     else
+      # `live` may record a tier commit no repository holds (D79), as another
+      # worktree's unpublished pin does; HEAD must not move onto it.
+      gitlore_refuse_unresolvable_gitlinks "$mempath" live || return 3
       if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
         gitlore_say_for_agent_or_user \
-          "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
-$ff_err" \
           "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
 $ff_err" >&2
         return 1
@@ -162,8 +176,6 @@ $ff_err" >&2
   fi
   if [ "$fetched" -eq 0 ]; then
     gitlore_say_for_agent_or_user \
-      "gitlore: could not fetch $label from its remote. git said:
-$fetch_err" \
       "gitlore: could not fetch $label from its remote. git said:
 $fetch_err" >&2
     return 2
@@ -207,7 +219,7 @@ $fetch_err" >&2
   # repository holds is refused here, since a fast-forward never reaches the
   # prepare's check.
   if [ -z "$tier" ]; then
-    gitlore_refuse_unresolvable_gitlinks "$mempath" "$remote" || return 1
+    gitlore_refuse_unresolvable_gitlinks "$mempath" "$remote" || return 3
   fi
 
   # Fast-forward: advance the local `live` (created here when the store never had
@@ -216,15 +228,11 @@ $fetch_err" >&2
   if ! ff_err=$(gitlore_git -C "$store" push -q . "$remote:refs/heads/live" 2>&1); then
     gitlore_say_for_agent_or_user \
       "gitlore: $label — its local 'live' could not be advanced. git said:
-$ff_err" \
-      "gitlore: $label — its local 'live' could not be advanced. git said:
 $ff_err" >&2
     return 1
   fi
   if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
     gitlore_say_for_agent_or_user \
-      "gitlore: $label — its 'live' advanced but its working tree could not follow. git said:
-$ff_err" \
       "gitlore: $label — its 'live' advanced but its working tree could not follow. git said:
 $ff_err" >&2
     return 1
@@ -271,7 +279,6 @@ gitlore_repair_stranded_live() {
       return 0
     fi
     gitlore_say_for_agent_or_user \
-      "gitlore: $label — HEAD and its local 'live' have each moved since they last agreed (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so neither was moved. Run /gitlore:resolve to reconcile them." \
       "gitlore: $label — HEAD and its local 'live' have each moved since they last agreed (HEAD $(git -C "$store" rev-parse --short "$head"), live $(git -C "$store" rev-parse --short "$live")), so neither was moved. Run /gitlore:resolve to reconcile them." >&2
     return 1
   fi
@@ -279,8 +286,6 @@ gitlore_repair_stranded_live() {
   # `live` underneath us is refused rather than overwritten.
   if ! push_err=$(gitlore_git -C "$store" push -q . HEAD:refs/heads/live 2>&1); then
     gitlore_say_for_agent_or_user \
-      "gitlore: $label — its local 'live' could not be advanced. git said:
-$push_err" \
       "gitlore: $label — its local 'live' could not be advanced. git said:
 $push_err" >&2
     return 1

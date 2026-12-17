@@ -17,7 +17,7 @@ gitlore_recover_landed_merge() {
     gitlore_drop_merge_preparation "$store"
     gitlore_adopt_recovered_merge "$store" "$abs"
     msg="gitlore: the merge in $abs already landed as $landed and HEAD carries it, so only its leftover merge state was cleared."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi
   # Moving HEAD is safe only when the merge contains everything HEAD has and the
@@ -30,20 +30,20 @@ gitlore:   git -C \"$abs\" status --short
 gitlore:   git -C \"$abs\" log --oneline --left-right $landed...$head
 gitlore:   git -C \"$abs\" checkout --detach $landed
 gitlore: then re-run the git operation: with HEAD on the merge, the leftover merge state is cleared for you and the operation carries on."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
   if ! err=$(gitlore_git -C "$store" checkout -q --detach "$landed" 2>&1); then
     msg="gitlore: the merge in $abs landed as $landed, a later checkout or reset moved HEAD off it, and HEAD could not be put back. git said:
 $err
 gitlore: restore it with: git -C \"$abs\" checkout --detach $landed, then re-run the operation."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
   gitlore_drop_merge_preparation "$store"
   gitlore_adopt_recovered_merge "$store" "$abs"
   msg="gitlore: the merge in $abs landed as $landed before a checkout or reset moved HEAD off it; HEAD is restored to it and the leftover merge state cleared, so none of that merge is lost."
-  gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+  gitlore_say_for_agent_or_user "$msg" >&2
   return 0
 }
 
@@ -153,7 +153,7 @@ gitlore_restore_staged_merge() {
     msg="gitlore: $abs holds a staged merge whose MERGE_HEAD a checkout cleared, but HEAD is at $head while the authority it was built on ('$target') is at ${authority:-no commit this store can resolve}. Restoring the merge onto this HEAD would record a merge nobody prepared, so nothing was changed. Read the staged tree with:
 gitlore:   git -C \"$abs\" diff --cached
 gitlore: then either commit it deliberately or reset the store to a commit you trust, and re-run the operation."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi
   gitdir=$(git -C "$store" rev-parse --absolute-git-dir)
@@ -165,7 +165,7 @@ gitlore: then either commit it deliberately or reset the store to a commit you t
     msg="gitlore: $abs holds a staged merge whose MERGE_HEAD a checkout cleared, and the pointers could not be written back into $gitdir. Restore them by hand, then re-run the operation:
 gitlore:   printf '%s\\n' $pending > \"$gitdir/MERGE_HEAD\"
 gitlore:   printf \"Merge commit '%s' into HEAD\\n\" $pending > \"$gitdir/MERGE_MSG\""
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi
   # The staged merge may belong to a preparation interrupted before its briefing
@@ -173,11 +173,11 @@ gitlore:   printf \"Merge commit '%s' into HEAD\\n\" $pending > \"$gitdir/MERGE_
   # briefing is computed from.
   if ! gitlore_complete_merge_state "$store"; then
     msg="gitlore: the merge pointers were restored in $abs, but its merge state file could not be completed, so no sub-agent can be briefed on it. Read $statefile, then inspect the store."
-    gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+    gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi
   flavor=$(jq -r .flavor "$statefile")
   msg="gitlore: a checkout had cleared MERGE_HEAD in $abs but left the merge staged, so the merge pointers are restored and the staged result is intact."
-  gitlore_say_for_agent_or_user "$msg" "$msg" >&2
+  gitlore_say_for_agent_or_user "$msg" >&2
   gitlore_emit_merge_directive "$statefile" "$flavor" "continue-after-merge"
 }

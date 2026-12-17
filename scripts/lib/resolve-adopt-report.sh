@@ -24,9 +24,11 @@
 #
 # Best-effort past the compose: a landed take must not become a failed one because
 # its bookkeeping could not be recorded, so a failure there names what it left.
-# Args: $1 = memory worktree. Returns 1 after emitting when nothing was recorded.
+# Args: $1 = memory worktree, $2 = non-empty to stage and never commit, for a
+# root known behind its remote, which a commit would fork from it. Returns 1
+# after emitting when nothing was recorded.
 gitlore_compose_moved_tiers() {
-  local mempath="$1" moved names="" tier composed rc=0 msg err abs
+  local mempath="$1" stage_only="${2:-}" moved names="" tier composed rc=0 msg err abs
   local -a paths=()
   moved=$(gitlore_tiers_ahead_of_pin "$mempath") || return 1
   [ -n "$moved" ] || return 0
@@ -60,6 +62,10 @@ gitlore_compose_moved_tiers() {
     return 0
   fi
 
+  if [ -n "$stage_only" ]; then
+    printf 'gitlore: memory is behind its remote, so the moved %s pointer and the recomposed root index were staged rather than committed. The next approved memory commit carries them.\n' "$names"
+    return 0
+  fi
   if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all -- . ":(exclude)MEMORY.md")" ]; then
     printf 'gitlore: the memory store has other uncommitted changes, so the moved %s pointer and the recomposed root index were staged rather than committed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own.\n' "$names"
     return 0
@@ -138,12 +144,12 @@ gitlore_tiers_ahead_of_pin() {
     head=$(git -C "$tierpath" rev-parse -q --verify HEAD) || continue
     [ "$head" != "$pin" ] || continue
     gitlore_tier_holds_gitlink "$mempath" "$tier" "$pin" || return 1
-    if git -C "$tierpath" merge-base --is-ancestor "$pin" "$head"; then
-      printf '%s\n' "$tier"
-    elif ! git -C "$tierpath" merge-base --is-ancestor "$head" "$pin"; then
-      printf 'gitlore: tier '\''%s'\'' sits at %s, which does not contain the commit the memory store'\''s index records (%s), so nothing was recorded for it. The next memory commit refuses that pin and names the remedy.\n' \
-        "$tier" "${head:0:12}" "${pin:0:12}" >&2
-    fi
+    case "$(gitlore_ref_relation "$tierpath" "$head" "$pin")" in
+      ahead) printf '%s\n' "$tier" ;;
+      diverged)
+        printf 'gitlore: tier '\''%s'\'' sits at %s, which does not contain the commit the memory store'\''s index records (%s), so nothing was recorded for it. The next memory commit refuses that pin and names the remedy.\n' \
+          "$tier" "${head:0:12}" "${pin:0:12}" >&2 ;;
+    esac
   done < <(gitlore_tier_paths "$mempath")
 }
 

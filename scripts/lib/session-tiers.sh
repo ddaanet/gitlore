@@ -26,7 +26,7 @@
 # Args: $1 = mempath.
 gitlore_sync_nested_tiers() {
   local mempath="$1"
-  local tier tierpath fetch_err url auth fetched position pin rc out crossing head live
+  local toplevel="" tier tierpath abort fetch_err url auth fetched position pin rc out crossing head live
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     tierpath="$mempath/$tier"
@@ -57,8 +57,14 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The agent gets its own line: systemMessage is user-only (D14), and the
       # destructive acts here are ones the agent takes unprompted, so the
       # prohibition leads and the remedy follows.
-      add_report_each "gitlore: tier '$tier' has an unfinished merge, so its working tree was left as it is this session. Run /gitlore:resolve to land it." \
-        "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier."
+      # The tier has no `abort-merge`: the abort is git's own, and a merge of a
+      # divergence that still stands is prepared again by the next run.
+      [ -n "$toplevel" ] || toplevel=$(git rev-parse --show-toplevel) || true
+      abort="cd \"$toplevel\" && git -C \"$tierpath\" merge --abort"
+      add_report_each "gitlore: tier '$tier' has an unfinished merge, so its working tree was left as it is this session. Run /gitlore:resolve to land it. To abandon it instead, run the line below; the merge is prepared again while the divergence stands:
+  $abort" \
+        "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier. Abandon it only if the user asks, with the line below; the merge is prepared again while the divergence stands:
+  $abort"
       continue
     fi
     # Fetch read-only: `GITLORE_LIVE_REFSPEC` moves `origin/live` and no local
@@ -75,23 +81,20 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The outcome goes to the fetch memo, so the pin guard's yield checks
       # reuse it instead of fetching this remote again.
       rc=0
-      gitlore_fetch_bounded "$tierpath" origin "$GITLORE_LIVE_REFSPEC" || rc=$?
+      gitlore_fetch_live "$tierpath" bounded || rc=$?
       fetch_err="$GITLORE_FETCH_OUT"
       gitlore_fetch_memo_record "$rc" "$tierpath"
-      if [ "$rc" -eq 0 ]; then
-        auth=$(git -C "$tierpath" rev-parse -q --verify FETCH_HEAD) || auth=""
-      else
-        case "$fetch_err" in
-          *"couldn't find remote ref"*) ;;
-          *)
-            fetched=0
-            if [ "$rc" -eq 124 ]; then
-              add_sysmsg "gitlore: tier '$tier' could not fetch from its remote (timed out after ${GITLORE_FETCH_TIMEOUT}s); it may be stale."
-            else
-              add_sysmsg "gitlore: tier '$tier' could not fetch from its remote; it may be stale. git said: $fetch_err"
-            fi ;;
-        esac
-      fi
+      case "$rc" in
+        0) auth=$(git -C "$tierpath" rev-parse -q --verify FETCH_HEAD) || auth="" ;;
+        2) ;;
+        *)
+          fetched=0
+          if [ "$rc" -eq 124 ]; then
+            add_sysmsg "gitlore: tier '$tier' could not fetch from its remote (timed out after ${GITLORE_FETCH_TIMEOUT}s); it may be stale."
+          else
+            add_sysmsg "gitlore: tier '$tier' could not fetch from its remote; it may be stale. git said: $fetch_err"
+          fi ;;
+      esac
     fi
     if [ "$fetched" -eq 0 ]; then gitlore_line_add "$tier" unreachable; continue; fi
     if [ -z "$auth" ]; then
@@ -135,19 +138,4 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
         gitlore_line_add "$tier" "in sync" ;;
     esac
   done < <(gitlore_tier_paths "$mempath")
-}
-
-# Print how commit $2 stands to commit $3 in store $1: `same`, `behind` (an
-# ancestor), `ahead` (a descendant) or `diverged`.
-gitlore_ref_relation() {
-  local store="$1" a="$2" b="$3"
-  if [ "$a" = "$b" ]; then
-    echo same
-  elif git -C "$store" merge-base --is-ancestor "$a" "$b"; then
-    echo behind
-  elif git -C "$store" merge-base --is-ancestor "$b" "$a"; then
-    echo ahead
-  else
-    echo diverged
-  fi
 }
