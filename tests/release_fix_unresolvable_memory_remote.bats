@@ -193,5 +193,7 @@ caught_up_over_a_staged_gitlink() {
   caught_up_over_a_staged_gitlink
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   all=$(said)
+  [ "$status" -eq 0 ] || { printf 'resolve exited %s:\n%s\n' "$status" "$all" >&2; return 1; }
   [[ "$all" != *"refs/remotes/origin/live:refs/heads/live"* ]] || { printf 'resolve offers a fast-forward to where memory already is:\n%s\n' "$all" >&2; return 1; }
+  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
 }
