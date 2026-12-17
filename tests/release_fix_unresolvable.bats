@@ -233,6 +233,29 @@ follow_remedy() {
   [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
 }
 
+@test "revert-pin over a staged tier gitlink and other changes gives a remedy that, followed, reverts and leaves the gitlink staged" {
+  tier_gitlink_nobody_holds
+  mount_tier_at_live other
+  git -C memory push -q . HEAD:refs/heads/live
+  live_before=$(git -C memory rev-parse live)
+  printf 'local\n' > memory/other/local.md
+  git -C memory/other add local.md
+  git -C memory/other commit -qm "a local tier commit"
+  ahead=$(git -C memory/other rev-parse HEAD)
+  git -C memory add other
+  printf 'a new fact\n' > memory/new-fact.md
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  [ "$(git -C memory rev-parse live)" != "$live_before" ]
+  [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
+  grep -qF 'a new fact' memory/new-fact.md
+  [ "$(git -C memory rev-parse :other)" = "$ahead" ] || {
+    printf 'the staged gitlink is no longer staged:\n%s\n' "$(git -C memory status --short)" >&2
+    return 1
+  }
+}
+
 @test "revert-pin's uncommitted-changes remedy and its show line, over paths holding a \$, run through bash as printed" {
   dollar_paths
   tier_gitlink_nobody_holds

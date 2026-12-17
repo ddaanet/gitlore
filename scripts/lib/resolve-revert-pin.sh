@@ -28,7 +28,7 @@ gitlore_revert_lost_pin() {
     # step can still refuse on a later check, so the restore runs either way.
     repo=$(git rev-parse --show-toplevel)
     root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
-    gitlore_set_aside_lines "$mempath" pop
+    gitlore_set_aside_lines "$mempath" "pop --index"
     echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, revert, then restore them: run the third line whether or not the second reverted, since the changes stay set aside until it runs. After a revert the restore can conflict with what the revert undoes, so review the result. Nothing was reverted.
 ${GITLORE_ASIDE}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${GITLORE_RESTORE}" >&2
     return 1
