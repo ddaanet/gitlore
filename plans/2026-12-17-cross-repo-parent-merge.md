@@ -16,13 +16,30 @@ with a module URL pointing at it too.
 
 ## Probe results
 
-Plain git 2.47, probed in /tmp/claude/q3-url-probe2/run.sh: a PR with the pin
-only pulls fine, then `git submodule update` fails with not our ref and a fresh
-recursive clone exits 128, until their memory is merged upstream; a PR with pin
-and URL pulls fine, `git submodule update` fails until `git submodule sync`,
-which moves memory's origin to their repo, and a fresh clone succeeds with
-origin on their repo, so /gitlore:push would publish there (read, not run; tier
-variant not run).
+Plain git 2.47 (probe script not kept): a PR with the pin only pulls fine, then
+`git submodule update` fails with not our ref and a fresh recursive clone exits
+128, until their memory is merged upstream; a PR with pin and URL pulls fine,
+`git submodule update` fails until `git submodule sync`, which moves memory's
+origin to their repo, and a fresh clone succeeds with origin on their repo.
+
+Probed 2026-12-17, git 2.47.3, scratch repos over `file://` (scripts not kept):
+
+- Publication: after `sync` moves memory's origin to the contributor's repo, a
+  memory commit and the real `bin/gitlore-push` exit 0 with
+  `published 1 commit(s)`; the contributor's `live` moves and upstream's does
+  not. With memory's origin left upstream, the same push publishes upstream.
+- Tier variant: the contributor's memory commit also moves a tier gitlink to a
+  commit only on their tier fork. The maintainer's default `git pull` exits 1
+  (`not our ref`, `Errors during submodule fetch: memory`) and does not merge;
+  `git pull --no-recurse-submodules` merges. `submodule update --recursive`
+  exits 128 until `sync --recursive` moves memory's origin, then exits 128 on
+  the tier, since sync cannot reach the tier before memory is checked out at the
+  new pin.
+  - Tier url also changed in memory's `.gitmodules`: a second `sync --recursive`
+    moves the tier's origin to the fork and `update` exits 0; a fresh
+    `clone --recursive` exits 0 with the tier's origin on the fork.
+  - Tier url unchanged: `update` and a fresh `clone --recursive` keep exiting
+    128 on the tier, and the clone is left unusable.
 
 Earlier probes: a branch checkout leaves memory's checkout alone and
 `git add -A` then records local memory HEAD; a merge where only their side moved
