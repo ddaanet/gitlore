@@ -60,7 +60,7 @@ gitlore: tier '$tier' could not be checked out, so its facts are not available i
       # The tier has no `abort-merge`: the abort is git's own, and a merge of a
       # divergence that still stands is prepared again by the next run.
       [ -n "$toplevel" ] || toplevel=$(git rev-parse --show-toplevel) || true
-      abort="cd \"$toplevel\" && git -C \"$tierpath\" merge --abort"
+      abort="cd $(printf '%q' "$toplevel") && git -C $(printf '%q' "$tierpath") merge --abort"
       add_report_each "gitlore: tier '$tier' has an unfinished merge, so its working tree was left as it is this session. Run /gitlore:resolve to land it. To abandon it instead, run the line below; the merge is prepared again while the divergence stands:
   $abort" \
         "gitlore: tier at $tierpath holds an unfinished merge. Do not check it out, reset it, or commit into it. Run /gitlore:resolve to land the merge before writing anything to that tier. Abandon it only if the user asks, with the line below; the merge is prepared again while the divergence stands:

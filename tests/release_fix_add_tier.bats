@@ -84,7 +84,7 @@ assert_nothing_mounted() {
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
   [[ "$output" == *"did not prepare"* ]]
-  [[ "$output" == *"git -C \"memory\" merge --abort"* ]]
+  [[ "$output" == *"git -C memory merge --abort"* ]]
   [[ "$output" != *"/gitlore:resolve"* ]]
   assert_nothing_mounted
   git -C memory rev-parse -q --verify MERGE_HEAD >/dev/null

@@ -238,7 +238,7 @@ load helpers/tier-divergence
   local repo tierpath abort
   repo=$(git rev-parse --show-toplevel)
   tierpath="memory/ddaanet"
-  abort="cd \"$repo\" && git -C \"$tierpath\" merge --abort"
+  abort="cd $(printf '%q' "$repo") && git -C $(printf '%q' "$tierpath") merge --abort"
   echo "$output" | jq -e --arg a "$abort" '.systemMessage | contains($a)'
   echo "$output" | jq -e --arg a "$abort" '.hookSpecificOutput.additionalContext | contains($a)'
   echo "$output" | jq -e '.systemMessage | contains("prepared again while the divergence stands")'

@@ -12,7 +12,7 @@
 #
 # The plan names no entry point for the abort, so the tests run whichever
 # command the report prints. A command is a line of the report that, after an
-# optional `gitlore:` prefix and indentation, starts with `cd "<dir>" && ` — the
+# optional `gitlore:` prefix and indentation, starts with `cd <dir> && ` — the
 # shape the merge directive already gives its continuation. The continuation is
 # the one containing `continue-after-merge`; the abort is the other.
 #

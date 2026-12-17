@@ -194,8 +194,8 @@ report_memory_mid_merge() {
   statefile=$(gitlore_merge_state_file "$mempath")
   if [ ! -f "$statefile" ]; then
     mh=$(git -C "$mempath" rev-parse -q --verify MERGE_HEAD)
-    look="cd \"$repo\" && git -C \"$mempath\" status --short"
-    undo="cd \"$repo\" && git -C \"$mempath\" merge --abort"
+    look="cd $(printf '%q' "$repo") && git -C $(printf '%q' "$mempath") status --short"
+    undo="cd $(printf '%q' "$repo") && git -C $(printf '%q' "$mempath") merge --abort"
     add_report_each "gitlore: memory holds a merge gitlore did not prepare (MERGE_HEAD ${mh:0:12}, no merge state file), so nothing was changed. Finish it or undo it in the store:
   $look
   $undo" \
@@ -204,8 +204,8 @@ report_memory_mid_merge() {
   $undo"
     return 0
   fi
-  cont="cd \"$repo\" && bash \"$root/scripts/resolve.sh\" continue-after-merge"
-  abort="cd \"$repo\" && bash \"$root/scripts/resolve.sh\" abort-merge"
+  cont="cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") continue-after-merge"
+  abort="cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") abort-merge"
   # A merge the continuation cannot land as it stands — MERGE_HEAD cleared by a
   # checkout, or a marker whose preparation died before its briefing — goes to
   # /gitlore:resolve, whose guard repairs both; a state file that is not a JSON

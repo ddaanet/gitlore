@@ -288,8 +288,8 @@ hand_run_merge() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"nothing was mounted"* ]]
   [[ "$output" == *"did not prepare"* ]]
-  [[ "$output" == *"git -C \"memory\" status --short"* ]]
-  [[ "$output" == *"git -C \"memory\" merge --abort"* ]]
+  [[ "$output" == *"git -C memory status --short"* ]]
+  [[ "$output" == *"git -C memory merge --abort"* ]]
   [[ "$output" == *"only if the user confirms"* ]]
   [[ "$output" != *"/gitlore:resolve"* ]]
   [ ! -e memory/ddaanet ]
@@ -305,7 +305,7 @@ hand_run_merge() {
 
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
-  [[ "$output" == *"git -C \"memory/ddaanet\" merge --abort"* ]]
+  [[ "$output" == *"git -C memory/ddaanet merge --abort"* ]]
   [[ "$output" != *"/gitlore:resolve"* ]]
   [ ! -e memory/other ]
 }
