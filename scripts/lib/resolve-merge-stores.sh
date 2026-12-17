@@ -49,9 +49,10 @@ gitlore_merge_stores() {
 
   gitlore_reconcile_one "$mempath" memory || return 1
   gitlore_merge_one_store "$mempath" "$mempath" "" || root_rc=$?
-  # A 3 is root's fast-forward refused for a gitlink nobody holds. Only after a
-  # tier's failed fetch does it still record the tiers that moved, and only
-  # staged: root is known behind `origin/live`, so a commit here would fork it.
+  # A 3 is root's fast-forward, or catch-up onto a local `live`, refused for a
+  # gitlink nobody holds. Only after a tier's failed fetch does it still record
+  # the tiers that moved, and only staged: root is known behind a `live`, so a
+  # commit here would fork it.
   local stage_only=""
   case "$root_rc" in
     0|2) ;;
@@ -90,8 +91,8 @@ gitlore_guard_every_store() {
 # Returns 0 when the store is reconciled, 2 after emitting when its remote was
 # left untaken with nothing prepared or to resolve by hand, and 1 after emitting
 # when something was prepared or must be resolved by hand, the prepared merge
-# included. A 3, root only, is root's fast-forward refused for a gitlink nobody
-# holds, emitted; it is a 1 for every caller but gitlore_merge_stores. A 2 says
+# included. A 3, root only, is root's fast-forward or catch-up refused for a
+# gitlink nobody holds, emitted; it is a 1 for every caller but gitlore_merge_stores. A 2 says
 # nothing about HEAD: the adoption of an advanced local `live` and root's catch-up onto its own (D59) run before the remote is read,
 # and may have moved it, so the store sits wherever they left it.
 # gitlore_take_tiers, gitlore_merge_stores and
