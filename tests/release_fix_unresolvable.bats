@@ -1,10 +1,11 @@
 #!/usr/bin/env bats
-# Two refusals of the unresolvable-pin path (docs/references/unresolvable-pin.md).
+# Refusals of the unresolvable-pin path (docs/references/unresolvable-pin.md).
 # A tier fetch that fails cannot tell an unfetched commit from a lost one, so
 # neither /gitlore:resolve nor `revert-pin` reads it as the remote lacking the
-# pin. And `revert-pin` refusing a memory store with uncommitted changes gives a
+# pin. `revert-pin` refusing a memory store with uncommitted changes gives a
 # remedy that can be followed: a commit cannot, since the pin guard refuses a
-# commit over a tier pin the tier lacks.
+# commit over a tier pin the tier lacks. And over a staged tier gitlink both
+# refuse with the one line that drops it.
 #
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
 # shellcheck disable=SC2154
@@ -200,60 +201,84 @@ follow_remedy() {
   [[ "$stderr" != *"refused over the lost pin"* ]]
 }
 
-@test "revert-pin over memory whose only change is a staged tier gitlink gives a remedy that, followed, reverts, restages it and pops no stash of the user's" {
+# tier_gitlink_nobody_holds, with a second tier whose gitlink memory's index
+# stages at a local tier commit memory's HEAD does not record. Leaves
+# $live_before.
+lost_pin_under_a_staged_gitlink() {
   tier_gitlink_nobody_holds
-  # A second tier, which the mount commits in memory, and whose gitlink the
-  # user then stages at a local commit.
   mount_tier_at_live other
   git -C memory push -q . HEAD:refs/heads/live
   live_before=$(git -C memory rev-parse live)
-  printf 'mine\n' > memory/mine.md
-  git -C memory stash push -q -u -m "the user's own"
   printf 'local\n' > memory/other/local.md
   git -C memory/other add local.md
   git -C memory/other commit -qm "a local tier commit"
-  ahead=$(git -C memory/other rev-parse HEAD)
   git -C memory add other
-  [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
-  run ! git -C memory diff --cached --quiet --ignore-submodules=none
-  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
-  [ "$status" -ne 0 ]
-  [ "$(git -C memory rev-parse live)" = "$live_before" ]
-  rc=0
-  follow_printed "$stderr" || rc=$?
-  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ] || {
-    printf 'the user stash list changed:\n%s\n' "$(git -C memory stash list)" >&2
-    return 1
-  }
-  [ "$rc" -eq 0 ]
-  git -C memory merge-base --is-ancestor "$live_before" live
-  [ "$(git -C memory rev-parse live)" != "$live_before" ]
-  [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
-  [ "$(git -C memory rev-parse :other)" = "$ahead" ]
-  [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
+  [ "$(git -C memory rev-parse :other)" != "$(git -C memory rev-parse HEAD:other)" ]
 }
 
-@test "revert-pin over a staged tier gitlink and other changes gives a remedy that, followed, reverts and leaves the gitlink staged" {
-  tier_gitlink_nobody_holds
-  mount_tier_at_live other
-  git -C memory push -q . HEAD:refs/heads/live
-  live_before=$(git -C memory rev-parse live)
-  printf 'local\n' > memory/other/local.md
-  git -C memory/other add local.md
-  git -C memory/other commit -qm "a local tier commit"
-  ahead=$(git -C memory/other rev-parse HEAD)
-  git -C memory add other
+@test "revert-pin over a staged tier gitlink refuses naming the tier, and the line it prints drops the gitlink so revert-pin then reverts" {
+  lost_pin_under_a_staged_gitlink
   printf 'a new fact\n' > memory/new-fact.md
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
   [ "$status" -ne 0 ]
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  [[ "$stderr" == *"for 'other'"* ]] || { printf 'the refusal does not name the staged tier:\n%s\n' "$stderr" >&2; return 1; }
+  [[ "$stderr" == *"/gitlore:commit"* ]]
+  [[ "$stderr" == *"Nothing was reverted"* ]]
+  [[ "$stderr" != *"stash"* ]] || { printf 'the refusal prints a set-aside:\n%s\n' "$stderr" >&2; return 1; }
+  [ "$(printed_commands "$stderr" | grep -c .)" -eq 1 ]
   follow_printed "$stderr"
-  [ "$(git -C memory rev-parse live)" != "$live_before" ]
+  [ "$(git -C memory rev-parse :other)" = "$(git -C memory rev-parse HEAD:other)" ]
+  grep -qF 'a new fact' memory/new-fact.md
+  # Back in a covered state: the uncommitted-changes remedy, followed, reverts.
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"stash"* ]]
+  follow_printed "$stderr"
+  git -C memory merge-base --is-ancestor "$live_before" live
   [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
   grep -qF 'a new fact' memory/new-fact.md
-  [ "$(git -C memory rev-parse :other)" = "$ahead" ] || {
-    printf 'the staged gitlink is no longer staged:\n%s\n' "$(git -C memory status --short)" >&2
-    return 1
-  }
+}
+
+@test "/gitlore:resolve over a lost pin memory's index stages and HEAD does not record prints no revert, and the line it prints leaves a healthy store" {
+  take_base_store
+  lost=$(unpublished_tier_commit ddaanet)
+  git -C memory update-index --cacheinfo "160000,$lost,ddaanet"
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
+  [ "$status" -ne 0 ]
+  [[ "$all" == *"${lost:0:12}"* ]]
+  [[ "$all" == *"for 'ddaanet'"* ]] || { printf 'resolve does not name the staged tier:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" != *"revert-pin"* ]] || { printf 'resolve prints a revert over the staged gitlink:\n%s\n' "$all" >&2; return 1; }
+  [ "$(printed_commands "$all" | grep -c .)" -eq 1 ]
+  follow_printed "$all"
+  [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse HEAD:ddaanet)" ]
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -eq 0 ] || { printf 'resolve exited %s:\n%s\n' "$status" "$(said)" >&2; return 1; }
+}
+
+@test "revert-pin over a removed tier gitlink refuses naming the tier, and the line it prints puts the gitlink back" {
+  tier_gitlink_nobody_holds
+  git -C memory rm --cached -q ddaanet
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [ "$(git -C memory rev-parse live)" = "$recording" ]
+  [[ "$stderr" == *"for 'ddaanet'"* ]] || { printf 'the refusal does not name the removed tier:\n%s\n' "$stderr" >&2; return 1; }
+  [[ "$stderr" != *"stash"* ]] || { printf 'the refusal prints a set-aside:\n%s\n' "$stderr" >&2; return 1; }
+  follow_printed "$stderr"
+  git -C memory diff --cached --quiet --ignore-submodules=none
+}
+
+@test "the line dropping a staged tier gitlink, over paths holding a \$, runs through bash as printed" {
+  dollar_paths
+  take_base_store
+  lost=$(unpublished_tier_commit ddaanet)
+  git -C memory update-index --cacheinfo "160000,$lost,ddaanet"
+  CLAUDECODE='' run --separate-stderr bash "$RESOLVE"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"reset -q"* ]] || { printf 'no reset line:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse HEAD:ddaanet)" ]
 }
 
 @test "revert-pin's uncommitted-changes remedy and its show line, over paths holding a \$, run through bash as printed" {

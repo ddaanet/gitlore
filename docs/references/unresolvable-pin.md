@@ -1,4 +1,4 @@
-# The unresolvable pin — decision D79
+# The unresolvable pin — decisions D79 and D106
 
 A commit that a pin records and the repository that should hold it lacks: what
 nothing does over it, what is reported, and the remedy each level has. Read it
@@ -14,11 +14,15 @@ report beside it is in
   for uncommitted changes (D50); a tier gitlink is published by the checkout
   that recorded it or reverted whole by `/gitlore:resolve`, and the parent's pin
   on memory has no command
+- Covered states — **D106** a remedy covers only the states gitlore's own flows
+  leave; a state outside them is named by a checkable condition, and meeting it
+  draws a refusal naming the condition and one plain git command back to a
+  covered state, never a special-cased remedy of its own
 
 *Rejected:* a fallback base for the compose · a reset of memory's `live` past
 the commit that recorded a lost pin · reverting only the gitlink line · a
 command or a url change for the parent's pin · a healthy report over an
-unresolvable pin.
+unresolvable pin · preserving every staged state across the repair.
 
 ---
 
@@ -95,19 +99,24 @@ The remedy is per level.
   the index records and such a `live` records too gets the same report and
   sequence, since the revert refuses off `live` and the catch-up onto it. Over
   memory's uncommitted or staged changes either sequence opens by setting them
-  aside and closes by restoring them, run whether or not the steps before it
-  went through. Any change beyond a tier gitlink is set aside with
-  `stash push -u -m <tag>`, the tag unique to the report, and restored by
-  popping with `--index` the entry carrying that tag, so a push that saved
-  nothing (it can fail, as over an intent-to-add file) restores nothing and
-  never takes an older stash; staged tier gitlinks alone, which `git stash` does
-  not save, are unstaged with `reset` and restaged at the staged commit with
-  `update-index --cacheinfo`. Every path in the printed commands is `%q`-quoted.
-  No command is run for the user, and `revert-pin` over the remote state refuses
-  with the same fast-forward rather than saying there is nothing to revert; over
-  the local `live` state it refuses with the checkout and its own command again,
-  inside the set-aside and restore over memory's changes, not with
-  `/gitlore:merge`, whose catch-up refuses that pin.
+  aside with `stash push -u -m <tag>`, the tag unique to the report, and closes
+  by popping with `--index` the entry carrying that tag, run whether or not the
+  steps before it went through, so a push that saved nothing (it can fail, as
+  over an intent-to-add file) restores nothing and never takes an older stash.
+  Every path in the printed commands is `%q`-quoted. No command is run for the
+  user, and `revert-pin` over the remote state refuses with the same
+  fast-forward rather than saying there is nothing to revert; over the local
+  `live` state it refuses with the checkout and its own command again, inside
+  the set-aside and restore over memory's changes, not with `/gitlore:merge`,
+  whose catch-up refuses that pin.
+
+  When memory's index stages a tier gitlink other than the one its `HEAD`
+  records, an added or removed one included (`:<tier>` against `HEAD:<tier>`),
+  `/gitlore:resolve` reports the lost pin with no sequence and `revert-pin`
+  refuses ahead of every check but the checkout and mid-merge ones: each names
+  the staged tiers, offers `/gitlore:commit` for a staged change that is wanted
+  or `git -C <memory> reset -q -- <tier>…` to drop it, then `/gitlore:resolve`
+  again, and changes nothing (D106).
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -126,15 +135,16 @@ commit stays in history and the root lines it carried go with it. A holder found
 alive afterwards sits ahead of the reverted pin, and the compose re-adopts its
 lines. It refuses, saying why and changing nothing, when
 
-- the tier is not checked out, or a store is mid-merge, or memory has
-  uncommitted changes, a staged tier gitlink included (a tier's worktree is
-  excepted, since the lost tier is off the recorded commit by definition and a
-  revert writes no tier's worktree); the uncommitted-changes refusal prints the
-  set-aside, the checkout of `live` when `HEAD` is behind a `live` that records
-  the lost pin, the revert and the restore, the same commands the report prints,
-  since a memory commit yields where the take would refuse for uncommitted
-  changes (D50) and so cannot clean the tree, and says the restore runs whether
-  or not the lines before it went through;
+- the tier is not checked out, or a store is mid-merge, or memory's index stages
+  a tier gitlink its `HEAD` does not record (above), or memory has uncommitted
+  changes (a tier's worktree is excepted, since the lost tier is off the
+  recorded commit by definition and a revert writes no tier's worktree); the
+  uncommitted-changes refusal prints the set-aside, the checkout of `live` when
+  `HEAD` is behind a `live` that records the lost pin, the revert and the
+  restore, the same commands the report prints, since a memory commit yields
+  where the take would refuse for uncommitted changes (D50) and so cannot clean
+  the tree, and says the restore runs whether or not the lines before it went
+  through;
 - memory's `HEAD` is not on its `live` (when `HEAD` is behind a `live` that
   records the lost pin, with the checkout of `live` and the revert to run);
 - `live` records no commit for the tier, the tier holds the commit after a fetch
@@ -150,7 +160,7 @@ On success the local `live` advances and the message lists every path the
 reverted commit changed, the revert undoing them all, with the command that
 shows the full diff. Publishing the revert is `/gitlore:push`'s.
 
-## Decisions — D79
+## Decisions — D79, D106
 
 **D79 — An unresolvable pin is an integrity error at every level**
 
@@ -174,6 +184,27 @@ changed, the full diff staying reachable from the reflog. One rule covers the
 parent's pin on memory, with the remedy differing by level because only the tier
 gitlink has a checkout that can publish it.
 
+**D106 — A remedy covers only the states gitlore's own flows leave**
+
+A printed remedy is a sequence over a state, and every state outside the ones
+gitlore's flows leave needs its own branch, each with a failure mode the common
+path never meets. So a remedy covers the common states, and an uncommon one is
+named by a condition a script can check; meeting it draws a refusal that names
+the condition and one plain git command back to a covered state, never a
+special-cased remedy of its own. My human partner's call: support the common
+states, failsafe on the uncommon ones rather than piling up esoteric cases.
+
+The staged tier gitlink is the instance. gitlore's flows rarely leave one: a
+take lands its staged moves in its bookkeeping commit (D88), the commit path
+stages each gitlink as its commit lands (D50), and only `/gitlore:add-tier`
+leaves one until the next commit. `git stash` cannot save one staged alone, so
+carrying it across the repair needs an unstage and a restage of its own; and a
+restage puts back whatever was staged, so where that is the lost pin the next
+`/gitlore:resolve` reports it again and `revert-pin` sets it aside, finds
+nothing to revert and restores it, a loop. The condition is `:<tier>` differing
+from `HEAD:<tier>`; the way back is `/gitlore:commit` or a `reset` of the tier
+path, after which the tagged stash covers whatever else is uncommitted.
+
 ## Rejected alternatives
 
 **A fallback base for the compose.** An empty or nearest-ancestor base would
@@ -194,3 +225,8 @@ exist that its memory has not published (D79).
 **Reporting a healthy state over the pin.** The state is an integrity error: a
 `/gitlore:resolve` that publishes or merges past it spreads the dangling record
 (D79).
+
+**Preserving every staged state across the repair.** Each state `git stash`
+cannot carry needs its own set-aside and restore, and restoring a staged lost
+pin re-creates the state the repair exists to remove. A refusal with one command
+back to a covered state ends the class (D106).

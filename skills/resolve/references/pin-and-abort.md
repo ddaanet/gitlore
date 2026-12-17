@@ -33,8 +33,13 @@ it, and the resolver does not say the state is healthy. Three shapes:
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
   lines before it went through and pops only the stash the first line made,
-  none when that line saved nothing. The report prints each command with its
-  absolute paths shell-quoted; run each line as printed. The revert reads:
+  none when that line saved nothing. When memory's index stages a tier gitlink
+  its HEAD does not record, no sequence follows the report: a line naming the
+  staged tiers comes instead, with a `reset` line that drops them. Ask the user
+  whether the staged change is wanted; if it is, commit it with
+  `/gitlore:commit`, otherwise run the `reset` line; then run `/gitlore:resolve`
+  again. The report prints each command with its absolute paths shell-quoted;
+  run each line as printed. The revert reads:
 
   ```bash
   cd <repo> && bash <abs-path-to-resolve.sh> revert-pin <tier>

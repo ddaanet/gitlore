@@ -6,7 +6,8 @@
 # withholds the parent-pin and remote-pin verdicts and lets memory's
 # reachability probe report, and `revert-pin` refuses on git's message. And the
 # fast-forward resolve prints for a lost pin only memory's remote records is
-# followable over a memory store with staged and uncommitted changes.
+# followable over a memory store with staged and uncommitted changes; over a
+# staged tier gitlink resolve refuses instead, printing the line that drops it.
 #
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
 # shellcheck disable=SC2154
@@ -93,15 +94,9 @@ unreachable_memory_remote() {
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
 }
 
-# remote_only_lost_pin, with memory holding what a stage-only merge leaves: a
-# staged root index edit and a staged tier gitlink on a commit the tier holds.
-# Leaves $staged_pin.
+# remote_only_lost_pin, with a staged edit to root's index in memory.
 remote_only_lost_pin_over_staged_changes() {
   remote_only_lost_pin
-  staged_pin=$(push_tier_fact ddaanet "- [later](later.md) — taken")
-  git -C memory/ddaanet fetch -q origin live
-  git -C memory/ddaanet checkout -q --detach "$staged_pin"
-  git -C memory add ddaanet
   printf '%s\n' "<!-- a staged edit -->" "$(cat memory/MEMORY.md)" > memory/MEMORY.md.new
   mv memory/MEMORY.md.new memory/MEMORY.md
   git -C memory add MEMORY.md
@@ -122,14 +117,13 @@ remote_only_lost_pin_over_staged_changes() {
   [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
   [ "$(git -C memory rev-parse live:ddaanet)" = "$(git -C memory rev-parse "$live_before:ddaanet")" ]
   grep -qF 'a staged edit' memory/MEMORY.md
-  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
   [ -z "$(git -C memory stash list)" ]
 }
 
-# remote_only_lost_pin, with the only change in memory a staged tier gitlink on
-# a commit the tier holds: a change `git stash` does not see. A stash of the
-# user's own sits in memory already. Leaves $staged_pin.
+# remote_only_lost_pin, with the only change in memory a tier gitlink staged on
+# a commit the tier holds, and a stash of the user's own.
 remote_only_lost_pin_over_a_staged_gitlink() {
+  local staged_pin
   remote_only_lost_pin
   printf 'mine\n' > memory/mine.md
   git -C memory stash push -q -u -m "the user's own"
@@ -137,26 +131,24 @@ remote_only_lost_pin_over_a_staged_gitlink() {
   git -C memory/ddaanet fetch -q origin live
   git -C memory/ddaanet checkout -q --detach "$staged_pin"
   git -C memory add ddaanet
-  [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
-  run ! git -C memory diff --cached --quiet --ignore-submodules=none
 }
 
-@test "the fast-forward /gitlore:resolve prints over a staged tier gitlink alone, followed verbatim, reverts, restages it and pops no stash of the user's" {
+@test "/gitlore:resolve over a staged tier gitlink prints no fast-forward or revert, and the line it prints leaves the remedy printable" {
   remote_only_lost_pin_over_a_staged_gitlink
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
   [ "$status" -ne 0 ]
-  rc=0
-  follow_printed "$(said)" || rc=$?
-  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ] || {
-    printf 'the user stash list changed:\n%s\n' "$(git -C memory stash list)" >&2
-    return 1
-  }
-  [ ! -e memory/mine.md ]
-  [ "$rc" -eq 0 ]
-  git -C memory merge-base --is-ancestor "$recording" live
-  [ "$(git -C memory rev-parse live)" != "$recording" ]
-  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
-  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
+  [[ "$all" == *"${lost:0:12}"* ]]
+  [[ "$all" == *"for 'ddaanet'"* ]] || { printf 'resolve does not name the staged tier:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" != *"revert-pin"* ]] || { printf 'resolve prints a revert over the staged gitlink:\n%s\n' "$all" >&2; return 1; }
+  [ "$(printed_commands "$all" | grep -c .)" -eq 1 ]
+  follow_printed "$all"
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse HEAD:ddaanet)" ]
+  [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"revert-pin"* ]]
 }
 
 # An intent-to-add file makes `git stash push` fail and save nothing, and a pop
@@ -192,7 +184,6 @@ remote_only_lost_pin_over_a_staged_gitlink() {
   [ "$(git -C memory rev-parse live)" != "$recording" ]
   [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
   grep -qF 'a staged edit' memory/MEMORY.md
-  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
   [ -z "$(git -C memory stash list)" ]
 }
 

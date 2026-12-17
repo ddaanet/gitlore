@@ -199,8 +199,8 @@ D24, D49) in
 [merge-and-resolve-decisions.md](references/merge-and-resolve-decisions.md),
 publishing (D75, D76, D86, D105) in
 [publishing-divergence.md](references/publishing-divergence.md), the
-unresolvable pin (D79) in [unresolvable-pin.md](references/unresolvable-pin.md)
-and the abort (D81) in
+unresolvable pin (D79, D106) in
+[unresolvable-pin.md](references/unresolvable-pin.md) and the abort (D81) in
 [merge-state-recovery.md](references/merge-state-recovery.md).
 
 **History rewrites** — what a rewritten store publishes, and what a clone on the

@@ -79,13 +79,32 @@ gitlore_fetch_memory_live() {
 }
 
 # Exit 0 when memory holds a change a checkout of another commit can refuse
-# over: anything staged, a tier gitlink included, or a change or untracked file
-# in its worktree. A tier's own worktree is left out: a checkout without
-# submodule recursion never writes it.
+# over: a staged file or a change or untracked file in its worktree. A staged
+# tier gitlink is the staged-gitlink refusal's, and a tier's own worktree is left
+# out: a checkout without submodule recursion never writes it.
 # Args: $1 = memory worktree path.
 gitlore_memory_has_changes() {
-  [ -n "$(git -C "$1" status --porcelain --ignore-submodules=all)" ] \
-    || ! git -C "$1" diff --cached --quiet --ignore-submodules=none
+  [ -n "$(git -C "$1" status --porcelain --ignore-submodules=all)" ]
+}
+
+# Print a refusal when memory's index stages a tier gitlink other than the one
+# memory's HEAD records, an added or removed one included, and return 1 when it
+# stages none. The remedies cover only the states gitlore's own flows leave
+# around a lost pin, and a staged tier gitlink is outside them (D106).
+# Args: $1 = memory worktree path, $2 = the closing sentence.
+gitlore_staged_gitlink_refusal() {
+  local mempath="$1" closing="$2" meta path omode nmode tiers="" names=""
+  # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
+  # NUL-terminated; the first carries no path, so splitting it is safe.
+  while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+    read -r omode nmode _ <<<"$meta"
+    [ "$omode" = :160000 ] || [ "$nmode" = 160000 ] || continue
+    tiers="$tiers $(printf '%q' "$path")"
+    names="${names:+$names, }'$path'"
+  done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
+  [ -n "$tiers" ] || return 1
+  printf "gitlore: memory's index stages a tier gitlink memory's HEAD does not record, for %s, so no repair of the lost pin is printed. Commit the staged change with /gitlore:commit if it is wanted, or drop it with the line below; then run /gitlore:resolve again. %s\n" "$names" "$closing"
+  printf 'gitlore:   cd %q && git -C %q reset -q --%s\n' "$(git rev-parse --show-toplevel)" "$mempath" "$tiers"
 }
 
 # The verbatim commands that bring memory's `live` and HEAD to `origin/live`,
@@ -106,38 +125,20 @@ gitlore_catch_up_to_live_line() {
 }
 
 # The verbatim commands that set memory's changes aside before a sequence and
-# restore them after it: GITLORE_ASIDE, each line ending in a newline, and
-# GITLORE_RESTORE, each line opening with one. `git stash` does not see a
-# staged tier gitlink: alongside other changes its index tree carries the
-# gitlink, but with nothing else to save it saves nothing. It saves nothing for
-# an untracked nested repository either. The stash is pushed under a message
-# unique to this report and the restore pops the entry carrying it, so when the
-# push saved nothing the restore pops nothing, never an older stash. A gitlink
-# staged alone is unstaged instead, and restaged at the commit it was staged at;
-# a checkout without submodule recursion never writes the tier's worktree.
+# restore them after it: GITLORE_ASIDE, ending in a newline, and
+# GITLORE_RESTORE, opening with one. `git stash` saves nothing for an untracked
+# nested repository. The stash is pushed under a message unique
+# to this report and the restore pops the entry carrying it, so when the push
+# saved nothing the restore pops nothing, never an older stash.
 # Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
 # `pop --index`).
 gitlore_set_aside_lines() {
-  local mempath="$1" pop="$2" enter mem meta path nmode nsha tag
-  local unstage="" restage=""
+  local mempath="$1" pop="$2" enter mem tag
   enter="cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
   mem=$(printf '%q' "$mempath")
-  if [ -n "$(git -C "$mempath" status --porcelain --ignore-submodules=all)" ]; then
-    tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
-    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
-    GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
-    return 0
-  fi
-  # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
-  # NUL-terminated; the first carries no path, so splitting it is safe.
-  while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
-    read -r _ nmode _ nsha _ <<<"$meta"
-    [ "$nmode" = 160000 ] || continue
-    unstage="$unstage $(printf '%q' "$path")"
-    restage="$restage --cacheinfo 160000,$nsha,$(printf '%q' "$path")"
-  done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
-  GITLORE_ASIDE="gitlore:   $enter && git -C $mem reset -q --$unstage"$'\n'
-  GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem update-index --add$restage"
+  tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
+  GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
+  GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -198,9 +199,10 @@ gitlore_unresolvable_tier_report() {
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 repo root revert source who step ff rc
-  local memfetch=ok stash="" pop="" restore=""
+  local memfetch=ok stash="" pop="" restore="" refusal refused=0
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+  refusal=$(gitlore_staged_gitlink_refusal "$mempath" "Nothing was changed.") || refusal=""
   gitlore_fetch_memory_live "$mempath" || memfetch=failed
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
@@ -228,30 +230,11 @@ gitlore_resolve_check_pins() {
       && [ "$(git -C "$mempath" rev-parse -q --verify "live:$tier" || true)" = "$pin" ]; then
       source=live
     fi
-    who=memory step="" ff="" stash="" pop="" restore=""
     case "$source" in
-      remote)
-        who="memory's remote"
-        step="bring memory's live and HEAD to the remote's, then "
-        ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
-        ;;
-      live)
-        who="memory's local live"
-        step="bring memory's HEAD onto its live, then "
-        ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
-        ;;
+      local) who=memory ;;
+      remote) who="memory's remote" ;;
+      live) who="memory's local live" ;;
     esac
-    if [ "$source" != local ]; then
-      # The checkout of `live` refuses over memory's changes that `live`
-      # touches, so they are set aside around the whole sequence, as revert-pin's
-      # own uncommitted-changes remedy does.
-      if gitlore_memory_has_changes "$mempath"; then
-        step="set memory's uncommitted changes aside, ${step}"
-        restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
-        gitlore_set_aside_lines "$mempath" "pop --index"
-        stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
-      fi
-    fi
     if [ "$rc" -eq 2 ]; then
       found=1
       echo "gitlore: $who records tier '$tier' at ${pin:0:12}, a commit this checkout of the tier does not hold, and the fetch from the tier's remote failed, so whether the remote holds it cannot be told. Nothing composes over it; make the remote reachable, then run /gitlore:resolve again." >&2
@@ -259,14 +242,39 @@ gitlore_resolve_check_pins() {
     fi
     [ -n "$pin" ] || continue
     found=1
-    revert="gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
+    revert=""
+    if [ -n "$refusal" ]; then
+      refused=1
+    else
+      step="" ff="" stash="" pop="" restore=""
+      case "$source" in
+        remote)
+          step="bring memory's live and HEAD to the remote's, then "
+          ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
+          ;;
+        live)
+          step="bring memory's HEAD onto its live, then "
+          ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
+          ;;
+      esac
+      # The checkout of `live` refuses over memory's changes that `live`
+      # touches, so they are set aside around the whole sequence, as
+      # revert-pin's own uncommitted-changes remedy does.
+      if [ "$source" != local ] && gitlore_memory_has_changes "$mempath"; then
+        step="set memory's uncommitted changes aside, ${step}"
+        restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
+        gitlore_set_aside_lines "$mempath" "pop --index"
+        stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
+      fi
+      revert="
+gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
 ${stash}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${pop}"
+    fi
     gitlore_say_for_agent_or_user \
-      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")
-$revert" \
-      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" user "$source")
-$revert" >&2
+      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")$revert" \
+      "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" user "$source")$revert" >&2
   done < <(gitlore_tier_paths "$mempath")
+  [ "$refused" -eq 0 ] || printf '%s\n' "$refusal" >&2
 
   # The fetch above already brought memory's `live`, or failed and left whether
   # the remote holds the parent's pin untold.
