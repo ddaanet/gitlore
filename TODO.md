@@ -4,4 +4,6 @@
 
 - Cross-repo parent merge for an outside contributor's PR carrying a memory pin or module URL. Plan: `plans/2026-12-17-cross-repo-parent-merge.md`. Trigger: the first such PR.
 
+- Lost tier pin recorded on a local `live` that memory's remote lacks (the catch-up refusal in `gitlore_merge_one_store`, `scripts/lib/resolve-merge-stores.sh`): `/gitlore:resolve` reports nothing to run, `revert-pin` refuses with "HEAD is not on its live; run /gitlore:merge first" (`scripts/lib/resolve-unresolvable.sh`), and `/gitlore:merge` refuses the catch-up again, so the user loops. Give that state a remedy; `skills/resolve/references/pin-and-abort.md` describes the current behaviour. Trigger: actionable now, after the release.
+
 - Release `dev` through `edify:release`: it carries this session's commits (design-questions flush, cross-repo probes, D79 catch-up refusal, item-4 drop) and publishes the memory commit still unpushed.

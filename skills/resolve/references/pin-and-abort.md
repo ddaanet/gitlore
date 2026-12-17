@@ -41,12 +41,18 @@ it, and the resolver does not say the state is healthy. Three shapes:
   tell the user to run `/gitlore:push` to publish the revert. A holder found
   alive afterwards sits ahead of the reverted pin, and the next compose re-adopts
   its lines.
-- **A tier gitlink met while preparing a merge.** The line reads `gitlore:
-  memory records <sha> for tier '<t>', and …` and says neither the tier nor its
-  remote holds the commit, or the tier has no remote. No revert command is
-  printed and none applies: relay it. The checkout that recorded the commit runs
-  `/gitlore:push`, after which `/gitlore:merge` retries; for a tier with no remote
-  no push can supply the commit.
+- **A tier gitlink met while taking memory.** A merge preparation, a catch-up
+  onto a local `live`, a fast-forward onto the remote and an adoption report
+  each print `gitlore: memory records <sha> for tier '<t>', and …`, saying
+  neither the tier nor its remote holds the commit, or the tier has no remote.
+  Relay it: the checkout that recorded the commit runs `/gitlore:push`, after
+  which `/gitlore:merge` retries; for a tier with no remote no push can supply
+  the commit. `/gitlore:resolve` supplies a revert only when the pin sits on
+  memory's remote `origin/live` and memory's HEAD and `live` are both its
+  ancestors (the fast-forward onto the remote): the user confirms that no
+  checkout holds the commit, then the printed lines run in order. A merge
+  preparation that diverged prints no revert, and a catch-up onto a local `live`
+  the remote lacks reports nothing to run.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's
