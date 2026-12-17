@@ -54,6 +54,23 @@ mount_then_remove_tier() {
   [ -d "$stale" ]
 }
 
+@test "add-tier: a registered tier whose worktree was deleted is refused as mounted, not as a stale git directory" {
+  make_parent_with_memory
+  bare=$(make_tier_remote ddaanet)
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -eq 0 ]
+  rm -rf memory/ddaanet
+  stale=$(git -C memory rev-parse --path-format=absolute --git-path modules/ddaanet)
+  [ -d "$stale" ]
+
+  run bash "$ADD_TIER" < "$INTENT"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"'ddaanet' is already a mounted tier."* ]] || false
+  [[ "$output" != *"was mounted here before"* ]] || false
+  [ -d "$stale" ]
+}
+
 @test "add-tier: once the stale git directory is removed, the same tier mounts again" {
   mount_then_remove_tier
   stale=$(git -C memory rev-parse --path-format=absolute --git-path modules/ddaanet)
