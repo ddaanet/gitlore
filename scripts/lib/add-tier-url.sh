@@ -46,3 +46,66 @@ check_url() {
       esac ;;
   esac
 }
+
+# Print the url `git -C <top> submodule add -- <url>` clones, for a url starting
+# with ./ or ../; any other url is printed unchanged. The mount clones the tier
+# itself before `submodule add` adopts it, so it must clone from where git would.
+# Mirrors git 2.47's resolve_relative_url (builtin/submodule--helper.c) and
+# relative_url (remote.c): the base is remote.<default>.url, the default remote
+# being the current branch's `branch.<b>.remote`, else origin (detached HEAD
+# included); with no such url the base is <top>'s physical path. Each leading
+# ../ strips the base's last /-component, or its last :-component (the result
+# then joins with ':'), and ./ is skipped. A relative base resolves relative to
+# <top>, the directory the clone runs in. Returns 1 with git's wording on stderr
+# where git refuses the url.
+gitlore_submodule_add_url() {
+  local top="$1" url="$2" remote=origin ref branch_remote base
+  local is_relative=0 colonsep=0 sep=/ out
+  case "$url" in
+    ./*|../*) ;;
+    *) printf '%s\n' "$url"; return 0 ;;
+  esac
+  if ref=$(git -C "$top" symbolic-ref -q HEAD); then
+    case "$ref" in
+      refs/heads/*)
+        if branch_remote=$(git -C "$top" config --get "branch.${ref#refs/heads/}.remote"); then
+          remote="$branch_remote"
+        fi ;;
+    esac
+  fi
+  if ! base=$(git -C "$top" config --get "remote.$remote.url"); then
+    base=$(cd "$top" && pwd -P) || return 1
+  fi
+  base="${base%/}"
+  # Local and not absolute — no ':' before the first '/' — is a relative base.
+  case "$base" in
+    /*) ;;
+    *:*) case "${base%%:*}" in */*) is_relative=1 ;; esac ;;
+    *) is_relative=1 ;;
+  esac
+  if [ "$is_relative" = 1 ]; then
+    case "$base" in ./*|../*) ;; *) base="./$base" ;; esac
+  fi
+  while :; do
+    case "$url" in
+      ../*)
+        url="${url#../}"
+        case "$base" in
+          */*) base="${base%/*}" ;;
+          *:*) base="${base%:*}"; colonsep=1 ;;
+          *)
+            if [ "$is_relative" = 1 ] || [ "$base" = . ]; then
+              printf "cannot strip one component off url '%s'\n" "$base" >&2
+              return 1
+            fi
+            base=. ;;
+        esac ;;
+      ./*) url="${url#./}" ;;
+      *) break ;;
+    esac
+  done
+  [ "$colonsep" = 0 ] || sep=:
+  out="$base$sep$url"
+  case "$url" in */) out="${out%/}" ;; esac
+  printf '%s\n' "${out#./}"
+}

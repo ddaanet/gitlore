@@ -122,14 +122,23 @@ landed, and whatever the compose pass would refuse on the stores already
 mounted. A merge gitlore prepared (its state file exists) is refused naming
 `/gitlore:resolve`; a merge nobody prepared (`MERGE_HEAD`, no state file), which
 `/gitlore:resolve` does not complete, gets session start's wording: look at the
-store, and `git merge --abort` only on the user's confirmation. The tier's own
-index cannot be checked before it is cloned, so the mount clones the tier into
-its mount path first, checks its carrier at `origin/live` (a duplicate, welded,
-interleaved or conflict-marked line) before `submodule add` and before any write
-to root, and on a problem removes the clone and exits non-zero. Otherwise
+store, and `git merge --abort` only on the user's confirmation. It also refuses,
+with nothing written in either mode, a name whose git directory survives from an
+earlier mount under the memory store's `modules/<name>`, where
+`submodule absorbgitdirs` cannot move the new clone's; the refusal names that
+directory, and the remedy is to delete it, if its unpushed commits are not
+needed, or to mount the tier under another name. The tier's own index cannot be
+checked before it is cloned, so the mount clones the tier into its mount path
+first, checks its carrier at `origin/live` (a duplicate, welded, interleaved or
+conflict-marked line) before `submodule add` and before any write to root, and
+on a problem removes the clone and exits non-zero. Otherwise
 `submodule add --name` adopts the clone and `submodule absorbgitdirs` moves its
 git directory under the memory store's, the layout a clone made by
-`submodule add` has.
+`submodule add` has. A `./` or `../` url is cloned from where `submodule add`
+resolves it: against the url of the memory store's default remote (the current
+branch's remote, else `origin`), or the store's own directory when that remote
+has no url (`gitlore_submodule_add_url`, `scripts/lib/add-tier-url.sh`), while
+`.gitmodules` keeps the relative form.
 
 *The network and the sandbox (probe, Claude Code 2.1.316).* From the agent's
 command sandbox, `git submodule add` of a GitHub https url, `git submodule add`

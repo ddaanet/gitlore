@@ -58,6 +58,13 @@ gitlore_add_tier_read_intent() {
   esac
 
   [ ! -e "$mempath/$name" ] || die "$mempath/$name already exists."
+  # A tier mounted here before and removed leaves its git directory under the
+  # memory store's, where `submodule absorbgitdirs` would move the new clone's and
+  # cannot. Refused before any write: neither the remote nor root is touched.
+  stale_gitdir=$(git -C "$mempath" rev-parse --path-format=absolute --git-path "modules/$name") || \
+    die "could not locate the memory store's git directory."
+  [ ! -e "$stale_gitdir" ] || \
+    die "a tier named '$name' was mounted here before, and its git directory survives at $stale_gitdir, so nothing was mounted. Delete that directory if its unpushed commits are not needed, or mount the tier under another name, then add it again."
   while IFS= read -r existing; do
     if [ "$existing" = "$name" ]; then die "'$name' is already a mounted tier."; fi
   done < <(gitlore_tier_paths "$mempath")

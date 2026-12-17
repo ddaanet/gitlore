@@ -151,8 +151,14 @@ check_url "$url"
 # visible only after the clone, and past the mount it would leave root dirty.
 # `submodule add` then adopts the clone, and its gitdir moves under the memory
 # store's, where a clone made by `submodule add` already is.
+# A ./ or ../ url is resolved as `submodule add` resolves it, against the memory
+# store's default remote, and cloned from the store's top, where git would run
+# that clone; `.gitmodules` keeps the url as given.
+if ! clone_url=$(gitlore_submodule_add_url "$mempath" "$url"); then
+  die "nothing was mounted: the url '$url' cannot be resolved against the memory store's remote, as the message above says."
+fi
 clone="$mempath/$name"
-if ! clone_err=$(git clone -q -- "$url" "$clone" 2>&1); then
+if ! clone_err=$(git -C "$mempath" clone -q -- "$clone_url" "$name" 2>&1); then
   die "could not clone $url. git said: $clone_err"
 fi
 if ! carrier_problems=$(gitlore_add_tier_carrier_problems "$clone" "$mempath" "$name"); then
