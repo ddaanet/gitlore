@@ -261,6 +261,21 @@ has there rather than collecting at the end. Ordering authority stops at the
 tier block: composition still hoists each active tier's block above the
 project's own lines, in manifest order.
 
+**`gitlore_compose` runs a bounded three-pass loop, and reordering the pass does
+not remove it.** Two behaviours hold it in place, both reproduced from
+hand-built fixtures at `62f1dcf9`. First, with a tier ahead of its pin, root
+forked from `live` and dirty only by an unterminated `MEMORY.md`, pass 1 yields
+the tier and writes root, which leaves the store clean, so pass 2 no longer
+yields and refuses the pin: `gitlore_compose` returns 1 with the refusal alone
+although it wrote root, and `composed memory/MEMORY.md` is lost. Second, the
+down projection's order merge is not idempotent: with HEAD root `b e c a f`,
+working root `b e f d a c` and carrier `e b c f`, pass 1 writes the carrier as
+`e b c f d a` and pass 2 as `e f d a c b`, so one pass would write different
+bytes and removing the loop changes the order merge. Adoption also needs a
+second pass, and that reason alone is fixable inside one. The first behaviour
+has been seen only from a hand-built fixture; a report of a refused compose that
+left the root index changed, or the next design pass on the compose, reopens it.
+
 ## Rejected alternatives
 
 **Propagating the root index down into the carriers during the merge

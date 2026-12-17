@@ -77,8 +77,6 @@ doc follows; nothing here was edited and nothing is asked beyond a triage.
   from `docs/decisions.md`; a fold retargets both.
 - `CLAUDE.md` lines 8-12 still describe `docs/decisions.md` as the decisions
   index read whole before a new decision.
-- `plans/2026-11-23-design-questions.md` covers this in its "Fold
-  `docs/decisions.md` into the hub?" entry, which points at this plan.
 
 ### Design fork (awaiting my human partner)
 

@@ -106,6 +106,10 @@ done < <(
 # ahead of the publish, which would otherwise send HEAD to the remote while the
 # merge that reconciles it is still owed.
 gitlore_guard_every_store "$mempath"
+# An exit here (a tier whose local `live` is ahead of HEAD and whose remote is
+# left untaken, rc 2) can leave a tier taken earlier unrecorded until the next
+# /gitlore:merge records it. Recording on every exit was rejected: on a clean
+# root behind `origin/live` it manufactures a divergence.
 GITLORE_TAKE_IN_PUSH=1 gitlore_take_tiers "$mempath"
 gitlore_reconcile_one "$mempath" memory
 

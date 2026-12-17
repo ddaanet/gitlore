@@ -58,12 +58,11 @@ the same five things, in this order.
    reaches step 4: the tiers step 2 moved are recorded all the same, staged on a
    dirty root (D43) or committed on a clean one, and the refusal stands. The
    push's own take (`scripts/push-memory.sh`) is the exception: it exits on such
-   a tier before any compose, an open question in
-   `plans/2026-11-23-design-questions.md`. When a tier's remote was left untaken
-   and root's fast-forward is then refused for a gitlink no repository holds,
-   root is clean and behind `origin/live`: step 4 stages the moved tiers and
-   never commits, since a commit would fork root from the commit it is behind,
-   and the run still fails.
+   a tier before any compose, a comment at its call records why. When a tier's
+   remote was left untaken and root's fast-forward is then refused for a gitlink
+   no repository holds, root is clean and behind `origin/live`: step 4 stages
+   the moved tiers and never commits, since a commit would fork root from the
+   commit it is behind, and the run still fails.
 4. **Compose and record once** (`gitlore_compose_moved_tiers`). Every mounted
    tier whose `HEAD` strictly descends the gitlink memory's *index* records is
    composed up into root's `MEMORY.md` in one write, the file and the moved

@@ -143,6 +143,9 @@ parent_origin() {
   [ "$count" -eq 1 ]
 }
 
+# Failed once in a full run on 2026-12-13, passed alone and in later gates;
+# cause unknown, order or state dependence suspected. On its next failure,
+# reproduce from a full run before rerunning alone.
 @test "auto mode with no gh leaves a local-only install (placeholder URL kept)" {
   parent_origin
   # Build a PATH without gh but with the tools run.sh needs.

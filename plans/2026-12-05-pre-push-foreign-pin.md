@@ -1,10 +1,10 @@
 # Pre-push refusal of a foreign memory pin or url
 
 Decided 2026-12-05 (design question "Cross-repo parent-merge story",
-plans/2026-11-23-design-questions.md): the parent `pre-push` hook refuses a
-push, on any branch, whose commits carry a memory pin the memory remote's `live`
-does not hold, or change the memory submodule's url. No CI check; a merge made
-on a forge's web button is out of reach and stays so.
+plans/2026-12-17-cross-repo-parent-merge.md): the parent `pre-push` hook refuses
+a push, on any branch, whose commits carry a memory pin the memory remote's
+`live` does not hold, or change the memory submodule's url. No CI check; a merge
+made on a forge's web button is out of reach and stays so.
 
 ## Problem
 

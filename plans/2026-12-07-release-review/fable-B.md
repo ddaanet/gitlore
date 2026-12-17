@@ -130,7 +130,7 @@ Not reachable, and it would not abort if it were. Probed.
   `docs/decisions.md` on main); this diff moved the list and reworded the second
   missing alternative.
 
-## B6 — plans/2026-11-23-design-questions.md:38-39 — low
+## B6 — plans/2026-12-17-cross-repo-parent-merge.md (Gaps) — low
 
 - Reason: the cross-repo question's Gaps paragraph says "nothing stops a foreign
   gitlink or memory url landing on main; a pre-push refusal is decided and
