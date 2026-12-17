@@ -40,8 +40,13 @@ gitlore:   cd \"$repo\" && git -C \"$mempath\" stash pop" >&2
     return 1
   fi
   # A lost gitlink only the remote records is no commit `live` holds: the way
-  # out is the fast-forward, then this again.
-  gitlore_fetch_memory_live "$mempath"
+  # out is the fast-forward, then this again. A failed fetch leaves whether the
+  # remote records one untold, and `origin/live` possibly stale.
+  if ! gitlore_fetch_memory_live "$mempath"; then
+    [ -z "$GITLORE_FETCH_OUT" ] || printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+    echo "gitlore: fetching memory's remote 'live' failed, so whether the remote records tier '$tier' at a commit memory's live does not have cannot be told. git said it above. Make the remote reachable and run this again. Nothing was reverted." >&2
+    return 1
+  fi
   if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) && [ -n "$lost" ]; then
     echo "gitlore: memory's remote records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's live does not have that record yet. Bring memory's live and HEAD to the remote's, then run revert-pin again. Nothing was reverted.
 $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2

@@ -261,7 +261,9 @@ while IFS= read -r store; do
 done < <(gitlore_memory_stores "$mempath")
 
 # A recorded commit no repository holds is an integrity error, not a state to
-# call healthy, and it goes before the gates so no push publishes past it.
+# call healthy, and it goes before the gates so no push publishes past it. Over
+# a failed fetch of memory's `live` it withholds every verdict that reads
+# memory's remote, so the probe below is what reports that remote.
 gitlore_resolve_check_pins "$mempath" || exit 1
 
 # Memory's reachability probe comes after the local reports above (the stale

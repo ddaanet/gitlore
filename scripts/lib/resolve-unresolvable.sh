@@ -46,11 +46,26 @@ gitlore_remote_pin_absent() {
 }
 
 # Fetch memory's remote `live` into `origin/live`, as a take does before it
-# reads it; a store with no remote has none to read.
+# reads it; a store with no remote has none to read, and a remote with no `live`
+# yet holds nothing more. Return 1 when the fetch failed, so the remote was
+# never read and `origin/live` may be stale: git's message is in
+# GITLORE_FETCH_OUT.
 # Args: $1 = memory worktree path.
 gitlore_fetch_memory_live() {
+  local rc=0
   gitlore_store_has_no_remote "$1" && return 0
-  gitlore_fetch_live "$1" retry -q --no-recurse-submodules || true
+  gitlore_fetch_live "$1" retry -q --no-recurse-submodules || rc=$?
+  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]
+}
+
+# Exit 0 when memory holds a change a checkout of another commit can refuse
+# over: anything staged, a tier gitlink included, or a change or untracked file
+# in its worktree. A tier's own worktree is left out: a checkout without
+# submodule recursion never writes it.
+# Args: $1 = memory worktree path.
+gitlore_memory_has_changes() {
+  [ -n "$(git -C "$1" status --porcelain --ignore-submodules=all)" ] \
+    || ! git -C "$1" diff --cached --quiet --ignore-submodules=none
 }
 
 # The verbatim commands that bring memory's `live` and HEAD to `origin/live`,
@@ -182,29 +197,43 @@ gitlore_same_repo_url() {
 # /gitlore:resolve's check: report every unresolvable pin under this parent on
 # stderr and return 1, or return 0 when there is none. A recorded commit the
 # module lacks gets one fetch of the module's `live` first, since a commit only
-# its remote holds is a take's business, not an integrity error.
+# its remote holds is a take's business, not an integrity error. When memory's
+# own fetch fails, the verdicts that read memory's remote — the parent's pin
+# and a tier pin only `origin/live` records — are withheld, not given over a
+# remote never read: the caller's reachability probe reports it. A tier pin
+# memory's index records needs only the tier's fetch, and stands.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 repo root revert source who step ff rc
+  local memfetch=ok stash="" pop="" restore=""
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
-  gitlore_fetch_memory_live "$mempath"
+  gitlore_fetch_memory_live "$mempath" || memfetch=failed
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     rc=0
     source=local
     pin=$(gitlore_tier_pin_lost "$mempath" "$tier" local) || rc=$?
-    if [ "$rc" -eq 1 ]; then
+    if [ "$rc" -eq 1 ] && [ "$memfetch" = ok ]; then
       rc=0
       source=remote
       pin=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) || rc=$?
     fi
     [ "$rc" -ne 1 ] || continue
-    who=memory step="" ff=""
+    who=memory step="" ff="" stash="" pop="" restore=""
     if [ "$source" = remote ]; then
       who="memory's remote"
       step="bring memory's live and HEAD to the remote's, then "
       ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
+      # The checkout of `live` refuses over memory's changes after `live` has
+      # moved, so they are set aside around the whole sequence, as revert-pin's
+      # own uncommitted-changes remedy does.
+      if gitlore_memory_has_changes "$mempath"; then
+        step="set memory's uncommitted changes aside, ${step}"
+        restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
+        stash="gitlore:   cd \"$repo\" && git -C \"$mempath\" stash push -u"$'\n'
+        pop=$'\n'"gitlore:   cd \"$repo\" && git -C \"$mempath\" stash pop --index"
+      fi
     fi
     if [ "$rc" -eq 2 ]; then
       found=1
@@ -213,8 +242,8 @@ gitlore_resolve_check_pins() {
     fi
     [ -n "$pin" ] || continue
     found=1
-    revert="gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history:
-${ff}gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")"
+    revert="gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
+${stash}${ff}gitlore:   cd \"$repo\" && bash \"$root/scripts/resolve.sh\" revert-pin $(printf '%q' "$tier")${pop}"
     gitlore_say_for_agent_or_user \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")
 $revert" \
@@ -222,7 +251,9 @@ $revert" \
 $revert" >&2
   done < <(gitlore_tier_paths "$mempath")
 
-  # The fetch above already brought memory's `live`.
+  # The fetch above already brought memory's `live`, or failed and left whether
+  # the remote holds the parent's pin untold.
+  [ "$memfetch" = ok ] || { [ "$found" -eq 0 ]; return; }
   pin=$(gitlore_parent_pin_absent "$mempath")
   if [ -n "$pin" ]; then
     found=1

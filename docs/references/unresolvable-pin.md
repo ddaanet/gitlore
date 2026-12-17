@@ -34,7 +34,10 @@ commit only the remote holds is a take's business, not an integrity error.
 fetches before it decides (`gitlore_resolve_check_pins`). A failed fetch cannot
 tell an unfetched commit from a lost one, so `SessionStart` reports nothing for
 it. `/gitlore:resolve` reports a failed tier fetch as such, with no revert
-command, and exits 1; `revert-pin` refuses over it. Both fetch `live` only
+command, and exits 1; `revert-pin` refuses over it. A failed fetch of memory's
+`live` withholds the parent-pin verdict and the verdict on a tier pin only
+`origin/live` records, so the reachability probe reports memory's remote;
+`revert-pin` refuses over it, printing git's message. Both fetch `live` only
 (`GITLORE_LIVE_REFSPEC`), so a commit held only on another remote branch reads
 as unresolvable.
 
@@ -80,9 +83,12 @@ The remedy is per level.
   way the take reads it: `/gitlore:resolve` and `revert-pin` fetch memory's
   `live` and read `origin/live:<tier>` when memory's `HEAD` and `live` sit under
   it. The report prints the fast-forward of memory's `live` and `HEAD` to
-  `origin/live` as a verbatim command, then the revert; neither command is run
-  for the user, and `revert-pin` over that state refuses with the same
-  fast-forward rather than saying there is nothing to revert.
+  `origin/live` as a verbatim command, then the revert; over memory's
+  uncommitted or staged changes the sequence opens with `stash push -u` and
+  closes with `stash pop --index`, run whether or not the steps before it went
+  through. Neither command is run for the user, and `revert-pin` over that state
+  refuses with the same fast-forward rather than saying there is nothing to
+  revert.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
