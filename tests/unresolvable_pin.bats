@@ -241,8 +241,7 @@ resolve_until_reverted() {
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   resolve_said=$(said)
   if ! reverted; then
-    revert_cmd=$(printf '%s\n' "$resolve_said" \
-      | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p' \
+    revert_cmd=$(printed_commands "$resolve_said" \
       | grep -i 'revert' | head -n 1 || true)
     [ -n "$revert_cmd" ] || {
       printf 'resolve left the lost commit in place and names no revert command:\n%s\n' "$resolve_said" >&2

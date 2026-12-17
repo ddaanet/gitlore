@@ -72,18 +72,11 @@ session_start_over_store() {
   ctx=$(jq -r '.hookSpecificOutput.additionalContext // ""' <<<"$output")
 }
 
-# The command lines of a report text ($1): `cd "<dir>" && ...`, the optional
-# `gitlore:` prefix and the indentation removed.
-report_commands() {
-  printf '%s\n' "$1" \
-    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p'
-}
-
 # Set $complete_cmd and $abort_cmd from the agent's channel. Fails, printing
 # what was found, unless there is exactly one of each.
 find_report_commands() {
   local cmds
-  cmds=$(report_commands "$ctx")
+  cmds=$(printed_commands "$ctx")
   complete_cmd=$(printf '%s\n' "$cmds" | grep -F 'continue-after-merge' | head -n 1 || true)
   abort_cmd=$(printf '%s\n' "$cmds" | grep -vF 'continue-after-merge' | head -n 1 || true)
   [ -n "$complete_cmd" ] || { printf 'no command completing the merge in the report; additionalContext:\n%s\n' "$ctx" >&2; return 1; }
@@ -198,7 +191,7 @@ merge_fingerprint() {
   [ -f "$statefile" ]
   [ "$(git -C memory rev-parse HEAD)" != "$head0" ]
   session_start_over_store
-  abort_cmd=$(report_commands "$ctx" | grep -F 'abort-merge' | head -n 1 || true)
+  abort_cmd=$(printed_commands "$ctx" | grep -F 'abort-merge' | head -n 1 || true)
   [ -n "$abort_cmd" ]
   run --separate-stderr bash -c "$abort_cmd"
   [ "$status" -eq 0 ] || { printf 'abort failed (%s):\n%s\n' "$status" "$stderr" >&2; return 1; }
@@ -254,7 +247,7 @@ merge_fingerprint() {
   [ -f "$statefile" ]
   [ -n "$(git -C memory status --porcelain)" ]
   session_start_over_store
-  abort_cmd=$(report_commands "$ctx" | grep -F 'abort-merge' | head -n 1 || true)
+  abort_cmd=$(printed_commands "$ctx" | grep -F 'abort-merge' | head -n 1 || true)
   [ -n "$abort_cmd" ]
   run --separate-stderr bash -c "$abort_cmd"
   [ "$status" -eq 0 ] || { printf 'abort failed (%s):\n%s\n' "$status" "$stderr" >&2; return 1; }
@@ -376,7 +369,7 @@ root_merge_prepared_dropping_scratch() {
     [[ "$channel" != *"gitlore-merge-state"* ]] || { printf 'a state file that does not exist is named:\n%s\n' "$channel" >&2; return 1; }
   done
   # The command the report prints undoes the merge.
-  undo_cmd=$(report_commands "$ctx" | grep -F 'merge --abort' | head -n 1)
+  undo_cmd=$(printed_commands "$ctx" | grep -F 'merge --abort' | head -n 1)
   [ -n "$undo_cmd" ]
   run --separate-stderr bash -c "$undo_cmd"
   [ "$status" -eq 0 ] || { printf 'the printed undo failed (%s):\n%s\n' "$status" "$stderr" >&2; return 1; }

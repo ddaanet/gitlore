@@ -129,6 +129,13 @@ scratch_publish() { # <dir> <message> [<refspec>…]
   [ "$#" -eq 0 ] || git -C "$dir" push -q origin "$@"
 }
 
+# The command lines of printed text ($1): `cd "<dir>" && ...`, with the indentation
+# and an optional `gitlore:` prefix removed.
+printed_commands() { # <text>
+  printf '%s\n' "$1" \
+    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p'
+}
+
 # A macOS check drives bats with a modern bash while the scripts under test
 # have to meet the system's 3.2. A directory holding the `bash` of the caller's
 # choosing goes first on PATH, so every `#!/usr/bin/env bash` and `bash "$CMD"`

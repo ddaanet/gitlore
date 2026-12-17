@@ -137,7 +137,6 @@ run_printed_commands() {
   while IFS= read -r cmd; do
     [ -n "$cmd" ] || continue
     bash -c "$cmd" || return 1
-  done < <(printf '%s\n' "$text" \
-    | sed -n 's/^[[:space:]]*\(gitlore:[[:space:]]*\)\{0,1\}\(cd "[^"]*" && .*\)$/\2/p' \
+  done < <(printed_commands "$text" \
     | grep -F -- "$word" || true)
 }

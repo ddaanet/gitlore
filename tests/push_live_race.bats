@@ -92,9 +92,9 @@ other_worktree_commit() {
 other_worktree_commit_unfetched() {
   local base="${1:-live}" work tiersha idx
   work="$BATS_TEST_TMPDIR/other-tier"
-  git clone -q -b live "$TMP_REPO/.bare-ddaanet.git" "$work"
+  scratch_clone "$TMP_REPO/.bare-ddaanet.git" "$work" live || return 1
   printf -- '- written in another worktree\n' >> "$work/MEMORY.md"
-  git -C "$work" commit -qam "unpushed elsewhere"
+  scratch_publish "$work" "unpushed elsewhere" || return 1
   tiersha=$(git -C "$work" rev-parse HEAD)
   idx="$BATS_TEST_TMPDIR/other-index"
   GIT_INDEX_FILE="$idx" git -C memory read-tree "$base"

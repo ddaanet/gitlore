@@ -12,15 +12,10 @@
 # paths relative to it.
 # Args: $1 = memory worktree path.
 gitlore_add_tier_merge_refusal() {
-  local mempath="$1" store tier mh prepared=0 hand="" stores="$1"
-  while IFS= read -r tier; do
-    [ -n "$tier" ] || continue
-    stores="$stores
-$mempath/$tier"
-  done < <(gitlore_tier_paths "$mempath")
+  local mempath="$1" store mh prepared=0 hand=""
+  # gitlore_memory_stores (resolve.sh, sourced by add-tier.sh) yields the root,
+  # which add-tier.sh has checked out, and each materialized tier.
   while IFS= read -r store; do
-    [ -n "$store" ] || continue
-    [ -e "$store/.git" ] || continue
     gitlore_store_mid_merge "$store" || continue
     if [ -f "$(gitlore_merge_state_file "$store")" ]; then
       prepared=1
@@ -31,9 +26,7 @@ $mempath/$tier"
   $store holds a merge gitlore did not prepare (MERGE_HEAD ${mh:0:12}, no merge state file). It may hold work in progress: look first, and undo it only if the user confirms:
     git -C \"$store\" status --short
     git -C \"$store\" merge --abort"
-  done <<EOF2
-$stores
-EOF2
+  done < <(gitlore_memory_stores "$mempath")
   [ "$prepared" = 1 ] || [ -n "$hand" ] || return 1
   printf 'nothing was mounted: the memory store or a mounted tier holds a merge that has not landed, and a mount beside it would be lost or carried by whichever way it ends.'
   if [ "$prepared" = 1 ]; then

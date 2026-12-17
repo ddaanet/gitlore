@@ -79,7 +79,7 @@ tier_pin_behind_an_unreachable_remote() {
   [ "$status" -ne 0 ]
   [ "$(git -C memory rev-parse live)" = "$recording" ]
   # The commands the refusal names, each a line `cd "<dir>" && ...`, in order.
-  cmds=$(printf '%s\n' "$stderr" | sed -n 's/^gitlore:[[:space:]]*\(cd "[^"]*" && .*\)$/\1/p')
+  cmds=$(printed_commands "$stderr")
   [ "$(printf '%s\n' "$cmds" | grep -c .)" -eq 3 ] || {
     printf 'the refusal names no three-step remedy:\n%s\n' "$stderr" >&2
     return 1
@@ -102,7 +102,7 @@ tier_pin_behind_an_unreachable_remote() {
 # last still runs when the refusal says it runs whether or not the revert did.
 follow_remedy() {
   local refusal="$1" cmds cmd n i=0 failed=0 rc
-  cmds=$(printf '%s\n' "$refusal" | sed -n 's/^gitlore:[[:space:]]*\(cd "[^"]*" && .*\)$/\1/p')
+  cmds=$(printed_commands "$refusal")
   n=$(printf '%s\n' "$cmds" | grep -c .)
   [ "$n" -eq 3 ] || { printf 'the refusal names no three-step remedy:\n%s\n' "$refusal" >&2; return 1; }
   while IFS= read -r cmd; do
