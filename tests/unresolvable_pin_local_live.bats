@@ -95,3 +95,59 @@ reverted() {
   follow_printed "$(said)"
   reverted
 }
+
+# The lost pin recorded by HEAD as well as by the local `live` ahead of it:
+# HEAD's own commit recorded it, and a later one on `live` carries it on. The
+# take's catch-up refuses it all the same.
+head_and_live_record_lost_pin() {
+  local_live_only_lost_pin
+  git -C memory checkout -q --detach "$recording"
+  printf 'y\n' > memory/later.md
+  git -C memory add later.md
+  git -C memory commit -qm "a later commit on live"
+  git -C memory push -q . HEAD:refs/heads/live
+  git -C memory checkout -q --detach "$recording"
+  [ "$(git -C memory rev-parse live:ddaanet)" = "$lost" ]
+}
+
+@test "/gitlore:resolve over a lost pin HEAD and the local live ahead of it both record prints commands that, followed, revert it" {
+  head_and_live_record_lost_pin
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)"
+  reverted
+}
+
+@test "revert-pin over a lost pin HEAD and the local live ahead of it both record prints commands that, followed, revert it" {
+  head_and_live_record_lost_pin
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [[ "$(said)" != *"run /gitlore:merge first"* ]] || { printf 'revert-pin sends the user back to /gitlore:merge:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  reverted
+}
+
+@test "revert-pin over a lost pin only the local live records, with memory's changes to a file live touches, prints commands that, followed, revert it and keep the changes" {
+  local_live_only_lost_pin
+  printf 'a local edit\n' > memory/held.md
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)"
+  reverted
+  grep -qF 'a local edit' memory/held.md
+  [ -z "$(git -C memory stash list)" ]
+}
+
+@test "/gitlore:resolve reads a lost pin on the local live after memory's remote pin is fetched, and prints commands that, followed, revert it" {
+  local_live_only_lost_pin
+  git -C memory push -q origin live
+  held=$(push_tier_fact ddaanet "- [q](q.md) — on the tier remote only")
+  memory_remote_records ddaanet "$held" "- a remote line" >/dev/null
+  git -C memory fetch -q --no-recurse-submodules origin
+  run ! git -C memory/ddaanet rev-parse -q --verify "${held}^{commit}"
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"${lost:0:12}"* ]] || { printf 'resolve never names %s:\n%s\n' "${lost:0:12}" "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  reverted
+}

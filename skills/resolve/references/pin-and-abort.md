@@ -26,9 +26,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   line names two commands first, the fast-forward of memory's `live` and HEAD to
   `origin/live`, to run in order before the revert; the `SessionStart` report
   carries no command, so run `/gitlore:resolve` to get it. When it opens
-  `memory's local live, ahead of HEAD, records tier`, another checkout of the
-  store recorded the commit on `live` and memory's HEAD sits behind it: the line
-  names the checkout of `live` first, then the revert. Over memory's
+  `memory's local live, ahead of HEAD, records tier`, memory's `live` records
+  the commit, recorded there by another checkout of the store or carried on from
+  HEAD's own, and memory's HEAD sits behind it: the line names the checkout of
+  `live` first, then the revert. Over memory's
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
   lines before it went through and pops only the stash the first line made,

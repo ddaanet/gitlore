@@ -43,8 +43,10 @@ as unresolvable.
 
 The tier pin is read from memory's *index*, as the pin guard reads it: a staged
 gitlink is what the next memory commit records. Only when the index records none
-the tier lacks does `/gitlore:resolve` read the pin a take refuses on memory's
-`origin/live`, then on a local `live` ahead of `HEAD` (below).
+the tier lacks, or one the tier's fetch brought, does `/gitlore:resolve` read
+the pin a take refuses on memory's `origin/live`, then on a local `live` ahead
+of `HEAD` (below), each when the one before it found none or its fetch brought
+it.
 
 ### What it stops
 
@@ -89,7 +91,9 @@ The remedy is per level.
   memory's local `live` ahead of `HEAD`, which another checkout of the store
   committed and the root's catch-up refuses (D59), is read from `live:<tier>`
   when `HEAD` sits strictly under `live`, after the index and `origin/live`
-  found none; the report prints `checkout --detach live`, then the revert. Over
+  found none; the report prints `checkout --detach live`, then the revert. A pin
+  the index records and such a `live` records too gets the same report and
+  sequence, since the revert refuses off `live` and the catch-up onto it. Over
   memory's uncommitted or staged changes either sequence opens by setting them
   aside and closes by restoring them, run whether or not the steps before it
   went through. Any change beyond a tier gitlink is set aside with
@@ -102,7 +106,8 @@ The remedy is per level.
   No command is run for the user, and `revert-pin` over the remote state refuses
   with the same fast-forward rather than saying there is nothing to revert; over
   the local `live` state it refuses with the checkout and its own command again,
-  not with `/gitlore:merge`, whose catch-up refuses that pin.
+  inside the set-aside and restore over memory's changes, not with
+  `/gitlore:merge`, whose catch-up refuses that pin.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -125,10 +130,11 @@ lines. It refuses, saying why and changing nothing, when
   uncommitted changes, a staged tier gitlink included (a tier's worktree is
   excepted, since the lost tier is off the recorded commit by definition and a
   revert writes no tier's worktree); the uncommitted-changes refusal prints the
-  set-aside, revert and restore commands, the same ones the report prints, since
-  a memory commit yields where the take would refuse for uncommitted changes
-  (D50) and so cannot clean the tree, and says the restore runs whether or not
-  the revert went through;
+  set-aside, the checkout of `live` when `HEAD` is behind a `live` that records
+  the lost pin, the revert and the restore, the same commands the report prints,
+  since a memory commit yields where the take would refuse for uncommitted
+  changes (D50) and so cannot clean the tree, and says the restore runs whether
+  or not the lines before it went through;
 - memory's `HEAD` is not on its `live` (when `HEAD` is behind a `live` that
   records the lost pin, with the checkout of `live` and the revert to run);
 - `live` records no commit for the tier, the tier holds the commit after a fetch

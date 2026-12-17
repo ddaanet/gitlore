@@ -61,8 +61,6 @@ gitlore_live_pin_absent() {
   [ "$live" != "$(git -C "$mempath" rev-parse HEAD)" ] || return 0
   git -C "$mempath" merge-base --is-ancestor HEAD "$live" || return 0
   pin=$(git -C "$mempath" rev-parse -q --verify "$ref:$tier") || return 0
-  # Already recorded here: the index check and the revert own it.
-  [ "$pin" != "$(git -C "$mempath" rev-parse -q --verify ":$tier" || true)" ] || return 0
   git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null && return 0
   printf '%s\n' "$pin"
 }
@@ -209,17 +207,27 @@ gitlore_resolve_check_pins() {
     rc=0
     source=local
     pin=$(gitlore_tier_pin_lost "$mempath" "$tier" local) || rc=$?
+    # A source whose fetch brought its commit settles nothing about the next.
+    [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
     if [ "$rc" -eq 1 ] && [ "$memfetch" = ok ]; then
       rc=0
       source=remote
       pin=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) || rc=$?
+      [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
     fi
     if [ "$rc" -eq 1 ]; then
       rc=0
       source=live
       pin=$(gitlore_tier_pin_lost "$mempath" "$tier" live) || rc=$?
+      [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
     fi
     [ "$rc" -ne 1 ] || continue
+    # The index's pin carried on by a local `live` ahead of HEAD: the revert
+    # refuses off `live` and the catch-up refuses onto it, so the checkout leads.
+    if [ "$source" = local ] && gitlore_live_ahead_of_head "$mempath" \
+      && [ "$(git -C "$mempath" rev-parse -q --verify "live:$tier" || true)" = "$pin" ]; then
+      source=live
+    fi
     who=memory step="" ff="" stash="" pop="" restore=""
     case "$source" in
       remote)
