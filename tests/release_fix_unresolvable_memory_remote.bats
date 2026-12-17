@@ -172,3 +172,26 @@ remote_only_lost_pin_over_a_staged_gitlink() {
   [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
   [ -z "$(git -C memory stash list)" ]
 }
+
+# remote_only_lost_pin after memory's HEAD and `live` caught up to the commit
+# the remote records, then a tier gitlink staged over it on a commit the tier
+# holds: HEAD records the lost pin, the index no longer does. Leaves $staged_pin.
+caught_up_over_a_staged_gitlink() {
+  remote_only_lost_pin
+  git -C memory fetch -q --no-recurse-submodules origin live:refs/remotes/origin/live
+  git -C memory push -q . refs/remotes/origin/live:refs/heads/live
+  git -C memory checkout -q --detach live
+  staged_pin=$(push_tier_fact ddaanet "- [later](later.md) — taken")
+  git -C memory/ddaanet fetch -q origin live
+  git -C memory/ddaanet checkout -q --detach "$staged_pin"
+  git -C memory add ddaanet
+  [ "$(git -C memory rev-parse HEAD:ddaanet)" = "$lost" ]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$staged_pin" ]
+}
+
+@test "/gitlore:resolve over a gitlink staged past the lost pin memory's HEAD already records prints no fast-forward that changes nothing" {
+  caught_up_over_a_staged_gitlink
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
+  [[ "$all" != *"refs/remotes/origin/live:refs/heads/live"* ]] || { printf 'resolve offers a fast-forward to where memory already is:\n%s\n' "$all" >&2; return 1; }
+}

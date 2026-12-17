@@ -35,8 +35,10 @@ gitlore_remote_pin_absent() {
   local mempath="$1" tier="$2" pin ref=refs/remotes/origin/live
   [ -e "$mempath/$tier/.git" ] || return 0
   pin=$(git -C "$mempath" rev-parse -q --verify "$ref:$tier") || return 0
-  # Already recorded here: the index check and the revert own it.
-  [ "$pin" != "$(git -C "$mempath" rev-parse -q --verify ":$tier" || true)" ] || return 0
+  # Already recorded by memory's HEAD, which the fast-forward would move to
+  # `origin/live`: nothing to bring, so the revert owns it. HEAD, not the index,
+  # since a staged gitlink leaves the commit HEAD records unchanged.
+  [ "$pin" != "$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier" || true)" ] || return 0
   git -C "$mempath" merge-base --is-ancestor HEAD "$ref" || return 0
   if git -C "$mempath" rev-parse -q --verify refs/heads/live >/dev/null; then
     git -C "$mempath" merge-base --is-ancestor refs/heads/live "$ref" || return 0
