@@ -6,8 +6,9 @@
 # withholds the parent-pin and remote-pin verdicts and lets memory's
 # reachability probe report, and `revert-pin` refuses on git's message. And the
 # fast-forward resolve prints for a lost pin only memory's remote records is
-# followable over a memory store with staged and uncommitted changes; over a
-# staged tier gitlink resolve refuses instead, printing the line that drops it.
+# followable over a memory store with staged and uncommitted changes, another
+# tier's staged gitlink included; over the lost tier's own staged gitlink resolve
+# refuses instead, printing the line that drops it.
 #
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
 # shellcheck disable=SC2154
@@ -120,35 +121,86 @@ remote_only_lost_pin_over_staged_changes() {
   [ -z "$(git -C memory stash list)" ]
 }
 
-# remote_only_lost_pin, with the only change in memory a tier gitlink staged on
-# a commit the tier holds, and a stash of the user's own.
-remote_only_lost_pin_over_a_staged_gitlink() {
-  local staged_pin
-  remote_only_lost_pin
-  printf 'mine\n' > memory/mine.md
-  git -C memory stash push -q -u -m "the user's own"
-  staged_pin=$(push_tier_fact ddaanet "- [later](later.md) — taken")
-  git -C memory/ddaanet fetch -q origin live
-  git -C memory/ddaanet checkout -q --detach "$staged_pin"
-  git -C memory add ddaanet
+@test "/gitlore:resolve over another tier's move a take staged, with other changes, prints commands that, followed, revert and leave the move staged" {
+  lost_pin_beside_a_staged_take line
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"revert-pin"* ]] || { printf 'resolve prints no revert:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  lost_pin_reverted
+  other_still_staged
+  grep -qF 'a new fact' memory/new-fact.md
+  [ -z "$(git -C memory stash list)" ]
 }
 
-@test "/gitlore:resolve over a staged tier gitlink prints no fast-forward or revert, and the line it prints leaves the remedy printable" {
-  remote_only_lost_pin_over_a_staged_gitlink
+@test "/gitlore:resolve over another tier's move a take staged alone, over paths holding a \$, prints commands that, followed, revert, restage the move and pop no stash of the user's" {
+  dollar_paths
+  lost_pin_beside_a_take_staged_alone
+  CLAUDECODE='' run --separate-stderr bash "$RESOLVE"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"revert-pin"* ]] || { printf 'resolve prints no revert:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  lost_pin_reverted
+  other_still_staged
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ]
+  [ ! -e memory/mine.md ]
+}
+
+@test "/gitlore:resolve over a mount add-tier left staged prints commands that, followed, revert and leave the mount whole" {
+  lost_pin_beside_a_staged_mount line
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"revert-pin"* ]] || { printf 'resolve prints no revert:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  lost_pin_reverted
+  mount_survives
+  grep -qF '(fresh/arrived.md)' memory/MEMORY.md
+  grep -qF 'a new fact' memory/new-fact.md
+  [ -z "$(git -C memory stash list)" ]
+}
+
+@test "/gitlore:resolve over the lost tier's own gitlink staged by a take prints only the line that drops it, and the remedy printed after it reverts without a loop" {
+  lost_pin_under_its_own_staged_take line
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   all=$(said)
   [ "$status" -ne 0 ]
   [[ "$all" == *"${lost:0:12}"* ]]
-  [[ "$all" == *"for 'ddaanet'"* ]] || { printf 'resolve does not name the staged tier:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" == *"for 'ddaanet',"* ]] || { printf 'resolve does not name the lost tier alone:\n%s\n' "$all" >&2; return 1; }
   [[ "$all" != *"revert-pin"* ]] || { printf 'resolve prints a revert over the staged gitlink:\n%s\n' "$all" >&2; return 1; }
   [ "$(printed_commands "$all" | grep -c .)" -eq 1 ]
   follow_printed "$all"
-  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ]
   [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse HEAD:ddaanet)" ]
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
+  other_still_staged
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   [ "$status" -ne 0 ]
-  [[ "$(said)" == *"revert-pin"* ]]
+  follow_printed "$(said)"
+  lost_pin_reverted
+  other_still_staged
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [[ "$(said)" != *"${lost:0:12}"* ]] || { printf 'resolve still reports the lost pin:\n%s\n' "$(said)" >&2; return 1; }
+}
+
+@test "/gitlore:resolve over two lost pins, one tier's own gitlink staged, refuses that one and prints a remedy that works for the other" {
+  remote_only_lost_pin ddaanet other
+  lost_other=$(unpublished_tier_commit other)
+  recording_both=$(memory_remote_records other "$lost_other" "- [lost](other/lost.md) — held by one checkout only")
+  printf 'a new fact\n' > memory/new-fact.md
+  upstream_tier_move ddaanet line >/dev/null
+  run ! bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  run ! git -C memory diff --cached --quiet --ignore-submodules=none -- ddaanet
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
+  [ "$status" -ne 0 ]
+  [[ "$all" == *"${lost:0:12}"* ]]
+  [[ "$all" == *"${lost_other:0:12}"* ]]
+  [[ "$all" == *"for 'ddaanet',"* ]] || { printf 'the refusal does not name ddaanet alone:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" != *"revert-pin ddaanet"* ]] || { printf 'resolve prints a revert over the staged gitlink:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" == *"revert-pin other"* ]] || { printf 'resolve prints no revert for other:\n%s\n' "$all" >&2; return 1; }
+  follow_printed "$all"
+  git -C memory merge-base --is-ancestor "$recording_both" live
+  [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
+  grep -qF 'a new fact' memory/new-fact.md
 }
 
 # An intent-to-add file makes `git stash push` fail and save nothing, and a pop

@@ -5,9 +5,12 @@
 # repo, and per-paragraph matchers over the hook JSON in $output.
 #
 # $stderr and $output are bats' `run` captures; shellcheck cannot see them. The
-# fixtures leave $lost, $tier_remote, $memory_remote, $gitlink_before and
-# $recording for the @test bodies that load this file.
+# fixtures leave $lost, $tier_remote, $memory_remote, $gitlink_before,
+# $staged_pin, $live_before and $recording for the @test bodies that load this file.
 # shellcheck disable=SC2154,SC2034
+
+# shellcheck source=tests/helpers/gh-mock.bash
+source "$BATS_TEST_DIRNAME/helpers/gh-mock.bash"
 
 # --- assertions ---------------------------------------------------------------
 
@@ -120,14 +123,147 @@ parent_pin_nobody_holds() {
 # commit no repository holds, which this checkout never fetched: the state a
 # second checkout meets when the recording one is gone. Local `live` and HEAD
 # stay behind it. Leaves $lost, $recording (the remote commit) and $live_before.
+# Args: the mounted tiers, ddaanet among them (default "ddaanet").
 remote_only_lost_pin() {
-  take_base_store
+  take_base_store "$@"
   live_before=$(git -C memory rev-parse live)
   lost=$(unpublished_tier_commit ddaanet)
   recording=$(memory_remote_records ddaanet "$lost" "- [lost](ddaanet/lost.md) — held by one checkout only")
   git -C memory rev-parse -q --verify "${recording}^{commit}" >/dev/null && return 1
   git -C memory/ddaanet rev-parse -q --verify "${lost}^{commit}" >/dev/null && return 1
   return 0
+}
+
+# Publish to tier $1's remote a commit that edits a body: with `line`, the index
+# gains a line for it too. Echoes its sha. A body-only move leaves root's index
+# alone, so it cannot conflict with the line the recording commit added there.
+upstream_tier_move() {
+  local tier="$1" what="$2" work
+  if [ "$what" = line ]; then
+    push_tier_fact "$tier" "- [later](later.md) — taken"
+    return
+  fi
+  work="$(mktemp -d "$TMP_REPO/twork.XXXXXX")"
+  scratch_clone "$TMP_REPO/.bare-$tier.git" "$work" live || return 1
+  printf 'more\n' >> "$work/shared.md"
+  scratch_publish "$work" "a body edit" live || return 1
+  git -C "$work" rev-parse HEAD
+  rm -rf "$work"
+}
+
+# remote_only_lost_pin over a fact nobody committed, after a take moved tier
+# `other`: the dirty root keeps the move staged. Leaves $staged_pin.
+# Args: $1 = `line` or `body`, what the move carries.
+lost_pin_beside_a_staged_take() {
+  remote_only_lost_pin ddaanet other
+  staged_pin=$(upstream_tier_move other "$1")
+  printf 'a new fact\n' > memory/new-fact.md
+  run ! bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  [ "$(git -C memory rev-parse :other)" = "$staged_pin" ]
+  [ "$(git -C memory rev-parse HEAD:other)" != "$staged_pin" ]
+  git -C memory diff --cached --quiet --ignore-submodules=none -- ddaanet
+}
+
+# lost_pin_beside_a_staged_take, the same take having moved ddaanet too: the
+# lost tier's own gitlink is staged, at a commit the tier holds.
+# Args: $1 = `line` or `body`, what the moves carry.
+lost_pin_under_its_own_staged_take() {
+  remote_only_lost_pin ddaanet other
+  upstream_tier_move ddaanet "$1" >/dev/null
+  staged_pin=$(upstream_tier_move other "$1")
+  printf 'a new fact\n' > memory/new-fact.md
+  run ! bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  [ "$(git -C memory rev-parse :other)" = "$staged_pin" ]
+  run ! git -C memory diff --cached --quiet --ignore-submodules=none -- ddaanet
+}
+
+# remote_only_lost_pin over a clean root, after a take moved tier `other` to a
+# commit that changes no index line while ddaanet's remote was out of reach: the
+# take stages the move and commits nothing, and that gitlink is memory's only
+# change. A stash of the user's own sits in memory. Leaves $staged_pin.
+lost_pin_beside_a_take_staged_alone() {
+  local url
+  remote_only_lost_pin ddaanet other
+  printf 'mine\n' > memory/mine.md
+  git -C memory stash push -q -u -m "the user's own"
+  staged_pin=$(upstream_tier_move other body)
+  url=$(git -C memory/ddaanet config remote.origin.url)
+  git -C memory/ddaanet config remote.origin.url "$TMP_REPO/.no-such-remote.git"
+  run ! bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  git -C memory/ddaanet config remote.origin.url "$url"
+  [ "$(git -C memory rev-parse :other)" = "$staged_pin" ]
+  [ "$(git -C memory diff --cached --name-only --ignore-submodules=none)" = other ]
+  [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
+}
+
+# remote_only_lost_pin over a fact nobody committed, then an add-tier of
+# `fresh`, which a store with pending work keeps staged. Leaves $staged_pin.
+# Args: $1 = `line` when the tier's index holds a line, `body` when it has none.
+lost_pin_beside_a_staged_mount() {
+  local bare
+  remote_only_lost_pin
+  bare=$(make_tier_remote fresh)
+  if [ "$1" = line ]; then
+    staged_pin=$(push_tier_fact fresh "- [arrived](arrived.md) — with the mount")
+  else
+    staged_pin=$(git -C "$bare" rev-parse live)
+  fi
+  printf 'a new fact\n' > memory/new-fact.md
+  install_gh_mock
+  printf '%s\n' "mode=mount" "name=fresh" "url=$bare" > "$BATS_TEST_TMPDIR/intent"
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always \
+    bash "$PLUGIN_ROOT/scripts/add-tier.sh" < "$BATS_TEST_TMPDIR/intent" >/dev/null
+  [ "$(git -C memory rev-parse :fresh)" = "$staged_pin" ]
+  run ! git -C memory rev-parse -q --verify HEAD:fresh
+}
+
+# Follow resolve's printed remedy for a lost pin only memory's remote records
+# while the tier's remote is out of reach: its revert step refuses and its last
+# line restores memory's changes, so HEAD and `live` now record the lost pin
+# under them, the state `revert-pin` itself meets.
+bring_lost_pin_onto_head() {
+  local url
+  url=$(git -C memory/ddaanet config remote.origin.url)
+  CLAUDECODE='' run --separate-stderr bash "${RESOLVE:-$PLUGIN_ROOT/scripts/resolve.sh}"
+  git -C memory/ddaanet config remote.origin.url "$TMP_REPO/.no-such-remote.git"
+  run ! follow_printed "$(said)"
+  git -C memory/ddaanet config remote.origin.url "$url"
+  run ! grep -qF gitlore-resolve <<<"$(git -C memory stash list)"
+  [ "$(git -C memory rev-parse HEAD)" = "$recording" ]
+  [ "$(git -C memory rev-parse live)" = "$recording" ]
+}
+
+# The revert of $recording landed on `live`, HEAD with it, and the lost tier is
+# back at the commit it was recorded at before, in the index too.
+lost_pin_reverted() {
+  git -C memory merge-base --is-ancestor "$recording" live
+  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
+  [ "$(git -C memory rev-parse live:ddaanet)" = "$(git -C memory rev-parse "$live_before:ddaanet")" ]
+  [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse "$live_before:ddaanet")" ]
+}
+
+# The take's move of `other` is still staged, not committed, and on disk.
+other_still_staged() {
+  [ "$(git -C memory rev-parse :other)" = "$staged_pin" ] || {
+    printf 'the move of other is no longer staged:\n%s\n' "$(git -C memory status --short)" >&2
+    return 1
+  }
+  [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
+  [ "$(git -C memory/other rev-parse HEAD)" = "$staged_pin" ]
+}
+
+# The add-tier mount of `fresh` is whole: gitlink and `.gitmodules` entry staged,
+# manifest line present, worktree on its commit with its files.
+mount_survives() {
+  [ "$(git -C memory rev-parse :fresh)" = "$staged_pin" ] || {
+    printf 'the mount is no longer staged:\n%s\n' "$(git -C memory status --short)" >&2
+    return 1
+  }
+  [ "$(git -C memory config --blob :.gitmodules submodule.fresh.path)" = fresh ]
+  [ "$(git config --file memory/.gitmodules submodule.fresh.path)" = fresh ]
+  grep -qxF fresh memory/.gitlore-tiers
+  [ "$(git -C memory/fresh rev-parse HEAD)" = "$staged_pin" ]
+  [ -z "$(git -C memory/fresh status --porcelain)" ]
 }
 
 # The fixture root and the plugin root move to paths holding a `$`, which a

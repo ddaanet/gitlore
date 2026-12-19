@@ -78,33 +78,41 @@ gitlore_fetch_memory_live() {
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]
 }
 
-# Exit 0 when memory holds a change a checkout of another commit can refuse
-# over: a staged file or a change or untracked file in its worktree. A staged
-# tier gitlink is the staged-gitlink refusal's, and a tier's own worktree is left
-# out: a checkout without submodule recursion never writes it.
+# Exit 0 when memory holds a change a checkout of another commit or a revert can
+# refuse over: anything staged, a tier gitlink included, or a change or untracked
+# file in its worktree. Two things neither of them writes are left out: a tier's
+# own worktree, and an untracked nested repository, which is what setting a
+# staged mount aside makes of the mounted tier.
 # Args: $1 = memory worktree path.
 gitlore_memory_has_changes() {
-  [ -n "$(git -C "$1" status --porcelain --ignore-submodules=all)" ]
+  gitlore_memory_has_file_changes "$1" \
+    || ! git -C "$1" diff --cached --quiet --ignore-submodules=none
 }
 
-# Print a refusal when memory's index stages a tier gitlink other than the one
+# Exit 0 when memory holds a change other than a staged tier gitlink: one
+# `git stash` saves. Args: $1 = memory worktree path.
+gitlore_memory_has_file_changes() {
+  local entry
+  # Untracked files listed one by one, so only a nested repository ends in `/`.
+  while IFS= read -r -d '' entry; do
+    case "$entry" in
+      '?? '*/) ;;
+      *) return 0 ;;
+    esac
+  done < <(git -C "$1" status --porcelain -z --untracked-files=all --ignore-submodules=all)
+  return 1
+}
+
+# Print a refusal when memory's index stages lost tier $2 at another gitlink than
 # memory's HEAD records, an added or removed one included, and return 1 when it
-# stages none. The remedies cover only the states gitlore's own flows leave
-# around a lost pin, and a staged tier gitlink is outside them (D106).
-# Args: $1 = memory worktree path, $2 = the closing sentence.
+# does not. A repair sets staged gitlinks aside and restores them, and restoring
+# this one can put the lost pin back, so the state is refused (D106).
+# Args: $1 = memory worktree path, $2 = tier path, $3 = the closing sentence.
 gitlore_staged_gitlink_refusal() {
-  local mempath="$1" closing="$2" meta path omode nmode tiers="" names=""
-  # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
-  # NUL-terminated; the first carries no path, so splitting it is safe.
-  while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
-    read -r omode nmode _ <<<"$meta"
-    [ "$omode" = :160000 ] || [ "$nmode" = 160000 ] || continue
-    tiers="$tiers $(printf '%q' "$path")"
-    names="${names:+$names, }'$path'"
-  done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
-  [ -n "$tiers" ] || return 1
-  printf "gitlore: memory's index stages a tier gitlink memory's HEAD does not record, for %s, so no repair of the lost pin is printed. Commit the staged change with /gitlore:commit if it is wanted, or drop it with the line below; then run /gitlore:resolve again. %s\n" "$names" "$closing"
-  printf 'gitlore:   cd %q && git -C %q reset -q --%s\n' "$(git rev-parse --show-toplevel)" "$mempath" "$tiers"
+  local mempath="$1" tier="$2" closing="$3"
+  ! git -C "$mempath" diff --cached --quiet --ignore-submodules=none -- ":(literal)$tier" || return 1
+  printf "gitlore: memory's index stages a gitlink memory's HEAD does not record for '%s', the tier of the lost pin, so no repair of that pin is printed. Commit the staged change with /gitlore:commit if it is wanted, or drop it with the line below; then run /gitlore:resolve again. %s\n" "$tier" "$closing"
+  printf 'gitlore:   cd %q && git -C %q reset -q -- %q\n' "$(git rev-parse --show-toplevel)" "$mempath" "$tier"
 }
 
 # The verbatim commands that bring memory's `live` and HEAD to `origin/live`,
@@ -126,19 +134,37 @@ gitlore_catch_up_to_live_line() {
 
 # The verbatim commands that set memory's changes aside before a sequence and
 # restore them after it: GITLORE_ASIDE, ending in a newline, and
-# GITLORE_RESTORE, opening with one. `git stash` saves nothing for an untracked
-# nested repository. The stash is pushed under a message unique
-# to this report and the restore pops the entry carrying it, so when the push
-# saved nothing the restore pops nothing, never an older stash.
+# GITLORE_RESTORE, opening with one. Alongside other changes a stash carries a
+# staged tier gitlink in its index tree, an added one with its `.gitmodules`
+# entry; with nothing else to save it saves nothing. So gitlinks staged alone are
+# unstaged instead, and restaged at the commits they were staged at. Neither
+# writes a tier's worktree. The stash is pushed under a message unique to this
+# report and the restore pops the entry carrying it, so when the push saved
+# nothing the restore pops nothing, never an older stash. The caller has refused
+# a staged gitlink of the lost tier (gitlore_staged_gitlink_refusal).
 # Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
 # `pop --index`).
 gitlore_set_aside_lines() {
-  local mempath="$1" pop="$2" enter mem tag
+  local mempath="$1" pop="$2" enter mem meta path nmode nsha tag
+  local unstage="" restage=""
   enter="cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
   mem=$(printf '%q' "$mempath")
-  tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
-  GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
-  GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
+  if gitlore_memory_has_file_changes "$mempath"; then
+    tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
+    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
+    GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
+    return 0
+  fi
+  # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
+  # NUL-terminated; the first carries no path, so splitting it is safe.
+  while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
+    read -r _ nmode _ nsha _ <<<"$meta"
+    [ "$nmode" = 160000 ] || continue
+    unstage="$unstage $(printf '%q' "$path")"
+    restage="$restage --cacheinfo 160000,$nsha,$(printf '%q' "$path")"
+  done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
+  GITLORE_ASIDE="gitlore:   $enter && git -C $mem reset -q --$unstage"$'\n'
+  GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem update-index --add$restage"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -199,10 +225,9 @@ gitlore_unresolvable_tier_report() {
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 repo root revert source who step ff rc
-  local memfetch=ok stash="" pop="" restore="" refusal refused=0
+  local memfetch=ok stash="" pop="" restore="" refusal
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
-  refusal=$(gitlore_staged_gitlink_refusal "$mempath" "Nothing was changed.") || refusal=""
   gitlore_fetch_memory_live "$mempath" || memfetch=failed
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
@@ -242,9 +267,8 @@ gitlore_resolve_check_pins() {
     fi
     [ -n "$pin" ] || continue
     found=1
-    revert=""
-    if [ -n "$refusal" ]; then
-      refused=1
+    if refusal=$(gitlore_staged_gitlink_refusal "$mempath" "$tier" "Nothing was changed."); then
+      revert=$'\n'"$refusal"
     else
       step="" ff="" stash="" pop="" restore=""
       case "$source" in
@@ -274,7 +298,6 @@ ${stash}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/s
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")$revert" \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" user "$source")$revert" >&2
   done < <(gitlore_tier_paths "$mempath")
-  [ "$refused" -eq 0 ] || printf '%s\n' "$refusal" >&2
 
   # The fetch above already brought memory's `live`, or failed and left whether
   # the remote holds the parent's pin untold.

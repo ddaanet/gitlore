@@ -4,7 +4,8 @@
 # neither /gitlore:resolve nor `revert-pin` reads it as the remote lacking the
 # pin. `revert-pin` refusing a memory store with uncommitted changes gives a
 # remedy that can be followed: a commit cannot, since the pin guard refuses a
-# commit over a tier pin the tier lacks. And over a staged tier gitlink both
+# commit over a tier pin the tier lacks, and it carries another tier's staged
+# gitlink through the repair. And over the lost tier's own staged gitlink both
 # refuse with the one line that drops it.
 #
 # $stderr is populated by bats `run --separate-stderr`; shellcheck cannot see it.
@@ -201,42 +202,63 @@ follow_remedy() {
   [[ "$stderr" != *"refused over the lost pin"* ]]
 }
 
-# tier_gitlink_nobody_holds, with a second tier whose gitlink memory's index
-# stages at a local tier commit memory's HEAD does not record. Leaves
-# $live_before.
-lost_pin_under_a_staged_gitlink() {
-  tier_gitlink_nobody_holds
-  mount_tier_at_live other
-  git -C memory push -q . HEAD:refs/heads/live
-  live_before=$(git -C memory rev-parse live)
-  printf 'local\n' > memory/other/local.md
-  git -C memory/other add local.md
-  git -C memory/other commit -qm "a local tier commit"
-  git -C memory add other
-  [ "$(git -C memory rev-parse :other)" != "$(git -C memory rev-parse HEAD:other)" ]
+# A state gitlore's own commands leave beside a lost pin on HEAD: the gitlink
+# another tier holds staged goes through the repair and comes back staged.
+
+@test "revert-pin over another tier's move a take staged, with other changes, gives a remedy that, followed, reverts and leaves the move staged" {
+  lost_pin_beside_a_staged_take body
+  bring_lost_pin_onto_head
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  lost_pin_reverted
+  other_still_staged
+  grep -qF 'a new fact' memory/new-fact.md
+  [ -z "$(git -C memory stash list)" ]
 }
 
-@test "revert-pin over a staged tier gitlink refuses naming the tier, and the line it prints drops the gitlink so revert-pin then reverts" {
-  lost_pin_under_a_staged_gitlink
-  printf 'a new fact\n' > memory/new-fact.md
+@test "revert-pin over another tier's move a take staged alone gives a remedy that, followed, reverts, restages the move and pops no stash of the user's" {
+  lost_pin_beside_a_take_staged_alone
+  bring_lost_pin_onto_head
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  lost_pin_reverted
+  other_still_staged
+  [ "$(git -C memory stash list --format=%s | sed 's/^On [^:]*: //')" = "the user's own" ]
+}
+
+@test "revert-pin over a mount add-tier left staged gives a remedy that, followed, reverts and leaves the mount whole" {
+  lost_pin_beside_a_staged_mount body
+  bring_lost_pin_onto_head
+  mount_survives
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  lost_pin_reverted
+  mount_survives
+  grep -qF 'a new fact' memory/new-fact.md
+  [ -z "$(git -C memory stash list)" ]
+}
+
+@test "revert-pin over the lost tier's own gitlink staged by a take refuses naming that tier alone, and once its line is run reverts" {
+  lost_pin_under_its_own_staged_take body
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
   [ "$status" -ne 0 ]
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
-  [[ "$stderr" == *"for 'other'"* ]] || { printf 'the refusal does not name the staged tier:\n%s\n' "$stderr" >&2; return 1; }
-  [[ "$stderr" == *"/gitlore:commit"* ]]
+  [[ "$stderr" == *"for 'ddaanet',"* ]] || { printf 'the refusal does not name the lost tier alone:\n%s\n' "$stderr" >&2; return 1; }
   [[ "$stderr" == *"Nothing was reverted"* ]]
   [[ "$stderr" != *"stash"* ]] || { printf 'the refusal prints a set-aside:\n%s\n' "$stderr" >&2; return 1; }
   [ "$(printed_commands "$stderr" | grep -c .)" -eq 1 ]
   follow_printed "$stderr"
-  [ "$(git -C memory rev-parse :other)" = "$(git -C memory rev-parse HEAD:other)" ]
-  grep -qF 'a new fact' memory/new-fact.md
-  # Back in a covered state: the uncommitted-changes remedy, followed, reverts.
+  [ "$(git -C memory rev-parse :ddaanet)" = "$(git -C memory rev-parse HEAD:ddaanet)" ]
+  other_still_staged
+  bring_lost_pin_onto_head
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
   [ "$status" -ne 0 ]
-  [[ "$stderr" == *"stash"* ]]
   follow_printed "$stderr"
-  git -C memory merge-base --is-ancestor "$live_before" live
-  [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
+  lost_pin_reverted
+  other_still_staged
   grep -qF 'a new fact' memory/new-fact.md
 }
 

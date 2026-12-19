@@ -19,11 +19,12 @@ gitlore_revert_lost_pin() {
     echo "gitlore: a merge is prepared in the memory store or a tier; land or abort it before reverting. Nothing was reverted." >&2
     return 1
   fi
-  if gitlore_staged_gitlink_refusal "$mempath" "Nothing was reverted." >&2; then
+  if gitlore_staged_gitlink_refusal "$mempath" "$tier" "Nothing was reverted." >&2; then
     return 1
   fi
   # The tiers' worktrees are left out: the lost tier is checked out off the
   # commit memory records by definition, and a revert writes no tier's worktree.
+  # Another tier's staged gitlink is not: the revert refuses over it.
   if gitlore_memory_has_changes "$mempath"; then
     # A commit cannot clean the tree: it yields where the take would refuse for
     # uncommitted changes, so the remedy sets the changes aside instead. The revert

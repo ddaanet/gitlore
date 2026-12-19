@@ -103,20 +103,28 @@ The remedy is per level.
   by popping with `--index` the entry carrying that tag, run whether or not the
   steps before it went through, so a push that saved nothing (it can fail, as
   over an intent-to-add file) restores nothing and never takes an older stash.
-  Every path in the printed commands is `%q`-quoted. No command is run for the
-  user, and `revert-pin` over the remote state refuses with the same
-  fast-forward rather than saying there is nothing to revert; over the local
-  `live` state it refuses with the checkout and its own command again, inside
-  the set-aside and restore over memory's changes, not with `/gitlore:merge`,
-  whose catch-up refuses that pin.
+  That stash carries another tier's staged gitlink, and an uncommitted
+  `/gitlore:add-tier` mount with its `.gitmodules` entry, while the tier
+  worktrees stay where they are; a mounted tier set aside this way is an
+  untracked nested repository until the restore, which `revert-pin` does not
+  count as a change. Where other tiers' staged gitlinks are the only change, the
+  stash would save nothing, so the sequence unstages them with `reset` and
+  restages each at its commit with `update-index --cacheinfo`. Every path in the
+  printed commands is `%q`-quoted. The printed commands target bash; fish is
+  unsupported. No command is run for the user, and `revert-pin` over the remote
+  state refuses with the same fast-forward rather than saying there is nothing
+  to revert; over the local `live` state it refuses with the checkout and its
+  own command again, inside the set-aside and restore over memory's changes, not
+  with `/gitlore:merge`, whose catch-up refuses that pin.
 
-  When memory's index stages a tier gitlink other than the one its `HEAD`
-  records, an added or removed one included (`:<tier>` against `HEAD:<tier>`),
-  `/gitlore:resolve` reports the lost pin with no sequence and `revert-pin`
-  refuses ahead of every check but the checkout and mid-merge ones: each names
-  the staged tiers, offers `/gitlore:commit` for a staged change that is wanted
-  or `git -C <memory> reset -q -- <tier>…` to drop it, then `/gitlore:resolve`
-  again, and changes nothing (D106).
+  When memory's index stages the lost tier's own gitlink at another commit than
+  its `HEAD` records, an added or removed one included (`:<tier>` against
+  `HEAD:<tier>`), `/gitlore:resolve` reports that lost pin with no sequence and
+  `revert-pin` refuses ahead of every check but the checkout and mid-merge ones:
+  each names the tier, offers `/gitlore:commit` for a staged change that is
+  wanted or `git -C <memory> reset -q -- <tier>` to drop it, then
+  `/gitlore:resolve` again, and changes nothing (D106). The check is per tier:
+  of two lost pins, one staged, the other still gets its sequence.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -136,11 +144,12 @@ alive afterwards sits ahead of the reverted pin, and the compose re-adopts its
 lines. It refuses, saying why and changing nothing, when
 
 - the tier is not checked out, or a store is mid-merge, or memory's index stages
-  a tier gitlink its `HEAD` does not record (above), or memory has uncommitted
-  changes (a tier's worktree is excepted, since the lost tier is off the
-  recorded commit by definition and a revert writes no tier's worktree); the
-  uncommitted-changes refusal prints the set-aside, the checkout of `live` when
-  `HEAD` is behind a `live` that records the lost pin, the revert and the
+  that tier at a gitlink its `HEAD` does not record (above), or memory has
+  uncommitted changes, another tier's staged gitlink included (a tier's worktree
+  is excepted, since the lost tier is off the recorded commit by definition and
+  a revert writes no tier's worktree, and so is an untracked nested repository);
+  the uncommitted-changes refusal prints the set-aside, the checkout of `live`
+  when `HEAD` is behind a `live` that records the lost pin, the revert and the
   restore, the same commands the report prints, since a memory commit yields
   where the take would refuse for uncommitted changes (D50) and so cannot clean
   the tree, and says the restore runs whether or not the lines before it went
@@ -194,16 +203,16 @@ the condition and one plain git command back to a covered state, never a
 special-cased remedy of its own. My human partner's call: support the common
 states, failsafe on the uncommon ones rather than piling up esoteric cases.
 
-The staged tier gitlink is the instance. gitlore's flows rarely leave one: a
-take lands its staged moves in its bookkeeping commit (D88), the commit path
-stages each gitlink as its commit lands (D50), and only `/gitlore:add-tier`
-leaves one until the next commit. `git stash` cannot save one staged alone, so
-carrying it across the repair needs an unstage and a restage of its own; and a
-restage puts back whatever was staged, so where that is the lost pin the next
-`/gitlore:resolve` reports it again and `revert-pin` sets it aside, finds
-nothing to revert and restores it, a loop. The condition is `:<tier>` differing
-from `HEAD:<tier>`; the way back is `/gitlore:commit` or a `reset` of the tier
-path, after which the tagged stash covers whatever else is uncommitted.
+The staged tier gitlink is the instance, and whose it is decides. Another tier's
+is common: a take over uncommitted memory leaves the moves it takes staged until
+the next memory commit (D88), and `/gitlore:add-tier` over pending work leaves
+its mount staged. So the remedies carry it across the repair, in the tagged
+stash, or by an unstage and a restage when it is staged alone, which `git stash`
+cannot save. The lost tier's own is refused: a restage puts back whatever was
+staged, so where that is the lost pin the next `/gitlore:resolve` reports it
+again and `revert-pin` sets it aside, finds nothing to revert and restores it, a
+loop. The condition is `:<tier>` differing from `HEAD:<tier>` for the lost tier;
+the way back is `/gitlore:commit` or a `reset` of the tier path.
 
 ## Rejected alternatives
 
