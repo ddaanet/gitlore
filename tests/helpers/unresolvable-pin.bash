@@ -6,7 +6,7 @@
 #
 # $stderr and $output are bats' `run` captures; shellcheck cannot see them. The
 # fixtures leave $lost, $tier_remote, $memory_remote, $gitlink_before,
-# $staged_pin, $live_before and $recording for the @test bodies that load this file.
+# $staged_pin, $recorded_pin, $live_before and $recording for the @test bodies that load this file.
 # shellcheck disable=SC2154,SC2034
 
 # shellcheck source=tests/helpers/gh-mock.bash
@@ -164,6 +164,13 @@ lost_pin_beside_a_staged_take() {
   git -C memory diff --cached --quiet --ignore-submodules=none -- ddaanet
 }
 
+# Another checkout takes a fresh body-only move of `other` and publishes the
+# memory commit recording it. Leaves $recorded_pin.
+other_checkout_records_a_move() {
+  recorded_pin=$(upstream_tier_move other body)
+  memory_remote_records other "$recorded_pin" >/dev/null
+}
+
 # lost_pin_beside_a_staged_take, the same take having moved ddaanet too: the
 # lost tier's own gitlink is staged, at a commit the tier holds.
 # Args: $1 = `line` or `body`, what the moves carry.
@@ -181,9 +188,12 @@ lost_pin_under_its_own_staged_take() {
 # commit that changes no index line while ddaanet's remote was out of reach: the
 # take stages the move and commits nothing, and that gitlink is memory's only
 # change. A stash of the user's own sits in memory. Leaves $staged_pin.
+# Args: $1 = `recorded` when memory's remote already records an earlier move of
+# `other`, left in $recorded_pin.
 lost_pin_beside_a_take_staged_alone() {
   local url
   remote_only_lost_pin ddaanet other
+  [ "${1-}" != recorded ] || other_checkout_records_a_move
   printf 'mine\n' > memory/mine.md
   git -C memory stash push -q -u -m "the user's own"
   staged_pin=$(upstream_tier_move other body)
@@ -250,6 +260,35 @@ other_still_staged() {
   }
   [ "$(git -C memory rev-parse live:other)" = "$(git -C memory rev-parse "$live_before:other")" ]
   [ "$(git -C memory/other rev-parse HEAD)" = "$staged_pin" ]
+}
+
+# The repair kept memory's own record of `other`, $recorded_pin, in HEAD and the
+# index. With the tier's worktree still where the dropped move left it, a commit
+# through gitlore-commit aborts rather than record that older commit; after the
+# take the report names, the same commit lands and keeps the record.
+other_recorded_pin_kept() {
+  local ref before
+  [ "$(git -C memory/other rev-parse HEAD)" = "$staged_pin" ]
+  for ref in HEAD:other :other; do
+    [ "$(git -C memory rev-parse "$ref")" = "$recorded_pin" ] || {
+      printf '%s moved off the recorded commit:\n%s\n' "$ref" "$(git -C memory status --short)" >&2
+      return 1
+    }
+  done
+  before=$(git -C memory rev-parse HEAD)
+  printf 'one more fact\n' > memory/one-more.md
+  run ! commit_one_more_fact
+  [ "$(git -C memory rev-parse HEAD)" = "$before" ]
+  [ "$(git -C memory rev-parse :other)" = "$recorded_pin" ]
+  bash "$PLUGIN_ROOT/scripts/merge-memory.sh" >&2
+  commit_one_more_fact >&2
+  git -C memory cat-file -e live:one-more.md
+  [ "$(git -C memory rev-parse live:other)" = "$recorded_pin" ]
+  [ "$(git -C memory/other rev-parse HEAD)" = "$recorded_pin" ]
+}
+
+commit_one_more_fact() {
+  printf '== memory ==\nmemory: one more fact\n' | bash "$PLUGIN_ROOT/bin/gitlore-commit"
 }
 
 # The add-tier mount of `fresh` is whole: gitlink and `.gitmodules` entry staged,

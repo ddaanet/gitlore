@@ -203,6 +203,44 @@ remote_only_lost_pin_over_staged_changes() {
   grep -qF 'a new fact' memory/new-fact.md
 }
 
+# The commit the sequence brings HEAD to can itself record another tier's move:
+# that record wins over the gitlink staged here, which is dropped.
+
+@test "/gitlore:resolve over another tier's move staged alone, which memory's remote records further on, prints commands that keep the remote's record" {
+  lost_pin_beside_a_take_staged_alone
+  other_checkout_records_a_move
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)"
+  lost_pin_reverted
+  other_recorded_pin_kept
+}
+
+@test "/gitlore:resolve over a new fact and another tier's move, which memory's remote records further on, prints commands that restore the fact and keep the remote's record" {
+  lost_pin_beside_a_staged_take body
+  other_checkout_records_a_move
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)" || true
+  lost_pin_reverted
+  [ -f memory/new-fact.md ] || { printf 'the new fact is left in the stash\n' >&2; return 1; }
+  [ -z "$(git -C memory stash list)" ]
+  other_recorded_pin_kept
+}
+
+@test "/gitlore:resolve drops another tier's staged move newer than the one memory's remote records, saying so, and a take brings it back" {
+  lost_pin_beside_a_take_staged_alone recorded
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  [[ "$(said)" == *"drop the staged gitlink of other,"*"run /gitlore:merge"* ]] || { printf 'resolve does not say the move is dropped:\n%s\n' "$(said)" >&2; return 1; }
+  [[ "$(said)" != *"restore the changes"* ]] || { printf 'resolve announces a restore it does not print:\n%s\n' "$(said)" >&2; return 1; }
+  follow_printed "$(said)"
+  lost_pin_reverted
+  [ "$(git -C memory rev-parse :other)" = "$recorded_pin" ]
+  bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  [ "$(git -C memory rev-parse live:other)" = "$staged_pin" ]
+}
+
 # An intent-to-add file makes `git stash push` fail and save nothing, and a pop
 # run anyway takes the user's own older stash instead.
 @test "the fast-forward /gitlore:resolve prints over a change stash cannot save, followed verbatim, leaves the user's own stash and the tree alone" {

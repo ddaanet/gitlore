@@ -10,7 +10,7 @@
 # Returns 1 after saying why on stderr when nothing was reverted.
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_revert_lost_pin() {
-  local mempath="$1" tier="$2" lost rec parents head live msg paths repo root rc step ff
+  local mempath="$1" tier="$2" lost rec parents head live msg paths repo root rc step ff target restore
   if [ ! -e "$mempath/$tier/.git" ]; then
     echo "gitlore: tier '$tier' is not checked out in $mempath, so whether it holds its recorded commit cannot be told; nothing was reverted." >&2
     return 1
@@ -31,16 +31,18 @@ gitlore_revert_lost_pin() {
     # step can still refuse on a later check, so the restore runs either way.
     repo=$(git rev-parse --show-toplevel)
     root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
-    gitlore_set_aside_lines "$mempath" "pop --index"
     # Over a lost gitlink on a local `live` ahead of HEAD the revert refuses
     # until HEAD is on `live`, and that checkout refuses over the changes, so it
     # runs inside the set-aside. A failed fetch leaves it to the revert's report.
-    step="revert" ff=""
+    step="revert" ff="" target=HEAD
     if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live) && [ -n "$lost" ]; then
-      step="bring HEAD onto live, revert"
+      step="bring HEAD onto live, revert" target=refs/heads/live
       ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
     fi
-    echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, ${step}, then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs; it pops only the stash the first line made, and nothing when that line saved nothing. After a revert the restore can conflict with what the revert undoes, so review the result. Nothing was reverted.
+    gitlore_set_aside_lines "$mempath" "pop --index" "$target"
+    restore=""
+    [ -z "$GITLORE_RESTORE" ] || restore=", then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs; it pops only the stash the first line made, and nothing when that line saved nothing. After a revert the restore can conflict with what the revert undoes, so review the result"
+    echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, ${step}${restore}. Nothing was reverted.
 ${GITLORE_ASIDE}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${GITLORE_RESTORE}" >&2
     return 1
   fi

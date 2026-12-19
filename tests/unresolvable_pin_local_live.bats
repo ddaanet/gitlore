@@ -19,8 +19,9 @@ load helpers/unresolvable-pin
 # A memory commit on the local `live` only, recording tier ddaanet at a commit no
 # repository holds, with HEAD left at the commit before it and memory's remote
 # never given it. Leaves $lost, $recording, $live_before and $gitlink_before.
+# Args: the mounted tiers, ddaanet among them (default "ddaanet").
 local_live_only_lost_pin() {
-  take_base_store
+  take_base_store "$@"
   live_before=$(git -C memory rev-parse live)
   gitlink_before=$(git -C memory rev-parse :ddaanet)
   lost=$(unpublished_tier_commit ddaanet)
@@ -150,4 +151,57 @@ head_and_live_record_lost_pin() {
   [[ "$(said)" == *"${lost:0:12}"* ]] || { printf 'resolve never names %s:\n%s\n' "${lost:0:12}" "$(said)" >&2; return 1; }
   follow_printed "$(said)"
   reverted
+}
+
+# local_live_only_lost_pin over a fact nobody committed, after a take moved tier
+# `other` and left the move staged; then the store's other checkout commits a
+# further move of it onto the local `live`. Leaves $staged_pin and $recorded_pin.
+local_live_moves_another_tier() {
+  local index="$BATS_TEST_TMPDIR/live.index" tree
+  local_live_only_lost_pin ddaanet other
+  staged_pin=$(upstream_tier_move other body)
+  printf 'a new fact\n' > memory/new-fact.md
+  bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  [ "$(git -C memory rev-parse :other)" = "$staged_pin" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
+  recorded_pin=$(upstream_tier_move other body)
+  GIT_INDEX_FILE="$index" git -C memory read-tree live
+  GIT_INDEX_FILE="$index" git -C memory update-index --cacheinfo "160000,$recorded_pin,other"
+  tree=$(GIT_INDEX_FILE="$index" git -C memory write-tree)
+  git -C memory update-ref refs/heads/live "$(git -C memory commit-tree "$tree" -p live -m "take other further on")"
+}
+
+@test "/gitlore:resolve over another tier's staged move, which the local live records further on, prints commands that keep the record of live" {
+  local_live_moves_another_tier
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  [ "$status" -ne 0 ]
+  follow_printed "$(said)" || true
+  reverted
+  [ -f memory/new-fact.md ] || { printf 'the new fact is left in the stash\n' >&2; return 1; }
+  [ -z "$(git -C memory stash list)" ]
+  other_recorded_pin_kept
+}
+
+@test "revert-pin over another tier's staged move, which the local live records further on, prints commands that keep the record of live" {
+  local_live_moves_another_tier
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr" || true
+  reverted
+  [ -f memory/new-fact.md ] || { printf 'the new fact is left in the stash\n' >&2; return 1; }
+  [ -z "$(git -C memory stash list)" ]
+  other_recorded_pin_kept
+}
+
+@test "revert-pin over another tier's move staged alone, which the local live records further on, prints commands that keep the record of live and announces no restore" {
+  local_live_moves_another_tier
+  # The user gives up the fact, which leaves the move staged alone.
+  rm memory/new-fact.md
+  [ "$(git -C memory diff --cached --name-only --ignore-submodules=none)" = other ]
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [[ "$stderr" != *"restore them"* ]] || { printf 'revert-pin announces a restore it does not print:\n%s\n' "$stderr" >&2; return 1; }
+  follow_printed "$stderr"
+  reverted
+  other_recorded_pin_kept
 }

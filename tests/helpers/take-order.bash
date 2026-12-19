@@ -32,13 +32,14 @@ take_base_store() {
 }
 
 # Publish a memory commit that records tier $1 at commit $2 and carries root
-# line $3, on top of the memory remote's `live`. The sha goes to stdout.
+# line $3 when given, on top of the memory remote's `live`. The sha goes to
+# stdout.
 memory_remote_records() {
-  local tier="$1" sha="$2" line="$3" work out
+  local tier="$1" sha="$2" line="${3-}" work out
   work="$(mktemp -d "$TMP_REPO/mwork.XXXXXX")"
   scratch_clone "$MEMORY_REMOTE" "$work" live || return 1
   git -C "$work" update-index --cacheinfo "160000,$sha,$tier" || return 1
-  printf '%s\n' "$line" >> "$work/MEMORY.md"
+  [ -z "$line" ] || printf '%s\n' "$line" >> "$work/MEMORY.md"
   git -C "$work" add MEMORY.md || return 1
   git -C "$work" commit -qm "other checkout records $tier" || return 1
   git -C "$work" push -q origin live || return 1

@@ -35,6 +35,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   lines before it went through and pops only the stash the first line made,
   none when that line saved nothing. When the only changes are other tiers'
   staged gitlinks, the first line unstages them and the last restages them.
+  When the commit the sequence brings HEAD to records one of those tiers at
+  another commit than HEAD does, its staged gitlink is dropped instead of
+  restored: a line ahead of the commands names the tier. Relay it, and once the
+  revert is done run `/gitlore:merge`, which takes the tier's latest.
   When memory's index stages the lost tier's own gitlink at a commit
   its HEAD does not record, no sequence follows that tier's report: a line naming
   the tier comes instead, with a `reset` line that drops it. Ask the user

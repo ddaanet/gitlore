@@ -134,37 +134,48 @@ gitlore_catch_up_to_live_line() {
 
 # The verbatim commands that set memory's changes aside before a sequence and
 # restore them after it: GITLORE_ASIDE, ending in a newline, and
-# GITLORE_RESTORE, opening with one. Alongside other changes a stash carries a
-# staged tier gitlink in its index tree, an added one with its `.gitmodules`
-# entry; with nothing else to save it saves nothing. So gitlinks staged alone are
-# unstaged instead, and restaged at the commits they were staged at. Neither
-# writes a tier's worktree. The stash is pushed under a message unique to this
-# report and the restore pops the entry carrying it, so when the push saved
-# nothing the restore pops nothing, never an older stash. The caller has refused
-# a staged gitlink of the lost tier (gitlore_staged_gitlink_refusal).
+# GITLORE_RESTORE, opening with one, or empty when nothing is restored. A tier
+# gitlink staged where the sequence's target records another than HEAD does is
+# dropped, named in a line ahead of the commands: the target's wins, and a take
+# brings the tier's latest. Alongside other changes a stash carries the other
+# staged gitlinks in its index tree, an added one with its `.gitmodules` entry;
+# with nothing else to save it saves nothing, so gitlinks staged alone are
+# unstaged, and restaged at the commits they were staged at. Neither writes a
+# tier's worktree. The stash is pushed under a message unique to this report and
+# the restore pops the entry carrying it, so when the push saved nothing the
+# restore pops nothing, never an older stash. The caller has refused a staged
+# gitlink of the lost tier (gitlore_staged_gitlink_refusal).
 # Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
-# `pop --index`).
+# `pop --index`), $3 = the target, the commit the sequence brings HEAD to.
 gitlore_set_aside_lines() {
-  local mempath="$1" pop="$2" enter mem meta path nmode nsha tag
-  local unstage="" restage=""
-  enter="cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
+  local mempath="$1" pop="$2" target="$3" enter mem meta path quoted nmode nsha tag
+  local unstage="" restage="" drop=""
+  enter="gitlore:   cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
   mem=$(printf '%q' "$mempath")
-  if gitlore_memory_has_file_changes "$mempath"; then
-    tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
-    GITLORE_ASIDE="gitlore:   $enter && git -C $mem stash push -u -m $tag"$'\n'
-    GITLORE_RESTORE=$'\n'"gitlore:   $enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
-    return 0
-  fi
   # Each record is `:<mode> <mode> <sha> <sha> <status>` and the path, both
   # NUL-terminated; the first carries no path, so splitting it is safe.
   while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
     read -r _ nmode _ nsha _ <<<"$meta"
     [ "$nmode" = 160000 ] || continue
-    unstage="$unstage $(printf '%q' "$path")"
-    restage="$restage --cacheinfo 160000,$nsha,$(printf '%q' "$path")"
+    quoted=$(printf '%q' "$path")
+    if git -C "$mempath" diff --quiet --ignore-submodules=none HEAD "$target" -- ":(literal)$path"; then
+      unstage="$unstage $quoted"
+      restage="$restage --cacheinfo 160000,$nsha,$quoted"
+    else
+      drop="$drop $quoted"
+    fi
   done < <(git -C "$mempath" diff-index --cached -z --ignore-submodules=none HEAD --)
-  GITLORE_ASIDE="gitlore:   $enter && git -C $mem reset -q --$unstage"$'\n'
-  GITLORE_RESTORE=$'\n'"gitlore:   $enter && git -C $mem update-index --add$restage"
+  GITLORE_ASIDE="" GITLORE_RESTORE=""
+  [ -z "$drop" ] || GITLORE_ASIDE="gitlore: the lines below drop the staged gitlink of${drop}, which memory's newer commits record at another commit; run /gitlore:merge after them, which takes the tier's latest."$'\n'
+  if gitlore_memory_has_file_changes "$mempath"; then
+    tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
+    [ -z "$drop" ] || GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop"$'\n'
+    GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
+    GITLORE_RESTORE=$'\n'"$enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
+    return 0
+  fi
+  GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop$unstage"$'\n'
+  [ -z "$restage" ] || GITLORE_RESTORE=$'\n'"$enter && git -C $mem update-index --add$restage"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -225,7 +236,7 @@ gitlore_unresolvable_tier_report() {
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 repo root revert source who step ff rc
-  local memfetch=ok stash="" pop="" restore="" refusal
+  local memfetch=ok stash="" pop="" restore="" refusal target
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
   gitlore_fetch_memory_live "$mempath" || memfetch=failed
@@ -271,8 +282,10 @@ gitlore_resolve_check_pins() {
       revert=$'\n'"$refusal"
     else
       step="" ff="" stash="" pop="" restore=""
+      target=refs/heads/live
       case "$source" in
         remote)
+          target=refs/remotes/origin/live
           step="bring memory's live and HEAD to the remote's, then "
           ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
           ;;
@@ -286,9 +299,9 @@ gitlore_resolve_check_pins() {
       # revert-pin's own uncommitted-changes remedy does.
       if [ "$source" != local ] && gitlore_memory_has_changes "$mempath"; then
         step="set memory's uncommitted changes aside, ${step}"
-        restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
-        gitlore_set_aside_lines "$mempath" "pop --index"
+        gitlore_set_aside_lines "$mempath" "pop --index" "$target"
         stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
+        [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
       fi
       revert="
 gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
