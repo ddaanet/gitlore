@@ -128,14 +128,15 @@ printed_drop() {
   printf '%s\n' "$1" | sed -n 's/.* drop that entry with: \(cd .*\)$/\1/p'
 }
 
-# The message names the kept entry, what to do before dropping it, and the
-# command, which drops that entry alone. Args: $1 = the text, then the entries
+# The message names the kept entry, the user's own changes in it by their base,
+# what to do before dropping it, and the command, which drops that entry alone. Args: $1 = the text, then the entries
 # left afterwards.
 kept_entry_drops() {
   local text="$1" drop
   shift
   [[ "$text" == *"conflict markers"* ]] || { printf 'no word of the conflict markers:\n%s\n' "$text" >&2; return 1; }
   [[ "$text" == *"git add"* ]] || { printf 'no word of staging the resolved files:\n%s\n' "$text" >&2; return 1; }
+  [[ "$text" == *"from stash@{n}^1 to stash@{n}^2 "*"from stash@{n}^1 to stash@{n} "*"stash@{n}^3"* ]] || { printf 'no word of the base the changes are read from:\n%s\n' "$text" >&2; return 1; }
   [[ "$text" == *"unstaged"* ]] || { printf 'no word that staged edits come back unstaged:\n%s\n' "$text" >&2; return 1; }
   drop=$(printed_drop "$text")
   [ -n "$drop" ] || { printf 'no command drops the kept entry:\n%s\n' "$text" >&2; return 1; }
@@ -149,6 +150,18 @@ kept_entry() {
   entry=$(git -C memory stash list --format='%gd %gs' | sed -n 's/^\(stash@{[0-9]*}\) .*gitlore-resolve-.*/\1/p')
   [ -n "$entry" ] || { printf 'no entry was kept; memory holds:\n%s\n' "$(git -C memory status --short)" >&2; return 1; }
   printf '%s\n' "$entry"
+}
+
+# What the skill reference's `git -C <memory> $1` commands print for the kept
+# entry, run as written there. Args: $1 = the git subcommand, $2 = how many such
+# commands the reference holds.
+reference_reads() {
+  local cmds entry
+  entry=$(kept_entry) || return 1
+  cmds=$(sed -n "s/^ *\\(git -C <memory> $1 .*\\)\$/\\1/p" "$PLUGIN_ROOT/skills/resolve/references/pin-and-abort.md")
+  [ "$(printf '%s' "$cmds" | grep -c .)" -eq "$2" ] || { printf 'the reference does not hold %s %s command(s):\n%s\n' "$2" "$1" "$cmds" >&2; return 1; }
+  cmds=${cmds//<memory>/memory}
+  bash -ec "${cmds//<entry>/$entry}"
 }
 
 # Do what the message $1 asks over a conflict in root's index, and no more: take
@@ -300,8 +313,13 @@ nearby_line_in_markers() {
   [ "$(cat memory/same.md)" = theirs ]
   grep -qF 'a new fact' memory/new-fact.md
   stash_subjects_are gitlore-resolve
+  # The set-aside version is among the changes to bring back, and memory's file
+  # stays the one the repair brought.
+  untracked=$(reference_reads ls-tree 1)
+  grep -qxF same.md <<<"$untracked"
   [ "$(git -C memory show 'stash@{0}^3:same.md')" = ours ]
-  [[ "$text" == *"untracked files"*"^3"* ]] || { printf 'the message does not say where the file is:\n%s\n' "$text" >&2; return 1; }
+  [ "$(cat memory/same.md)" = theirs ]
+  kept_entry_drops "$text"
 }
 
 @test "revert-pin's restore and its drop line, over paths holding a \$, run through bash as printed" {
@@ -351,6 +369,26 @@ nearby_line_in_markers() {
   [ "$(git -C memory rev-parse "$entry^2:other")" = "$staged_pin" ]
   [[ "$text" == *"gitlink"*"unstaged"* ]] || { printf 'the message does not say a gitlink can come back unstaged:\n%s\n' "$text" >&2; return 1; }
   kept_entry_drops "$text"
+}
+
+@test "the changes read from a kept entry's base are the user's own, without the lost pin and index line the entry also holds" {
+  lost_pin_on_head_near_a_staged_line
+  reword_nearby_line "the wording after it"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  follow_printed "$stderr"
+  lost_pin_reverted
+  # The snapshot holds what the revert removed, so it differs from memory by it.
+  entry=$(kept_entry)
+  [ "$(git -C memory rev-parse "$entry^2:ddaanet")" = "$lost" ]
+  grep -qF '(ddaanet/lost.md)' <<<"$(git -C memory show "$entry^2:MEMORY.md")"
+  run ! grep -qF '(ddaanet/lost.md)' memory/MEMORY.md
+  # Without the context lines, which can show the lost one.
+  changes=$(reference_reads diff 2 | grep '^[-+]')
+  grep -qxF -- '+- [nearby](nearby.md) — the staged wording' <<<"$changes"
+  grep -qxF -- '+- [nearby](nearby.md) — the wording after it' <<<"$changes"
+  grep -qxF -- "+Subproject commit $staged_pin" <<<"$changes"
+  run ! grep -F -e "$lost" -e '(ddaanet/lost.md)' -e 'b/ddaanet' <<<"$changes"
 }
 
 @test "a conflicted restore settled as its message says lets the next set-aside and restore through" {

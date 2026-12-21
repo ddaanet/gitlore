@@ -118,19 +118,26 @@ The remedy is per level.
   untracked files are already back, and the apply refuses over the unmerged
   index (`needs merge`) and changes nothing. An untracked file the repair also
   brought stays the repair's (`already exists`), and the set-aside version is
-  only in the entry. A line ahead of the commands states that rule, names the
-  entry by its tag, and gives the acts in order: resolve the markers and
-  `git add` those files, since the next set-aside and checkout refuse over an
-  unmerged index; compare memory with the entry and restore or restage what is
-  missing; then run the command that drops it. That command finds the entry by
-  its tag too, and fails, dropping nothing, when no entry carries it. Another
-  tier's staged gitlink yields to the commit the sequence brings `HEAD` to: when
-  that commit records the tier at another gitlink than `HEAD` does, the first
-  command unstages the staged one, nothing restores it, and a line ahead of the
-  commands names the tier and says `/gitlore:merge` takes its latest. Any other
-  staged gitlink is set aside and restored: the stash carries it, and an
-  uncommitted `/gitlore:add-tier` mount with its `.gitmodules` entry, while the
-  tier worktrees stay where they are; a mounted tier set aside this way is an
+  only in the entry. The entry is a snapshot from before the repair, so it also
+  differs from memory by what the repair did: where `HEAD` recorded the lost
+  pin, it still holds the lost gitlink and the lost index line. Only the user's
+  own changes in it are brought back, and those are its differences from its
+  base: `<entry>^1` to `<entry>^2` for what was staged, `<entry>^1` to `<entry>`
+  for tracked files in the worktree, and all of `<entry>^3` for untracked files.
+  A line ahead of the commands states that rule, names the entry by its tag, and
+  gives the acts in order: resolve the markers and `git add` those files, since
+  the next set-aside and checkout refuse over an unmerged index; merge each of
+  those changes that is missing into memory as it is now, copying no file or
+  gitlink over because it differs, and restage what came back unstaged; then run
+  the command that drops it. That command finds the entry by its tag too, and
+  fails, dropping nothing, when no entry carries it. Another tier's staged
+  gitlink yields to the commit the sequence brings `HEAD` to: when that commit
+  records the tier at another gitlink than `HEAD` does, the first command
+  unstages the staged one, nothing restores it, and a line ahead of the commands
+  names the tier and says `/gitlore:merge` takes its latest. Any other staged
+  gitlink is set aside and restored: the stash carries it, and an uncommitted
+  `/gitlore:add-tier` mount with its `.gitmodules` entry, while the tier
+  worktrees stay where they are; a mounted tier set aside this way is an
   untracked nested repository until the restore, which `revert-pin` does not
   count as a change. Where other tiers' staged gitlinks are the only change, the
   stash would save nothing, so the sequence unstages them with `reset` and
