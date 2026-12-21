@@ -32,19 +32,27 @@ it, and the resolver does not say the state is healthy. Three shapes:
   `live` first, then the revert. Over memory's
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
-  lines before it went through and pops only the stash the set-aside made,
-  none when it saved nothing. The restore tries `stash pop --index`, then a
-  plain `stash pop` of the same entry, so an error from the first is settled
-  when the second goes through; staged edits can then come back unstaged. When
-  the restore line fails, git keeps the stash entry. Resolve the conflict markers
-  in the files `git status` lists as unmerged; `needs merge` from the second pop
-  means the first one already brought the changes back into those files. For a
-  file git says `already exists`, the set-aside version is only in the entry:
-  read it with `git -C <memory> show '<entry>^3:<path>'`, `<entry>` being the
-  `stash@{n}` that `git -C <memory> stash list` shows beside the tag the report
-  names, and merge it into the file. Once every change is back, run the command
-  the report gives after `drop that entry with:`; run it only when an entry was
-  kept. When the only changes are other tiers'
+  lines before it went through and restores only the stash the set-aside made,
+  none when it saved nothing. The restore tries `stash pop --index`, then
+  `stash apply` of the same entry. When the first fails, git keeps the entry,
+  even when the second goes through: it holds everything as it was set aside, and
+  what was staged, a tier's gitlink included, can come back unstaged. `<entry>`
+  is the `stash@{n}` that `git -C <memory> stash list` shows beside the tag the
+  report names; no such line means nothing was kept. Over a kept entry, in order:
+
+  1. Resolve the conflict markers in the files `git status` lists as unmerged,
+     and run `git -C <memory> add <file>` on each: the next repair fails over an
+     unresolved one. `needs merge` from the second command means the first one
+     already brought the changes back into those files.
+  2. Compare memory with the entry: the staged version of a file is
+     `git -C <memory> show '<entry>^2:<path>'`, a staged gitlink is
+     `git -C <memory> rev-parse '<entry>^2:<tier>'`, and an untracked file, one
+     git says `already exists` included, is
+     `git -C <memory> show '<entry>^3:<path>'`; `^3` exists only when there were
+     untracked files. Restore or restage what is missing.
+  3. Run the command the report gives after `drop that entry with:`.
+
+  When the only changes are other tiers'
   staged gitlinks, the first line unstages them and the last restages them.
   When the commit the sequence brings HEAD to records one of those tiers at
   another commit than HEAD does, its staged gitlink is dropped instead of

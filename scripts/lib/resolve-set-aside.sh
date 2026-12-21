@@ -51,11 +51,13 @@ gitlore_staged_gitlink_refusal() {
 # with nothing else to save it saves nothing, so gitlinks staged alone are
 # unstaged, and restaged at the commits they were staged at. Neither writes a
 # tier's worktree. The stash is pushed under a message unique to this report and
-# the restore pops the entry carrying it, so when the push saved nothing the
-# restore pops nothing, never an older stash. Git refuses `pop --index` whole
-# over a conflict in the index, so a plain pop follows; it changes nothing where
-# the first conflicted in the worktree. The caller has refused a staged gitlink
-# of the lost tier (gitlore_staged_gitlink_refusal).
+# the restore takes the entry carrying it, so when the push saved nothing the
+# restore takes nothing, never an older stash. Git refuses `pop --index` whole
+# over a conflict in the index, so an apply follows; it changes nothing where
+# the first conflicted in the worktree. An apply and never a pop: it brings back
+# the worktree's version alone, so a dropped entry would take the only copy of a
+# staged version that differs. The caller has refused a staged gitlink of the
+# lost tier (gitlore_staged_gitlink_refusal).
 # Args: $1 = memory worktree path, $2 = the target, the commit the sequence
 # brings HEAD to.
 # shellcheck disable=SC2034 # GITLORE_ASIDE and GITLORE_RESTORE are read by the callers
@@ -83,8 +85,8 @@ gitlore_set_aside_lines() {
     tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
     [ -z "$drop" ] || GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop"$'\n'
     entry="\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1)"
-    GITLORE_ASIDE="gitlore: staged edits can come back unstaged. If the last line reports a conflict or an error, git keeps the stash entry $tag: resolve any conflict markers, recover any file git says already exists, whose set-aside version only that entry holds, then, once every change is back, drop that entry with: ${enter#gitlore:   } && git -C $mem stash drop \"$entry\""$'\n'"$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
-    GITLORE_RESTORE=$'\n'"$enter && r=$entry && { [ -z \"\$r\" ] || git -C $mem stash pop --index \"\$r\" || git -C $mem stash pop \"\$r\"; }"
+    GITLORE_ASIDE="gitlore: if the last line prints an error or a conflict, even when it then goes through, git keeps the stash entry $tag, the stash@{n} beside that tag in memory's stash list. It holds everything as it was set aside: the staged version at stash@{n}^2, and untracked files, if there were any, at stash@{n}^3. What was staged, a tier's gitlink included, can come back unstaged. Resolve any conflict markers and run git add on those files in memory, since an unresolved conflict blocks the next repair; compare memory with the entry and restore or restage what is missing; only then drop that entry with: ${enter#gitlore:   } && git -C $mem stash drop \"$entry\""$'\n'"$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
+    GITLORE_RESTORE=$'\n'"$enter && r=$entry && { [ -z \"\$r\" ] || git -C $mem stash pop --index \"\$r\" || git -C $mem stash apply \"\$r\"; }"
     return 0
   fi
   GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop$unstage"$'\n'
