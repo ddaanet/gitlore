@@ -39,7 +39,7 @@ gitlore_revert_lost_pin() {
       step="bring HEAD onto live, revert" target=refs/heads/live
       ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
     fi
-    gitlore_set_aside_lines "$mempath" "pop --index" "$target"
+    gitlore_set_aside_lines "$mempath" "$target"
     restore=""
     [ -z "$GITLORE_RESTORE" ] || restore=", then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs; it pops only the stash the first line made, and nothing when that line saved nothing. After a revert the restore can conflict with what the revert undoes, so review the result"
     echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, ${step}${restore}. Nothing was reverted.

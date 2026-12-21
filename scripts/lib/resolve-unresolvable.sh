@@ -143,12 +143,14 @@ gitlore_catch_up_to_live_line() {
 # unstaged, and restaged at the commits they were staged at. Neither writes a
 # tier's worktree. The stash is pushed under a message unique to this report and
 # the restore pops the entry carrying it, so when the push saved nothing the
-# restore pops nothing, never an older stash. The caller has refused a staged
-# gitlink of the lost tier (gitlore_staged_gitlink_refusal).
-# Args: $1 = memory worktree path, $2 = the pop subcommand (`pop` or
-# `pop --index`), $3 = the target, the commit the sequence brings HEAD to.
+# restore pops nothing, never an older stash. Git refuses `pop --index` whole
+# over a conflict in the index, so a plain pop follows; it changes nothing where
+# the first conflicted in the worktree. The caller has refused a staged gitlink
+# of the lost tier (gitlore_staged_gitlink_refusal).
+# Args: $1 = memory worktree path, $2 = the target, the commit the sequence
+# brings HEAD to.
 gitlore_set_aside_lines() {
-  local mempath="$1" pop="$2" target="$3" enter mem meta path quoted nmode nsha tag
+  local mempath="$1" target="$2" enter mem meta path quoted nmode nsha tag entry
   local unstage="" restage="" drop=""
   enter="gitlore:   cd $(printf '%q' "$(git rev-parse --show-toplevel)")"
   mem=$(printf '%q' "$mempath")
@@ -170,8 +172,9 @@ gitlore_set_aside_lines() {
   if gitlore_memory_has_file_changes "$mempath"; then
     tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
     [ -z "$drop" ] || GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop"$'\n'
-    GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
-    GITLORE_RESTORE=$'\n'"$enter && r=\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1) && { [ -z \"\$r\" ] || git -C $mem stash $pop \"\$r\"; }"
+    entry="\$(git -C $mem stash list --format='%gd %gs' | grep -F $tag | cut -d' ' -f1)"
+    GITLORE_ASIDE="gitlore: staged edits can come back unstaged. If the last line reports a conflict or an error, git keeps the stash entry $tag: resolve any conflict markers, recover any file git says already exists, whose set-aside version only that entry holds, then, once every change is back, drop that entry with: ${enter#gitlore:   } && git -C $mem stash drop \"$entry\""$'\n'"$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
+    GITLORE_RESTORE=$'\n'"$enter && r=$entry && { [ -z \"\$r\" ] || git -C $mem stash pop --index \"\$r\" || git -C $mem stash pop \"\$r\"; }"
     return 0
   fi
   GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop$unstage"$'\n'
@@ -299,7 +302,7 @@ gitlore_resolve_check_pins() {
       # revert-pin's own uncommitted-changes remedy does.
       if [ "$source" != local ] && gitlore_memory_has_changes "$mempath"; then
         step="set memory's uncommitted changes aside, ${step}"
-        gitlore_set_aside_lines "$mempath" "pop --index" "$target"
+        gitlore_set_aside_lines "$mempath" "$target"
         stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
         [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
       fi

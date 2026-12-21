@@ -100,26 +100,42 @@ The remedy is per level.
   sequence, since the revert refuses off `live` and the catch-up onto it. Over
   memory's uncommitted or staged changes either sequence opens by setting them
   aside with `stash push -u -m <tag>`, the tag unique to the report, and closes
-  by popping with `--index` the entry carrying that tag, run whether or not the
-  steps before it went through, so a push that saved nothing (it can fail, as
-  over an intent-to-add file) restores nothing and never takes an older stash.
-  Another tier's staged gitlink yields to the commit the sequence brings `HEAD`
-  to: when that commit records the tier at another gitlink than `HEAD` does, the
-  first command unstages the staged one, nothing restores it, and a line ahead
-  of the commands names the tier and says `/gitlore:merge` takes its latest. Any
-  other staged gitlink is set aside and restored: the stash carries it, and an
-  uncommitted `/gitlore:add-tier` mount with its `.gitmodules` entry, while the
-  tier worktrees stay where they are; a mounted tier set aside this way is an
-  untracked nested repository until the restore, which `revert-pin` does not
-  count as a change. Where other tiers' staged gitlinks are the only change, the
-  stash would save nothing, so the sequence unstages them with `reset` and
-  restages each one it carries at its commit with `update-index --cacheinfo`.
-  Every path in the printed commands is `%q`-quoted. The printed commands target
-  bash; fish is unsupported. No command is run for the user, and `revert-pin`
-  over the remote state refuses with the same fast-forward rather than saying
-  there is nothing to revert; over the local `live` state it refuses with the
-  checkout and its own command again, inside the set-aside and restore over
-  memory's changes, not with `/gitlore:merge`, whose catch-up refuses that pin.
+  by popping the entry carrying that tag, run whether or not the steps before it
+  went through, so a push that saved nothing (it can fail, as over an
+  intent-to-add file) restores nothing and never takes another stash. The
+  restore tries `stash pop --index`, which brings staged edits back staged, then
+  a plain `stash pop` of the same entry, since git refuses the first whole, with
+  nothing restored, when a staged edit conflicts with what the repair brought.
+  The plain pop brings everything back, staged text edits to tracked files
+  unstaged, with conflict markers where the two sides collide; edits both sides
+  made alike merge without one. When `pop --index` applies the staged half and
+  conflicts in the worktree instead, the conflicted file and the untracked files
+  are already back, and the plain pop refuses over the unmerged index
+  (`needs merge`) and changes nothing. An untracked file the repair also brought
+  stays the repair's (`already exists`), and the set-aside version is only in
+  the entry, at `<entry>^3:<path>`. Git keeps the entry whenever the restore
+  does not go through whole, so a line ahead of the commands says that staged
+  edits can come back unstaged, names the entry by its tag, and gives the
+  command that drops it, to run once the markers are resolved and every change
+  is back. That command finds the entry by its tag too, and fails, dropping
+  nothing, when no entry carries it. Another tier's staged gitlink yields to the
+  commit the sequence brings `HEAD` to: when that commit records the tier at
+  another gitlink than `HEAD` does, the first command unstages the staged one,
+  nothing restores it, and a line ahead of the commands names the tier and says
+  `/gitlore:merge` takes its latest. Any other staged gitlink is set aside and
+  restored: the stash carries it, and an uncommitted `/gitlore:add-tier` mount
+  with its `.gitmodules` entry, while the tier worktrees stay where they are; a
+  mounted tier set aside this way is an untracked nested repository until the
+  restore, which `revert-pin` does not count as a change. Where other tiers'
+  staged gitlinks are the only change, the stash would save nothing, so the
+  sequence unstages them with `reset` and restages each one it carries at its
+  commit with `update-index --cacheinfo`. Every path in the printed commands is
+  `%q`-quoted. The printed commands target bash; fish is unsupported. No command
+  is run for the user, and `revert-pin` over the remote state refuses with the
+  same fast-forward rather than saying there is nothing to revert; over the
+  local `live` state it refuses with the checkout and its own command again,
+  inside the set-aside and restore over memory's changes, not with
+  `/gitlore:merge`, whose catch-up refuses that pin.
 
   When memory's index stages the lost tier's own gitlink at another commit than
   its `HEAD` records, an added or removed one included (`:<tier>` against
@@ -214,8 +230,8 @@ its mount staged. So the remedies carry it across the repair, in the tagged
 stash, or by an unstage and a restage when it is staged alone, which `git stash`
 cannot save, unless the commit the repair brings `HEAD` to records that tier at
 another gitlink than `HEAD` does. There the incoming record wins and the staged
-move is dropped: putting it back would move the pin backward, or fail the
-stash's restore whole. Which of the two is newer is not compared, since
+move is dropped: putting it back would move the pin backward, or conflict in the
+stash's restore. Which of the two is newer is not compared, since
 `/gitlore:merge` takes the tier's latest again. The lost tier's own is refused:
 a restage puts back whatever was staged, so where that is the lost pin the next
 `/gitlore:resolve` reports it again and `revert-pin` sets it aside, finds
