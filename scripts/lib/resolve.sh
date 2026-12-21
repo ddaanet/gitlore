@@ -35,6 +35,9 @@
 #                            and /gitlore:resolve's check
 #   resolve-unresolvable-parent.sh
 #                            the same for the parent's pin on memory
+#   resolve-set-aside.sh    memory's uncommitted changes around a lost-pin
+#                            repair: the staged-gitlink refusal and the printed
+#                            set-aside and restore lines
 #   resolve-revert-pin.sh   revert-pin: revert the memory commit that recorded
 #                            a tier at a commit no repository holds
 # shellcheck disable=SC1091
@@ -73,6 +76,8 @@ source "${BASH_SOURCE[0]%/*}/resolve-adopt-report.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-unresolvable.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-unresolvable-parent.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-set-aside.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-revert-pin.sh"
 
