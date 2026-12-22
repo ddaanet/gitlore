@@ -57,15 +57,17 @@ reword_nearby_line() {
 }
 
 # A lost pin only memory's remote records, on a commit that also mounts `fresh`,
-# beside the same mount staged here and a new fact: the revert step refuses, and
-# the restore conflicts in root's index. Leaves $staged_pin.
+# beside the same mount staged here and a new fact: the revert step refuses, on
+# a root fact the recording commit added and a later commit edited, and the
+# restore conflicts in root's index. Leaves $staged_pin.
 lost_pin_beside_a_mount_committed_elsewhere() {
   take_base_store
-  second_checkout_records_a_lost_pin
+  second_checkout_records_a_lost_pin proj.md
   make_tier_remote fresh >/dev/null
   staged_pin=$(push_tier_fact fresh "- [arrived](arrived.md) — with the mount")
   install_gh_mock
   mount_fresh_in "$second"
+  second_checkout_edits proj.md
   second_checkout_pushes_memory
   printf 'a new fact\n' > memory/new-fact.md
   mount_fresh_in .
@@ -75,12 +77,17 @@ lost_pin_beside_a_mount_committed_elsewhere() {
 # The store as a second checkout of this repository, in $second, sharing its
 # remotes. It records a fact of ddaanet in memory and never publishes the tier
 # commit. Leaves $recording.
+# Args: $1 = a root fact file the recording commit adds too (optional).
 second_checkout_records_a_lost_pin() {
   second="$BATS_TEST_TMPDIR/second"
   mkdir "$second"
   cp -a "$TMP_REPO/." "$second/"
   (
     cd "$second" || exit 1
+    if [ -n "${1-}" ]; then
+      printf -- '---\nname: %s\ndescription: ""\n---\n\nbody\n' "${1%.md}" > "memory/$1"
+      seed_root_bullet "$1" "a project fact"
+    fi
     seed_root_bullet ddaanet/lost.md "held by the second checkout"
     printf -- '---\nname: lost\ndescription: "held by the second checkout"\n---\n\nbody\n' > memory/ddaanet/lost.md
     bash "$PLUGIN_ROOT/bin/gitlore-compose"
@@ -89,6 +96,16 @@ second_checkout_records_a_lost_pin() {
   recording=$(git -C "$second/memory" rev-parse live)
   lost=$(git -C "$second/memory" rev-parse live:ddaanet)
   [ "$lost" != "$(git -C memory rev-parse live:ddaanet)" ]
+}
+
+# The second checkout edits root fact $1 in a memory commit of its own.
+second_checkout_edits() {
+  (
+    cd "$second" || exit 1
+    printf 'edited later\n' >> "memory/$1"
+    printf '== memory ==\nmemory: edit %s\n' "$1" | bash "$PLUGIN_ROOT/bin/gitlore-commit"
+  ) >/dev/null
+  git -C "$second/memory" show "live:$1" | grep -qxF 'edited later'
 }
 
 # The second checkout pushes memory past gitlore, the tier commit unpublished.

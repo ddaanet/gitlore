@@ -87,7 +87,7 @@ it, and the resolver does not say the state is healthy. Three shapes:
   Run it only after the user confirms no checkout holds the commit. It reverts
   the whole memory commit on `live`, never a reset, so the commit stays in
   history and the root lines it carried go with it. When it cannot revert, it
-  changes nothing and says so in its own message, which names the cause and the
+  changes nothing and says so in its own message, which names the cause and any
   next step: relay that message. Its success message lists every path the commit
   changed, including fact edits and other tiers' gitlinks; relay that list and
   tell the user to run `/gitlore:push` to publish the revert. A holder found

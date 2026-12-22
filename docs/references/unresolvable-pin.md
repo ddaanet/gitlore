@@ -1,4 +1,4 @@
-# The unresolvable pin — decisions D79 and D106
+# The unresolvable pin — decisions D79, D106 and D107
 
 A commit that a pin records and the repository that should hold it lacks: what
 nothing does over it, what is reported, and the remedy each level has. Read it
@@ -18,11 +18,16 @@ report beside it is in
   leave; a state outside them is named by a checkable condition, and meeting it
   draws a refusal naming the condition and one plain git command back to a
   covered state, never a special-cased remedy of its own
+- The revert — **D107** `revert-pin`'s revert is a three-way merge whose index
+  files merge entry-wise, keyed on each bullet's path, as every merge of an
+  index does; it commits only when no file is left in conflict, and abandons the
+  revert otherwise
 
 *Rejected:* a fallback base for the compose · a reset of memory's `live` past
 the commit that recorded a lost pin · reverting only the gitlink line · a
 command or a url change for the parent's pin · a healthy report over an
-unresolvable pin · preserving every staged state across the repair.
+unresolvable pin · preserving every staged state across the repair · a dedicated
+line-removal pass over `MEMORY.md` for the revert.
 
 ---
 
@@ -194,14 +199,24 @@ lines. It refuses, saying why and changing nothing, when
   the tier at it;
 - the recording commit is a merge commit, which is reverted by hand with
   `git revert -m 1`;
-- the revert does not apply cleanly, in which case it is abandoned and memory is
-  as it was.
+- the revert leaves a file in conflict, in which case it is abandoned and memory
+  is as it was, and the message names the files still in conflict and says a
+  revert that needs a conflict resolved by hand is beyond `revert-pin`.
+
+The revert runs as git's line-wise `revert --no-commit`, base the recording
+commit, ours `HEAD`, theirs the recording commit's parent. Then
+`gitlore_merge_indexes` (`scripts/lib/index-merge.sh`) redoes every index those
+three commits carry entry-wise over git's result, the cleanly merged ones too,
+so the lost commit's index lines go while a line a later commit added beside
+them stays, and a path the line-wise revert would re-add where a later commit
+already added it lands once. With nothing left in conflict, `revert --continue`
+commits it with git's default revert message.
 
 On success the local `live` advances and the message lists every path the
 reverted commit changed, the revert undoing them all, with the command that
 shows the full diff. Publishing the revert is `/gitlore:push`'s.
 
-## Decisions — D79, D106
+## Decisions — D79, D106, D107
 
 **D79 — An unresolvable pin is an integrity error at every level**
 
@@ -251,6 +266,20 @@ nothing to revert and restores it, a loop. The condition is `:<tier>` differing
 from `HEAD:<tier>` for the lost tier; the way back is `/gitlore:commit` or a
 `reset` of the tier path.
 
+**D107 — The revert merges indexes entry-wise**
+
+A revert of the recording commit is a three-way merge, and an index is a list of
+entries keyed by path, not prose (`scripts/lib/index-merge.sh`). Line-wise, the
+lost commit's index line conflicts with any line a later commit added next to
+it, which is the common case since new lines go at the end, and every retry
+fails the same way; and a clean line-wise revert can re-add a path a later
+commit added at another offset, the duplicate pointer the compose check refuses.
+Under the presence rule the lost line, present at base and missing from theirs,
+goes, and a later line, added since base on ours, stays. A conflict that
+survives the entry-wise merge, in an index or any other file, is a disagreement
+only a reader can settle, so the revert is abandoned rather than committed with
+markers or left half-done.
+
 ## Rejected alternatives
 
 **A fallback base for the compose.** An empty or nearest-ancestor base would
@@ -271,6 +300,11 @@ exist that its memory has not published (D79).
 **Reporting a healthy state over the pin.** The state is an integrity error: a
 `/gitlore:resolve` that publishes or merges past it spreads the dangling record
 (D79).
+
+**A dedicated line-removal pass over `MEMORY.md` for the revert.** It would be a
+second mechanism beside the entry-wise merge, with rules of its own for a line a
+later commit reworded or re-added; the merge every other index merge uses
+already settles both by the presence rule (D107).
 
 **Preserving every staged state across the repair.** Each state `git stash`
 cannot carry needs its own set-aside and restore, and restoring a staged lost
