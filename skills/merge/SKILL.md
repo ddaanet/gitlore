@@ -69,7 +69,9 @@ publishes nothing, and `/gitlore:push` is what publishes afterwards.
 Say which stores took what. For the memory store, a line saying HEAD was
 fast-forwarded onto its local `live` is that local move; a line saying memory
 has uncommitted changes, so HEAD was not moved, means nothing moved — relay it
-and tell the user to commit memory (summary, approval) and run
+with the next step it names: commit memory (summary, approval), then
+`/gitlore:merge` again. When a line about uncommitted changes says `Commit
+nothing in memory yet`, commit nothing: invoke `gitlore:resolve`, then run
 `/gitlore:merge` again. Tiers are taken first and memory last, and the run ends
 with one bookkeeping commit — the moved tier pointers and the recomposed root
 index — that leaves the memory store clean; the run says so when it happens, and

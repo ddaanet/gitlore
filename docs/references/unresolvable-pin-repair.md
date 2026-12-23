@@ -84,6 +84,17 @@ The remedy is per level.
   local `live` ahead of `HEAD` records the pin, a commit would fork `HEAD` from
   it, past any printed repair, so only the drop is offered. The check is per
   tier: of two lost pins, one staged, the other still gets its sequence.
+
+  A take refused for uncommitted changes, in memory or in a tier, asks for a
+  memory commit and another take, except while `origin/live` or a local `live`
+  ahead of `HEAD` records a lost pin: the commit would fork `HEAD` from it, past
+  any printed repair. There the take says to commit nothing and names
+  `/gitlore:resolve` (`gitlore_lost_pin_advice`), whose sequence sets the
+  changes aside and restores them; the next take then asks for the commit where
+  it still needs one. The dirty-tier refusal comes before the take's own fetch
+  of memory, so it fetches memory's `live` first. A pin whose tier fetch failed
+  counts as lost here, since the commit forks all the same and
+  `/gitlore:resolve` names the remote to make reachable.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;

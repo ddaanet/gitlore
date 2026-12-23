@@ -272,6 +272,29 @@ gitlore_tier_pin_lost() {
   "$absent" "$mempath" "$tier"
 }
 
+# Print what a take refused for uncommitted changes says instead of asking for a
+# commit, when memory's `origin/live` or local `live` ahead of HEAD records a
+# lost tier pin, and nothing otherwise. A memory commit there forks HEAD from
+# that `live`, and no repair is printed over a fork. A pin whose tier fetch
+# failed counts: the commit forks all the same, and /gitlore:resolve says which
+# remote to make reachable. Memory's own fetch is the caller's.
+# Args: $1 = memory worktree path.
+gitlore_lost_pin_advice() {
+  local mempath="$1" tier source who pin
+  while IFS= read -r tier; do
+    [ -n "$tier" ] || continue
+    for source in remote live; do
+      pin=$(gitlore_tier_pin_lost "$mempath" "$tier" "$source") || :
+      [ -n "$pin" ] || continue
+      who="memory's remote"
+      [ "$source" = remote ] || who="memory's local live"
+      printf "Commit nothing in memory yet: %s records tier '%s' at %s, a commit this checkout of the tier does not hold, and a memory commit now would fork memory from it, where no repair is printed. Run /gitlore:resolve, which prints the repair, then /gitlore:merge again.\n" \
+        "$who" "$tier" "${pin:0:12}"
+      return 0
+    done
+  done < <(gitlore_tier_paths "$mempath")
+}
+
 # Fetch the remote's `live` into tier checkout $1's `origin/live`
 # (`GITLORE_LIVE_REFSPEC`), passing git's message through.
 # Return 1 when the fetch failed, so the remote was never read; a tier with no

@@ -101,7 +101,7 @@ gitlore_guard_every_store() {
 gitlore_merge_one_store() {
   local mempath="$1" store="$2" tier="$3"
   local label no_remote=0 fetched=0 fetch_rc=0 fetch_err="" remote="" live head adopt_rc=0
-  local live_ahead_dirty=0 n unit ff_err
+  local live_ahead_dirty=0 n unit ff_err advice
 
   if [ -n "$tier" ]; then label="tier '$tier'"; else label="memory"; fi
 
@@ -146,7 +146,9 @@ gitlore_merge_one_store() {
     if [ "$(gitlore_store_dirty_for_take "$store" "")" = "1" ]; then
       n=$(git -C "$store" rev-list --count HEAD..live)
       if [ "$n" -eq 1 ]; then unit="commit"; else unit="commits"; fi
-      printf 'gitlore: memory has uncommitted changes, so HEAD was not moved onto live (%s %s ahead) — commit memory, then run /gitlore:merge again.\n' "$n" "$unit"
+      advice=$(gitlore_lost_pin_advice "$mempath")
+      printf 'gitlore: memory has uncommitted changes, so HEAD was not moved onto live (%s %s ahead). %s\n' \
+        "$n" "$unit" "${advice:-Commit memory, then run /gitlore:merge again.}"
       live_ahead_dirty=1
     else
       # `live` may record a tier commit no repository holds (D79), as another
@@ -202,9 +204,10 @@ $fetch_err" >&2
   fi
 
   if [ "$(gitlore_store_dirty_for_take "$store" "$tier")" = "1" ]; then
+    advice=$(gitlore_lost_pin_advice "$mempath")
     gitlore_say_for_agent_or_user \
-      "gitlore: $label has uncommitted changes, so its remote was left untouched. Commit them (approved summary, then a memory commit) and run /gitlore:merge again." \
-      "gitlore: $label has uncommitted changes, so its remote was left untouched. Commit them and merge again." >&2
+      "gitlore: $label has uncommitted changes, so its remote was left untouched. ${advice:-Commit them (approved summary, then a memory commit) and run /gitlore:merge again.}" \
+      "gitlore: $label has uncommitted changes, so its remote was left untouched. ${advice:-Commit them and merge again.}" >&2
     return 2
   fi
 

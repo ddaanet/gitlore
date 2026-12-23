@@ -134,6 +134,21 @@ remote_only_lost_pin() {
   return 0
 }
 
+# The lost pin recorded on memory's local `live` alone, ahead of HEAD: another
+# checkout of the store committed it there. Leaves $lost, $recording and
+# $live_before. Args: the mounted tiers, ddaanet among them (default "ddaanet").
+local_live_lost_pin() {
+  local other_store="$BATS_TEST_TMPDIR/other-store.git"
+  take_base_store "$@"
+  live_before=$(git -C memory rev-parse live)
+  lost=$(unpublished_tier_commit ddaanet)
+  git clone -q --bare "$MEMORY_REMOTE" "$other_store"
+  recording=$(MEMORY_REMOTE="$other_store" memory_remote_records ddaanet "$lost" "- [lost](ddaanet/lost.md) — held by one checkout only")
+  git -C memory fetch -q --no-recurse-submodules "$other_store" live:live
+  [ "$(git -C memory rev-parse live)" = "$recording" ]
+  [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
+}
+
 # Publish to tier $1's remote a commit that edits a body: with `line`, the index
 # gains a line for it too. Echoes its sha. A body-only move leaves root's index
 # alone, so it cannot conflict with the line the recording commit added there.

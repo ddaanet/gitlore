@@ -58,17 +58,23 @@ gitlore_take_tier() {
 }
 
 # Refuse while any mounted tier has uncommitted changes and something to take,
-# naming each. Something to take is what the take itself decides by.
+# naming each. Something to take is what the take itself decides by. Memory's
+# remote is fetched first here: this runs ahead of the take's own fetch, and the
+# commit asked for would fork memory from a lost pin only that remote records.
 # Args: $1 = memory worktree path. Returns 1 after emitting.
 gitlore_refuse_dirty_tiers() {
-  local mempath="$1" tier refused=0
+  local mempath="$1" tier refused=0 advice=""
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     gitlore_tier_take_refused "$mempath" "$tier" || continue
+    if [ "$refused" -eq 0 ]; then
+      gitlore_fetch_memory_live "$mempath" || :
+      advice=$(gitlore_lost_pin_advice "$mempath")
+    fi
     refused=1
     gitlore_say_for_agent_or_user \
-      "gitlore: tier '$tier' has uncommitted changes, so nothing was taken. Commit them (approved summary, then a memory commit) and run /gitlore:merge again." \
-      "gitlore: tier '$tier' has uncommitted changes, so nothing was taken. Commit them and merge again." >&2
+      "gitlore: tier '$tier' has uncommitted changes, so nothing was taken. ${advice:-Commit them (approved summary, then a memory commit) and run /gitlore:merge again.}" \
+      "gitlore: tier '$tier' has uncommitted changes, so nothing was taken. ${advice:-Commit them and merge again.}" >&2
   done < <(gitlore_tier_paths "$mempath")
   [ "$refused" -eq 0 ]
 }

@@ -21,14 +21,7 @@ load helpers/unresolvable-pin
 # `live` alone: another checkout of the store committed it there. Leaves
 # $staged_pin, the commit the take moved ddaanet to.
 local_live_lost_pin_under_its_own_staged_take() {
-  local other_store="$BATS_TEST_TMPDIR/other-store.git"
-  take_base_store
-  live_before=$(git -C memory rev-parse live)
-  lost=$(unpublished_tier_commit ddaanet)
-  git clone -q --bare "$MEMORY_REMOTE" "$other_store"
-  recording=$(MEMORY_REMOTE="$other_store" memory_remote_records ddaanet "$lost" "- [lost](ddaanet/lost.md) — held by one checkout only")
-  git -C memory fetch -q --no-recurse-submodules "$other_store" live:live
-  [ "$(git -C memory rev-parse live)" = "$recording" ]
+  local_live_lost_pin
   staged_pin=$(upstream_tier_move ddaanet body)
   printf 'a new fact\n' > memory/new-fact.md
   bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
