@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Refusals of the unresolvable-pin path (docs/references/unresolvable-pin.md).
+# Refusals of the unresolvable-pin path (docs/references/unresolvable-pin-repair.md).
 # A tier fetch that fails cannot tell an unfetched commit from a lost one, so
 # neither /gitlore:resolve nor `revert-pin` reads it as the remote lacking the
 # pin. `revert-pin` refusing a memory store with uncommitted changes gives a

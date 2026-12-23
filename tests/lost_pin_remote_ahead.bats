@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # A lost tier pin memory's HEAD and `live` record while memory's remote is ahead
-# of them and still records it (docs/references/unresolvable-pin.md): another
+# of them and still records it (docs/references/unresolvable-pin-repair.md): another
 # checkout published a further memory commit. A revert on the local `live` would
 # fork it from the remote, so the fast-forward leads here too.
 #

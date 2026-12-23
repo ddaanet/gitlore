@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The last line of a lost-pin remedy (docs/references/unresolvable-pin.md), which
+# The last line of a lost-pin remedy (docs/references/unresolvable-pin-repair.md), which
 # restores the changes the first one set aside: `stash pop --index`, then a
 # `stash apply` of the same entry when the first fails. What comes back, what
 # the kept entry still holds, and the printed line that drops it, with every

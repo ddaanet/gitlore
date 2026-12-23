@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # A lost tier pin recorded on memory's local `live` that memory's remote lacks
-# (docs/references/unresolvable-pin.md): another checkout of the store committed
+# (docs/references/unresolvable-pin-repair.md): another checkout of the store committed
 # it onto `live` and is gone, and HEAD sits behind `live`. /gitlore:merge refuses
 # to catch HEAD up onto it, so /gitlore:resolve and `revert-pin` each give a way
 # out that, followed as printed, reverts the recording commit.

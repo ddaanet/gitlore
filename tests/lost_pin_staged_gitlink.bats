@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # The refusal over the lost tier's own staged gitlink
-# (docs/references/unresolvable-pin.md) where a `live` ahead of memory's HEAD
+# (docs/references/unresolvable-pin-repair.md) where a `live` ahead of memory's HEAD
 # records the lost pin. A memory commit there forks HEAD from that `live`, and no
 # repair is printed over a fork, so the refusal offers no commit, and the way it
 # does name reverts the pin and gets the staged move back.
