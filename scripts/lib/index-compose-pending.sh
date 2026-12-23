@@ -153,5 +153,5 @@ $pending
 Run gitlore-compose, then retry the commit." \
     "gitlore: the commit was aborted because a compose pass would change these indexes:
 $pending
-Run \"$bin\" in this repository, then retry the commit."
+Run $(printf %q "$bin") in this repository, then retry the commit."
 }

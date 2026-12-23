@@ -45,7 +45,7 @@ gitlore_recover_stale_no_merge_head() {
   pending=$(gitlore_pending_commit "$store" "$statefile")
   if [ -z "$pending" ]; then
     msg="gitlore: $abs holds a merge state file with no MERGE_HEAD, and neither $GITLORE_PENDING_REF nor the file's own source_ref names a commit still in the store — nothing can say whether that merge landed, so manual intervention required. Read $statefile, then find the merge with:
-gitlore:   git -C \"$abs\" log --oneline --graph --all --reflog -n 20
+gitlore:   git -C $(printf %q "$abs") log --oneline --graph --all --reflog -n 20
 gitlore: delete $statefile once you have landed or abandoned it; the next commit or push prepares the merge again."
     gitlore_say_for_agent_or_user "$msg" >&2
     return 1

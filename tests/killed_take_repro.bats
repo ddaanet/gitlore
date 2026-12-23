@@ -109,7 +109,7 @@ _tier_live_ahead_of_pin() {
   [ "$status" -eq 0 ]
   [[ "$output$stderr" == *"killed-take-stub: refusing the pair-staging add"* ]]
   [[ "$output$stderr" == *"held commits the memory store never recorded; adopted them at $(git -C memory/ddaanet rev-parse --short "$live_sha")."* ]]
-  [[ "$output$stderr" == *"pointer could not be staged in the memory store. Run \`git -C \"$(cd memory && pwd)\" add -- \"MEMORY.md\" \"ddaanet\"\`"* ]]
+  [[ "$output$stderr" == *"pointer could not be staged in the memory store. Run \`git -C $(cd memory && pwd) add -- MEMORY.md ddaanet\`"* ]]
 
   # On-disk state the kill leaves:
   [ "$(git -C memory/ddaanet rev-parse HEAD)" = "$live_sha" ]      # tier moved to the arrival

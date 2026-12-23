@@ -43,7 +43,7 @@ teardown() { teardown_tmp_repo; }
   [[ "$output" == *"tier 'ddaanet' is checked out at ${moved:0:12}"* ]]
   [[ "$output" == *"the memory store records ${pinned:0:12}"* ]]
   # Verbatim-runnable: absolute path, full sha.
-  [[ "$output" == *"git -C \"$abs\" checkout --detach $pinned"* ]]
+  [[ "$output" == *"git -C $abs checkout --detach $pinned"* ]]
   # And NOT a tier ahead's words: returning THIS tier to its pin is the right
   # remedy.
   [[ "$output" != *"ahead"* ]]
@@ -75,10 +75,10 @@ teardown() { teardown_tmp_repo; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"tier 'ddaanet' is checked out at ${moved:0:12}"* ]]
   [[ "$output" == *"the memory store records ${pinned:0:12}"* ]]
-  [[ "$output" == *"git -C \"$abs\" checkout --detach $pinned"* ]]
+  [[ "$output" == *"git -C $abs checkout --detach $pinned"* ]]
   # The checkout leaves the re-authored commit to the reflog alone, so the
   # remedy first names the branch that keeps it reachable.
-  keep="git -C \"$abs\" branch reauthored-${moved:0:12} HEAD"
+  keep="git -C $abs branch reauthored-${moved:0:12} HEAD"
   [[ "$output" == *"$keep"* ]]
   before=${output%%"$keep"*}
   after=${output#*"$keep"}

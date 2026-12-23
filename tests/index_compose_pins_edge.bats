@@ -76,7 +76,7 @@ reroot_spaced() {
   cmd=${cmd%%\`*}
   [[ "$keep" == *" branch "* ]]
   [[ "$cmd" == *" checkout --detach "* ]]
-  [[ "$cmd" == *"gitlore test."* ]]
+  [[ "$cmd" == *'gitlore\ test.'* ]]
   # Verbatim, from an unrelated directory: what the reader does with each.
   (cd / && eval "$keep")
   (cd / && eval "$cmd")

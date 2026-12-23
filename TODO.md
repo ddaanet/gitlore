@@ -4,7 +4,7 @@
 
 - Cross-repo parent merge for an outside contributor's PR carrying a memory pin or module URL. Plan: `plans/2026-12-17-cross-repo-parent-merge.md`. Trigger: the first such PR.
 
-- Printed `git -C "<path>"` commands, and the merge-continuation `cd "$repo"` line in `scripts/lib/resolve-merge-state.sh` (~203, mirrored in `skills/resolve/SKILL.md`), still put paths in double quotes, so a path holding `"`, `$` or a backtick breaks the verbatim command: `grep -rn 'git -C \\"\|git -C "%s"' scripts` finds the rest, in `add-tier.sh`, `index-compose-check.sh`, `index-compose-project.sh`, `resolve.sh`, `resolve-recovery.sh`, `resolve-recovery-repair.sh`, `resolve-merge-prepare.sh` and `resolve-adopt-report.sh`. Quote each with `printf %q` and pin it in `tests/printed_command_quoting.bats`. Trigger: actionable now.
+- **Unquoted paths in printed commands:** `scripts/merge-memory.sh` (~66), `scripts/push-memory.sh` (~63), `scripts/git-hooks/pre-push` (~110), the install step's `init-submodule.sh` (~138) and the Vibe `install.sh` (~139) print a path with no quoting, so a memory path holding a space breaks the pasted command. Quote each with `printf %q` and pin it in `tests/printed_command_quoting_reports.bats`. Trigger: actionable now.
 
 - Release `dev` to `main` with `drill:release`: it carries the lost-pin, stash, quoting, D106 and D107 fixes made since 0.20.0. Needs my human partner's go. Trigger: actionable now, on that go.
 

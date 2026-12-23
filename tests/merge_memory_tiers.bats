@@ -119,7 +119,7 @@ EOF
   line=$(printf '%s\n' "$stderr" | grep -F 'could not be staged')
   cmd=${line#*\`}
   cmd=${cmd%%\`*}
-  [[ "$cmd" == *"gitlore test."* ]]
+  [[ "$cmd" == *'gitlore\ test.'* ]]
   (cd / && eval "$cmd")
   [ "$(git -C memory rev-parse ":ddaanet")" = "$remote_sha" ]
   [ -n "$(git -C memory diff --cached --name-only -- MEMORY.md)" ]

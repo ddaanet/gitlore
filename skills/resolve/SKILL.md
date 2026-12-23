@@ -46,7 +46,7 @@ gitlore: request for this dispatch, so make it now without asking first. Review
 gitlore: the synthesis it returns yourself — both sides of this merge already
 gitlore: passed an approval gate, so do not prompt the user (D49).
 gitlore: on approval of its synthesis, the sub-agent must run:
-gitlore:   cd "<parent-repo>" && bash "<abs-path-to-resolve.sh>" <continuation-subcommand>
+gitlore:   cd <parent-repo> && bash <abs-path-to-resolve.sh> <continuation-subcommand>
 ```
 
 Extract the state-file path and the full continuation command (the entire `cd ... && bash ... <subcommand>` line, absolute paths intact — the sub-agent runs it verbatim).
