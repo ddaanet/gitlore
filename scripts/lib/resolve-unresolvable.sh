@@ -27,18 +27,18 @@ gitlore_tier_pin_absent() {
 
 # Print the commit memory's `origin/live` records for tier $2 when this checkout
 # of the tier does not hold it, and nothing otherwise: the lost gitlink a take
-# refuses and only the remote records. Read only when memory's HEAD and `live`
-# both sit under `origin/live`, so the remedy is a fast-forward; a fork is the
-# gates' to prepare. Local only: the fetches are the caller's.
+# refuses, whether or not HEAD records it too. Read only when memory's HEAD and
+# `live` both sit under `origin/live`, so the remedy is a fast-forward; a fork is
+# the gates' to prepare. Local only: the fetches are the caller's.
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_remote_pin_absent() {
   local mempath="$1" tier="$2" pin ref=refs/remotes/origin/live
   [ -e "$mempath/$tier/.git" ] || return 0
   pin=$(git -C "$mempath" rev-parse -q --verify "$ref:$tier") || return 0
-  # Already recorded by memory's HEAD, which the fast-forward would move to
-  # `origin/live`: nothing to bring, so the revert owns it. HEAD, not the index,
-  # since a staged gitlink leaves the commit HEAD records unchanged.
-  [ "$pin" != "$(git -C "$mempath" rev-parse -q --verify "HEAD:$tier" || true)" ] || return 0
+  # HEAD already sits there: nothing to bring, so the revert owns the pin. A
+  # HEAD behind it gets the fast-forward even when it records the pin too, since
+  # a revert on the local `live` would fork it from the remote's.
+  [ "$(git -C "$mempath" rev-parse HEAD)" != "$(git -C "$mempath" rev-parse "$ref")" ] || return 0
   git -C "$mempath" merge-base --is-ancestor HEAD "$ref" || return 0
   if git -C "$mempath" rev-parse -q --verify refs/heads/live >/dev/null; then
     git -C "$mempath" merge-base --is-ancestor refs/heads/live "$ref" || return 0
@@ -103,8 +103,8 @@ gitlore_catch_up_to_live_line() {
 # config chose: the `user` line shows them, their userinfo stripped, and the
 # `agent` line says the user has them.
 # Args: $1 = memory worktree path, $2 = tier path, $3 = the recorded commit,
-# $4 = `user` or `agent`, $5 = `remote` when only memory's `origin/live` records
-# the commit, `live` when only memory's local `live` ahead of HEAD does
+# $4 = `user` or `agent`, $5 = `remote` when memory's `origin/live` ahead of
+# HEAD records the commit, `live` when memory's local `live` ahead of HEAD does
 # (default: memory's own index does).
 gitlore_unresolvable_tier_report() {
   local mempath="$1" tier="$2" pin="$3" channel="$4" source="${5-local}" remote recorded where
@@ -153,7 +153,7 @@ gitlore_unresolvable_tier_report() {
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 repo root revert source who step ff rc
-  local memfetch=ok stash="" pop="" restore="" refusal target
+  local ahead memfetch=ok stash="" pop="" restore="" refusal target
   repo=$(git rev-parse --show-toplevel)
   root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
   gitlore_fetch_memory_live "$mempath" || memfetch=failed
@@ -177,6 +177,12 @@ gitlore_resolve_check_pins() {
       [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
     fi
     [ "$rc" -ne 1 ] || continue
+    # Memory's remote is ahead and records a lost pin too, this one or a later
+    # one: the fast-forward leads, or the revert would fork `live` from it.
+    if [ "$source" = local ] && [ "$memfetch" = ok ]; then
+      ahead=$(gitlore_remote_pin_absent "$mempath" "$tier")
+      [ -z "$ahead" ] || { source=remote; pin=$ahead; }
+    fi
     # The index's pin carried on by a local `live` ahead of HEAD: the revert
     # refuses off `live` and the catch-up refuses onto it, so the checkout leads.
     if [ "$source" = local ] && gitlore_live_ahead_of_head "$mempath" \

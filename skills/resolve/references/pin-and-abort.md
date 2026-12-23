@@ -22,8 +22,8 @@ it, and the resolver does not say the state is healthy. Three shapes:
   checkout no longer exists, `/gitlore:resolve`'s output carries, after the
   report, a `once no checkout holds it` line and then, last, the command that
   reverts the memory commit which recorded it. When the report opens `memory's
-  remote records tier`, memory's own `live` does not record the commit yet: the
-  line names two commands first, the fast-forward of memory's `live` and HEAD to
+  remote records tier`, memory's `live` is behind a remote that records the
+  commit, whether or not memory's own `live` records it too: the line names two commands first, the fast-forward of memory's `live` and HEAD to
   `origin/live`, to run in order before the revert; the `SessionStart` report
   carries no command, so run `/gitlore:resolve` to get it. When it opens
   `memory's local live, ahead of HEAD, records tier`, memory's `live` records

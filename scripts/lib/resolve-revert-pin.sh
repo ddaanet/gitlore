@@ -34,9 +34,14 @@ gitlore_revert_lost_pin() {
     root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
     # Over a lost gitlink on a local `live` ahead of HEAD the revert refuses
     # until HEAD is on `live`, and that checkout refuses over the changes, so it
-    # runs inside the set-aside. A failed fetch leaves it to the revert's report.
+    # runs inside the set-aside; so does the fast-forward to a remote ahead that
+    # records one. A failed fetch leaves it to the revert's report.
     step="revert" ff="" target=HEAD
-    if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live) && [ -n "$lost" ]; then
+    if gitlore_fetch_memory_live "$mempath" \
+      && lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) && [ -n "$lost" ]; then
+      step="bring memory's live and HEAD to the remote's, revert" target=refs/remotes/origin/live
+      ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
+    elif lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live) && [ -n "$lost" ]; then
       step="bring HEAD onto live, revert" target=refs/heads/live
       ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
     fi
@@ -69,16 +74,17 @@ gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolv
     echo "gitlore: memory's HEAD is not on its live; run /gitlore:merge first. Nothing was reverted." >&2
     return 1
   fi
-  # A lost gitlink only the remote records is no commit `live` holds: the way
-  # out is the fast-forward, then this again. A failed fetch leaves whether the
-  # remote records one untold, and `origin/live` possibly stale.
+  # A remote ahead of `live` that records a lost gitlink: a revert here would
+  # miss it, or fork `live` from it, so the way out is the fast-forward, then
+  # this again. A failed fetch leaves whether the remote records one untold, and
+  # `origin/live` possibly stale.
   if ! gitlore_fetch_memory_live "$mempath"; then
     [ -z "$GITLORE_FETCH_OUT" ] || printf '%s\n' "$GITLORE_FETCH_OUT" >&2
     echo "gitlore: fetching memory's remote 'live' failed, so whether the remote records tier '$tier' at a commit memory's live does not have cannot be told. git said it above. Make the remote reachable and run this again. Nothing was reverted." >&2
     return 1
   fi
   if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) && [ -n "$lost" ]; then
-    echo "gitlore: memory's remote records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's live does not have that record yet. Bring memory's live and HEAD to the remote's, then run revert-pin again. Nothing was reverted.
+    echo "gitlore: memory's remote records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's live is behind it. Bring memory's live and HEAD to the remote's, then run revert-pin again. Nothing was reverted.
 $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
     return 1
   fi

@@ -55,7 +55,8 @@ gitlink is what the next memory commit records. Only when the index records none
 the tier lacks, or one the tier's fetch brought, does `/gitlore:resolve` read
 the pin a take refuses on memory's `origin/live`, then on a local `live` ahead
 of `HEAD` (below), each when the one before it found none or its fetch brought
-it.
+it. A lost pin in the index yields to one an `origin/live` ahead of `HEAD`
+records.
 
 ### What it stops
 
@@ -92,21 +93,22 @@ The remedy is per level.
   publishes the tier commit; the next `/gitlore:merge` then retries. When that
   checkout no longer exists and this checkout's memory index records the pin,
   `/gitlore:resolve` prints the revert command, `resolve.sh revert-pin <tier>`.
-  A pin recorded only on memory's remote, the shape a take refuses, is read the
-  way the take reads it: `/gitlore:resolve` and `revert-pin` fetch memory's
-  `live` and read `origin/live:<tier>` when memory's `HEAD` and `live` sit under
-  it. The report prints the fast-forward of memory's `live` and `HEAD` to
-  `origin/live` as a verbatim command, then the revert. A pin recorded only on
-  memory's local `live` ahead of `HEAD`, which another checkout of the store
-  committed and the root's catch-up refuses (D59), is read from `live:<tier>`
-  when `HEAD` sits strictly under `live`, after the index and `origin/live`
-  found none; the report prints `checkout --detach live`, then the revert. A pin
-  the index records and such a `live` records too gets the same report and
-  sequence, since the revert refuses off `live` and the catch-up onto it. Over
-  memory's uncommitted or staged changes either sequence opens by setting them
-  aside with `stash push -u -m <tag>`, the tag unique to the report, and closes
-  by restoring the entry carrying that tag, run whether or not the steps before
-  it went through, so a push that saved nothing (it can fail, as over an
+  A pin memory's remote records ahead of `HEAD`, which a take refuses whether or
+  not `HEAD` records it too, is read the way the take reads it:
+  `/gitlore:resolve` and `revert-pin` fetch memory's `live` and read
+  `origin/live:<tier>` when memory's `HEAD` and `live` sit under it. The report
+  prints the fast-forward of memory's `live` and `HEAD` to `origin/live` as a
+  verbatim command, then the revert. A pin recorded only on memory's local
+  `live` ahead of `HEAD`, which another checkout of the store committed and the
+  root's catch-up refuses (D59), is read from `live:<tier>` when `HEAD` sits
+  strictly under `live`, after the index and `origin/live` found none; the
+  report prints `checkout --detach live`, then the revert. A pin the index
+  records and such a `live` records too gets the same report and sequence, since
+  the revert refuses off `live` and the catch-up onto it. Over memory's
+  uncommitted or staged changes either sequence opens by setting them aside with
+  `stash push -u -m <tag>`, the tag unique to the report, and closes by
+  restoring the entry carrying that tag, run whether or not the steps before it
+  went through, so a push that saved nothing (it can fail, as over an
   intent-to-add file) restores nothing and never takes another stash. The
   restore tries `stash pop --index`, which brings staged edits back staged and
   drops the entry, then `stash apply` of the same entry, since git refuses the
@@ -161,10 +163,9 @@ The remedy is per level.
   each names the tier, offers `/gitlore:commit` for a staged change that is
   wanted or `git -C <memory> reset -q -- <tier>` to drop it, then
   `/gitlore:resolve` again, and changes nothing (D106). Where `origin/live` or a
-  local `live` ahead of `HEAD` records the pin and `HEAD` does not, a commit
-  would fork `HEAD` from it, past any printed repair, so only the drop is
-  offered. The check is per tier: of two lost pins, one staged, the other still
-  gets its sequence.
+  local `live` ahead of `HEAD` records the pin, a commit would fork `HEAD` from
+  it, past any printed repair, so only the drop is offered. The check is per
+  tier: of two lost pins, one staged, the other still gets its sequence.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -267,7 +268,7 @@ a restage puts back whatever was staged, so where that is the lost pin the next
 `/gitlore:resolve` reports it again and `revert-pin` sets it aside, finds
 nothing to revert and restores it, a loop. The condition is `:<tier>` differing
 from `HEAD:<tier>` for the lost tier; the way back is a `reset` of the tier
-path, or `/gitlore:commit` unless the pin is only on a `live` ahead of `HEAD`.
+path, or `/gitlore:commit` unless a `live` ahead of `HEAD` records the pin.
 
 **D107 — The revert merges indexes entry-wise**
 
