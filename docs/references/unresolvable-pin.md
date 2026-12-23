@@ -161,9 +161,10 @@ The remedy is per level.
   each names the tier, offers `/gitlore:commit` for a staged change that is
   wanted or `git -C <memory> reset -q -- <tier>` to drop it, then
   `/gitlore:resolve` again, and changes nothing (D106). Where `origin/live` or a
-  local `live` ahead of `HEAD` records the pin, a commit would fork `HEAD` from
-  it, past any printed repair, so only the drop is offered. The check is per
-  tier: of two lost pins, one staged, the other still gets its sequence.
+  local `live` ahead of `HEAD` records the pin and `HEAD` does not, a commit
+  would fork `HEAD` from it, past any printed repair, so only the drop is
+  offered. The check is per tier: of two lost pins, one staged, the other still
+  gets its sequence.
 - **The parent's pin on memory.** The report says the memory holding it has not
   been merged upstream, with no command and no url change. A contributor's pull
   request carrying only the pin is out of reach until their memory is merged;
@@ -266,7 +267,7 @@ a restage puts back whatever was staged, so where that is the lost pin the next
 `/gitlore:resolve` reports it again and `revert-pin` sets it aside, finds
 nothing to revert and restores it, a loop. The condition is `:<tier>` differing
 from `HEAD:<tier>` for the lost tier; the way back is a `reset` of the tier
-path, or `/gitlore:commit` where no `live` ahead of `HEAD` records the pin.
+path, or `/gitlore:commit` unless the pin is only on a `live` ahead of `HEAD`.
 
 **D107 — The revert merges indexes entry-wise**
 
