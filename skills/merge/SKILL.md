@@ -36,7 +36,8 @@ Exit codes:
   diverged. Go to **Diverged** below.
 - Any code **with `Commit nothing in memory yet` in the output** — a tier pin
   memory records is lost. Relay the line, commit nothing, invoke the
-  `gitlore:resolve` skill, then run the reconcile command again.
+  `gitlore:resolve` skill. Once the pin is reverted or published, run the
+  reconcile command again; until then, relay what resolve reported and stop.
 - Non-zero **without** either — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, an unreachable host, uncommitted
   changes in a store) and any next action. A missing remote is stated with no

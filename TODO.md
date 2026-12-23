@@ -4,6 +4,6 @@
 
 - Cross-repo parent merge for an outside contributor's PR carrying a memory pin or module URL. Plan: `plans/2026-12-17-cross-repo-parent-merge.md`. Trigger: the first such PR.
 
-- Release `dev` to `main` with `drill:release`: it carries the lost-pin, stash, quoting, D106 and D107 fixes made since 0.20.0. Needs my human partner's go. Trigger: actionable now, on that go.
+- Release `dev` to `main` with `drill:release`: it carries the lost-pin, stash, quoting, D106, D107, take-advice and launcher-shim `--` fixes made since 0.20.0. Every commit through "stop the merge and push skills when resolve leaves the lost pin in place" has its per-commit review. Declined there as rare: `claude --append-system-prompt -- --settings x.json` (a `--` that is an option's value) loses the memory redirect with no SessionStart warning, new with the shim fix. Needs my human partner's go. Trigger: actionable now, on that go.
 
 - Symlink guard for store writes, my human partner's call: the automated security review of 87b60313 flagged that `gitlore_merge_indexes` (`scripts/lib/index-merge.sh`) writes with `cp` through a `MEMORY.md` tracked as a symlink. NFR13 in `docs/references/memory-remote.md` accepts tracked store content as trusted and says nothing checks for a symlink inside the store, and the prepared merge already wrote this way before revert-pin used it. A guard would change that boundary for every store write, so it is a new decision, not a fix. Trigger: my human partner decides to revisit NFR13.

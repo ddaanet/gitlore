@@ -43,9 +43,10 @@ Exit codes:
   published.
 - Non-zero **with `gitlore: memory merge prepared` in the output** — a remote
   diverged. Go to **Diverged** below.
-- Non-zero **with `Commit nothing in memory yet` in the output** — a tier pin
+- Any code **with `Commit nothing in memory yet` in the output** — a tier pin
   memory records is lost. Relay the line, commit nothing, invoke the
-  `gitlore:resolve` skill, then run the publish command again.
+  `gitlore:resolve` skill. Once the pin is reverted or published, run the
+  publish command again; until then, relay what resolve reported and stop.
 - Non-zero **without** either — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, unreachable host, a refusal git did
   not attribute to divergence) and any next action. A missing remote is stated
