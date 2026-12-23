@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # The unresolvable-pin path over memory's own remote
-# (docs/references/unresolvable-pin.md). A failed fetch of memory's `live`
+# (docs/references/unresolvable-pin.md and unresolvable-pin-repair.md). A failed fetch of memory's `live`
 # cannot tell an unfetched commit from a lost one, so neither /gitlore:resolve
 # nor `revert-pin` gives a verdict that needs the remote's state: resolve
 # withholds the parent-pin and remote-pin verdicts and lets memory's

@@ -1,11 +1,11 @@
 # The unresolvable pin — decisions D79, D106 and D107
 
 A commit that a pin records and the repository that should hold it lacks: what
-nothing does over it, what is reported, and the remedy each level has. Read it
-when a `SessionStart` or `/gitlore:resolve` report names a commit that no
-repository holds, or when changing a take, a compose or the revert. The take and
-compose it stops are in [take-and-compose.md](take-and-compose.md); the position
-report beside it is in
+nothing does over it, what is reported, and why the remedies are what they are.
+Read it when a `SessionStart` or `/gitlore:resolve` report names a commit that
+no repository holds, or when changing a take or a compose. The take and compose
+it stops are in [take-and-compose.md](take-and-compose.md); the position report
+beside it is in
 [session.md](session.md).
 
 The remedy for each level and the revert are in
@@ -57,9 +57,9 @@ The tier pin is read from memory's *index*, as the pin guard reads it: a staged
 gitlink is what the next memory commit records. Only when the index records none
 the tier lacks, or one the tier's fetch brought, does `/gitlore:resolve` read
 the pin a take refuses on memory's `origin/live`, then on a local `live` ahead
-of `HEAD` (below), each when the one before it found none or its fetch brought
-it. A lost pin in the index yields to one an `origin/live` ahead of `HEAD`
-records.
+of `HEAD` ([unresolvable-pin-repair.md](unresolvable-pin-repair.md)), each when
+the one before it found none or its fetch brought it. A lost pin in the index
+yields to one an `origin/live` ahead of `HEAD` records.
 
 ### What it stops
 
