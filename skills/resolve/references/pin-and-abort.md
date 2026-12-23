@@ -91,7 +91,8 @@ it, and the resolver does not say the state is healthy. Three shapes:
   changes nothing and says so in its own message, which names the cause and any
   next step: relay that message. Its success message lists every path the commit
   changed, including fact edits and other tiers' gitlinks; relay that list and
-  tell the user to run `/gitlore:push` to publish the revert. A holder found
+  the next step it names: `/gitlore:push`, or `/gitlore:resolve` again when the
+  tier's earlier pin is lost too. A holder found
   alive afterwards sits ahead of the reverted pin, and the next compose re-adopts
   its lines.
 - **A tier gitlink met while taking memory.** A merge preparation, a catch-up

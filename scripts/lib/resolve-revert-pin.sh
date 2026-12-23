@@ -11,7 +11,7 @@
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_revert_lost_pin() {
   local mempath="$1" tier="$2" lost rec parents head live msg paths repo root rc step ff target restore
-  local conflicted unmerged
+  local conflicted unmerged commit pin next
   if [ ! -e "$mempath/$tier/.git" ]; then
     echo "gitlore: tier '$tier' is not checked out in $mempath, so whether it holds its recorded commit cannot be told; nothing was reverted." >&2
     return 1
@@ -100,10 +100,17 @@ $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
     echo "gitlore: tier '$tier' holds the commit memory records for it (${lost:0:12}), so there is nothing to revert. Run /gitlore:merge." >&2
     return 1
   fi
-  # The most recent commit on live that touched the gitlink is the one that set
-  # it to the commit live records.
-  rec=$(git -C "$mempath" log -1 --format=%H live -- "$tier")
-  if [ -z "$rec" ] || [ "$(git -C "$mempath" rev-parse -q --verify "$rec:$tier")" != "$lost" ]; then
+  # The commit that first set the gitlink to the one live records, back to the
+  # last commit the tier holds. With several lost pins in a row, the most recent
+  # to set it is the revert of the next one, and reverting that would put the
+  # next one back.
+  rec=""
+  while IFS= read -r commit; do
+    pin=$(git -C "$mempath" rev-parse -q --verify "$commit:$tier") || break
+    [ "$pin" != "$lost" ] || rec=$commit
+    ! git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null || break
+  done < <(git -C "$mempath" log --format=%H live -- "$tier")
+  if [ -z "$rec" ]; then
     echo "gitlore: no commit on memory's live records tier '$tier' at ${lost:0:12}; nothing was reverted." >&2
     return 1
   fi
@@ -151,7 +158,12 @@ A revert that needs a conflict resolved by hand is beyond revert-pin." >&2
   # content, so both channels get them.
   paths=$(git -c core.quotePath=false -C "$mempath" diff-tree --no-commit-id --name-only -r "$rec" | sed 's/^/  /')
   repo=$(git rev-parse --show-toplevel)
-  msg="gitlore: reverted memory commit ${rec:0:12}, which recorded tier '$tier' at ${lost:0:12}, on live; the commit stays in history. Run /gitlore:push to publish the revert.
+  next="Run /gitlore:push to publish the revert."
+  if pin=$(git -C "$mempath" rev-parse -q --verify "live:$tier") \
+    && ! git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null; then
+    next="Memory now records the tier at ${pin:0:12}, a commit the tier does not hold either: run /gitlore:resolve again."
+  fi
+  msg="gitlore: reverted memory commit ${rec:0:12}, which recorded tier '$tier' at ${lost:0:12}, on live; the commit stays in history. $next
 The reverted commit changed these paths, the revert undoes them all:
 $paths
 See the full diff with: cd $(printf '%q' "$repo") && git -C $(printf '%q' "$mempath") show ${rec:0:12}"

@@ -100,15 +100,26 @@ hold, and prints no `checkout --detach <pin>` for a pin it cannot check out.
 recorded the tier at the lost commit. It is a revert and never a reset, so the
 commit stays in history and the root lines it carried go with it. A holder found
 alive afterwards sits ahead of the reverted pin, and the compose re-adopts its
-lines. It refuses, saying why and changing nothing, when
+lines.
+
+The recording commit is the oldest one that sets the gitlink to the lost commit
+since the last commit on `live` that records the tier at a commit it holds. When
+several memory commits in a row record lost commits, each run reverts one,
+newest pin first, and leaves the tier at the pin before it, which the next
+`/gitlore:resolve` reports in turn; the commit that reverted a later pin also
+sets the gitlink to the earlier one, and is not the recording commit. The last
+run leaves the tier at a commit it holds.
+
+`revert-pin` refuses, saying why and changing nothing, when
 
 - the tier is not checked out, or a store is mid-merge, or memory's index stages
   that tier at a gitlink its `HEAD` does not record (above), or memory has
   uncommitted changes, another tier's staged gitlink included (a tier's worktree
   is excepted, since the lost tier is off the recorded commit by definition and
   a revert writes no tier's worktree, and so is an untracked nested repository);
-  the uncommitted-changes refusal prints the set-aside, the checkout of `live`
-  when `HEAD` is behind a `live` that records the lost pin, the revert and the
+  the uncommitted-changes refusal prints the set-aside, the fast-forward to an
+  `origin/live` ahead that records a lost pin or the checkout of `live` when
+  `HEAD` is behind a `live` that records the lost pin, the revert and the
   restore, the same commands the report prints, since a memory commit yields
   where the take would refuse for uncommitted changes (D50) and so cannot clean
   the tree, and says the restore runs whether or not the lines before it went
@@ -136,4 +147,5 @@ commits it with git's default revert message.
 
 On success the local `live` advances and the message lists every path the
 reverted commit changed, the revert undoing them all, with the command that
-shows the full diff. Publishing the revert is `/gitlore:push`'s.
+shows the full diff. It names the next step: `/gitlore:push`, which publishes
+the revert, or `/gitlore:resolve` again while the tier's pin is still lost.
