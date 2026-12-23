@@ -315,3 +315,64 @@ hostile_plugin() {
   run bash -c "$cmd"
   [ "$status" -eq 0 ] || { printf 'printed command failed: %s\n%s\n' "$cmd" "$output" >&2; return 1; }
 }
+
+# Leave hostile_store's memory as a clone without submodules has it.
+uncheck_store() {
+  rm -rf "$STORE"
+  mkdir "$STORE"
+}
+
+# Run the `git submodule update` command printed in $1, from the repo root its
+# path is relative to, and see the store checked out at the recorded commit.
+checks_out_store() {
+  local cmd
+  # shellcheck disable=SC2016 # the backticks are the message's delimiters
+  cmd=$(printf '%s\n' "$1" | sed -n 's/.*[Rr]un `\(git submodule update .*\)`.*/\1/p')
+  paste "$cmd" "$TMP_REPO" || return 1
+  [ -e "$TMP_REPO/$STORE/.git" ] || return 1
+  [ "$(git -C "$TMP_REPO/$STORE" rev-parse HEAD)" = "$(git -C "$TMP_REPO" rev-parse ":$STORE")" ]
+}
+
+@test "a merge over an unchecked-out store prints a checkout command that runs" {
+  hostile_store
+  uncheck_store
+  run bash "$PLUGIN_ROOT/scripts/merge-memory.sh"
+  [ "$status" -eq 0 ]
+  checks_out_store "$output"
+}
+
+@test "a push over an unchecked-out store prints a checkout command that runs" {
+  hostile_store
+  uncheck_store
+  run bash "$PLUGIN_ROOT/scripts/push-memory.sh"
+  [ "$status" -eq 0 ]
+  checks_out_store "$output"
+}
+
+@test "a skipped pre-push memory push prints a checkout command that runs" {
+  hostile_store
+  git -C "$STORE" commit -q --allow-empty -m unpublished
+  git add -- "$STORE"
+  git commit -q -m "bump memory"
+  uncheck_store
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/git-hooks/pre-push" </dev/null
+  [ "$status" -eq 0 ]
+  checks_out_store "$stderr"
+}
+
+@test "an install over an unchecked-out store prints a checkout command that runs" {
+  hostile_store
+  uncheck_store
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/install/init-submodule.sh" "$STORE"
+  [ "$status" -eq 1 ]
+  checks_out_store "$stderr"
+}
+
+@test "a Vibe install over an unchecked-out store prints a checkout command that runs" {
+  hostile_store
+  uncheck_store
+  export VIBE_HOME="$BATS_TEST_TMPDIR/vibehome"
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/vibe/install.sh" --plugin "$PLUGIN_ROOT"
+  [ "$status" -eq 1 ]
+  checks_out_store "$stderr"
+}

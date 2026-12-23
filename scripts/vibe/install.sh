@@ -136,7 +136,7 @@ mempath=$(gitlore_memory_path)
 # does.
 if [ ! -e "$mempath/.git" ]; then
   echo "gitlore: '$mempath' is registered as a submodule but not checked out here." >&2
-  echo "gitlore: run 'git submodule update --init -- $mempath', then re-run install." >&2
+  echo "gitlore: run \`git submodule update --init -- $(printf '%q' "$mempath")\`, then re-run install." >&2
   exit 1
 fi
 toplevel=$(git rev-parse --show-toplevel)
