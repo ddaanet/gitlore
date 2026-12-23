@@ -425,6 +425,20 @@ assert_injected() {
   [ "$OUT_global" = "$OUT_repo" ]
 }
 
+@test "a prompt after -- that begins with --settings keeps the redirect" {
+  local prompt
+  contain_repo memory
+  stub_reports_sentinel
+  for prompt in --settings --settings=foo; do
+    run_both_placements -p -- "$prompt"
+    [[ "$OUT_repo" == *'"autoMemoryDirectory"'*" -p -- $prompt launched=1" ]]
+    [ "$OUT_global" = "$OUT_repo" ]
+  done
+  run_both_placements --settings mine.json -- hi
+  [ "$OUT_repo" = "REAL:--settings mine.json -- hi launched=unset" ]
+  [ "$OUT_global" = "$OUT_repo" ]
+}
+
 @test "remote-control launches unredirected, and says so, when its settings file cannot be written" {
   contain_repo memory
   stub_reports_sentinel

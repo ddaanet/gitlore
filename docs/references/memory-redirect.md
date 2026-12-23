@@ -103,7 +103,8 @@ exec "$real" "$@"
   Code 2.1.337), so the shim's would not survive. Any launch carrying one,
   Remote Control included, execs the real `claude` with the user's arguments
   unchanged, no redirect and the sentinel unset, so `SessionStart` warns and the
-  cure is to restart without `--settings`.
+  cure is to restart without `--settings`. The scan stops at `--`: what follows
+  is a prompt, and one that begins with `--settings` keeps the redirect.
 - **Remote Control takes a file after the verb.** `claude remote-control` and
   its aliases `rc`, `remote`, `sync` and `bridge` refuse an option before the
   verb and an inline JSON value after it, so the shim writes the same JSON to
