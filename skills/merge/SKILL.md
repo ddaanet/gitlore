@@ -34,7 +34,10 @@ Exit codes:
   uncommitted changes.
 - Non-zero **with `gitlore: memory merge prepared` in the output** — a store
   diverged. Go to **Diverged** below.
-- Non-zero **without** it — surface the output verbatim and stop. It names the
+- Any code **with `Commit nothing in memory yet` in the output** — a tier pin
+  memory records is lost. Relay the line, commit nothing, invoke the
+  `gitlore:resolve` skill, then run the reconcile command again.
+- Non-zero **without** either — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, an unreachable host, uncommitted
   changes in a store) and any next action. A missing remote is stated with no
   action: relay it as it stands.
@@ -70,9 +73,8 @@ Say which stores took what. For the memory store, a line saying HEAD was
 fast-forwarded onto its local `live` is that local move; a line saying memory
 has uncommitted changes, so HEAD was not moved, means nothing moved — relay it
 with the next step it names: commit memory (summary, approval), then
-`/gitlore:merge` again. When a line about uncommitted changes says `Commit
-nothing in memory yet`, commit nothing: invoke `gitlore:resolve`, then run
-`/gitlore:merge` again. Tiers are taken first and memory last, and the run ends
+`/gitlore:merge` again, or what `Commit nothing in memory yet` calls for
+above. Tiers are taken first and memory last, and the run ends
 with one bookkeeping commit — the moved tier pointers and the recomposed root
 index — that leaves the memory store clean; the run says so when it happens, and
 says when the moves were only staged because the store held uncommitted work.

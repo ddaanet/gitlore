@@ -28,7 +28,7 @@ does not resolve.
 Exit codes:
 - `0` — healthy, or a report with nothing to do here (a store ahead, behind or staying local). Summarize, relaying every `gitlore:` line the script printed, and stop.
 - Non-zero + "memory merge prepared" on stderr → proceed to **Parse directive**.
-- Non-zero with a line starting `gitlore: memory records`, `gitlore: memory's remote records tier` or `gitlore: this repository records memory at` → a recorded commit its repository lacks, or one a failed fetch left unconfirmed. Relay it, never call the state healthy, and follow [pin-and-abort.md](references/pin-and-abort.md); it also covers `abort-merge`, which abandons a prepared merge.
+- Non-zero with a line starting `gitlore: memory records`, `gitlore: memory's remote records tier`, `gitlore: memory's local live` or `gitlore: this repository records memory at` → a recorded commit its repository lacks, or one a failed fetch left unconfirmed. Relay it, never call the state healthy, and follow [pin-and-abort.md](references/pin-and-abort.md); it also covers `abort-merge`, which abandons a prepared merge.
 - Non-zero without any of those → surface stderr verbatim and stop.
 
 ## Parse directive
