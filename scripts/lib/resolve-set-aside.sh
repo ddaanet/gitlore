@@ -32,12 +32,19 @@ gitlore_memory_has_file_changes() {
 # Print a refusal when memory's index stages lost tier $2 at another gitlink than
 # memory's HEAD records, an added or removed one included, and return 1 when it
 # does not. A repair sets staged gitlinks aside and restores them, and restoring
-# this one can put the lost pin back, so the state is refused (D106).
+# this one can put the lost pin back, so the state is refused (D106). Where a
+# `live` ahead of HEAD records the lost pin, the remote's or the local one, a
+# memory commit forks HEAD from it and no repair is printed over a fork, so
+# dropping the staged change is the only way out named.
 # Args: $1 = memory worktree path, $2 = tier path, $3 = the closing sentence.
 gitlore_staged_gitlink_refusal() {
-  local mempath="$1" tier="$2" closing="$3"
+  local mempath="$1" tier="$2" closing="$3" way
   ! git -C "$mempath" diff --cached --quiet --ignore-submodules=none -- ":(literal)$tier" || return 1
-  printf "gitlore: memory's index stages a gitlink memory's HEAD does not record for '%s', the tier of the lost pin, so no repair of that pin is printed. Commit the staged change with /gitlore:commit if it is wanted, or drop it with the line below; then run /gitlore:resolve again. %s\n" "$tier" "$closing"
+  way="Commit the staged change with /gitlore:commit if it is wanted, or drop it with the line below; then run /gitlore:resolve again."
+  if [ -n "$(gitlore_remote_pin_absent "$mempath" "$tier")$(gitlore_live_pin_absent "$mempath" "$tier")" ]; then
+    way="Drop the staged change with the line below, then run /gitlore:resolve again. Commit nothing in memory until the pin is reverted: a commit forks memory from the one that records the pin, and no repair is printed over a fork. After the revert, /gitlore:merge takes the tier's latest again."
+  fi
+  printf "gitlore: memory's index stages a gitlink memory's HEAD does not record for '%s', the tier of the lost pin, so no repair of that pin is printed. %s %s\n" "$tier" "$way" "$closing"
   printf 'gitlore:   cd %q && git -C %q reset -q -- %q\n' "$(git rev-parse --show-toplevel)" "$mempath" "$tier"
 }
 

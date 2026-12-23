@@ -74,10 +74,11 @@ it, and the resolver does not say the state is healthy. Three shapes:
   revert is done run `/gitlore:merge`, which takes the tier's latest.
   When memory's index stages the lost tier's own gitlink at a commit
   its HEAD does not record, no sequence follows that tier's report: a line naming
-  the tier comes instead, with a `reset` line that drops it. Ask the user
-  whether the staged change is wanted; if it is, commit it with
-  `/gitlore:commit`, otherwise run the `reset` line; then run `/gitlore:resolve`
-  again. The report prints each command with its absolute paths shell-quoted;
+  the tier comes instead, with a `reset` line that drops it. When that line says
+  to commit nothing, run the `reset` line and commit no memory until the pin is
+  reverted. When it offers `/gitlore:commit`, ask the user whether the staged
+  change is wanted; if it is, commit it, otherwise run the `reset` line. Then run
+  `/gitlore:resolve` again. The report prints each command with its absolute paths shell-quoted;
   run each line as printed. The revert reads:
 
   ```bash
