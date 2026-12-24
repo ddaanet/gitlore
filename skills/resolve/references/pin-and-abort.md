@@ -107,8 +107,9 @@ it, and the resolver does not say the state is healthy. Three shapes:
   which `/gitlore:merge` retries; for a tier with no remote no push can supply
   the commit. Once the user says the recording checkout is gone, run
   `/gitlore:resolve`. When it prints a repair, run the printed lines in order
-  after the user confirms that no checkout holds the commit; when it prints
-  none, relay what it says. A merge preparation that diverged prints no revert.
+  after the user confirms that no checkout holds the commit; when it prints one
+  for each of several tiers, run the first tier's only, then `/gitlore:resolve`
+  again. When it prints none, relay what it says. A merge preparation that diverged prints no revert.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's
