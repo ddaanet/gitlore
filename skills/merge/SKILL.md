@@ -122,9 +122,10 @@ take repairs from scratch.
   has no remote and does not hold it …`, no push can supply the commit: relay the
   line. Once the user says the recording checkout is gone, run
   `/gitlore:resolve`. When it prints a repair, run the printed lines in order
-  after the user confirms that no checkout holds the commit; when it prints one
-  for each of several tiers, run the first tier's only, then `/gitlore:resolve`
-  again. When it prints none, relay what it says.
+  after the user confirms that no checkout holds the commit. When it prints one
+  for each of several tiers, run only one, for any tier whose commit the user
+  confirms no checkout holds, then `/gitlore:resolve` again. When it prints
+  none, relay what it says.
 
 ## Correcting what arrived
 
