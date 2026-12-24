@@ -118,14 +118,12 @@ take repairs from scratch.
   '<t>', and …` means the incoming memory commit records a tier commit the tier
   lacks, and memory was neither moved nor composed. When the line goes on
   `neither the tier nor its remote …`, the checkout that recorded it runs
-  `/gitlore:push`; `/gitlore:merge` then retries. When the pin sits on memory's
-  remote `live` with memory's HEAD and `live` both its ancestors and the user
-  says that checkout is gone, `/gitlore:resolve` prints the fast-forward onto the
-  remote and then the revert; when it sits on a local `live` ahead of memory's
-  HEAD (the catch-up), it prints the checkout of `live` and then the revert. Run
-  the printed lines in order only after the user confirms. In any other case relay the line. When it goes on `the tier
+  `/gitlore:push`; `/gitlore:merge` then retries. When it goes on `the tier
   has no remote and does not hold it …`, no push can supply the commit: relay the
-  line.
+  line. Once the user says the recording checkout is gone, run
+  `/gitlore:resolve`. When it prints a repair, run the printed lines in order
+  after the user confirms that no checkout holds the commit; when it prints
+  none, relay what it says.
 
 ## Correcting what arrived
 

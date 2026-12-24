@@ -21,7 +21,9 @@ it, and the resolver does not say the state is healthy. Three shapes:
   recorded it runs `/gitlore:push`, which publishes it. If the user says that
   checkout no longer exists, `/gitlore:resolve`'s output carries, after the
   report, a `once no checkout holds it` line and then, last, the command that
-  reverts the memory commit which recorded it. When the report opens `memory's
+  reverts the memory commit which recorded it. When a line after the report
+  says that fetching memory's remote `live` failed, so no repair is printed,
+  relay it and stop. When the report opens `memory's
   remote records tier`, memory's `live` is behind a remote that records the
   commit, whether or not memory's own `live` records it too: the line names two commands first, the fast-forward of memory's `live` and HEAD to
   `origin/live`, to run in order before the revert; the `SessionStart` report
@@ -79,7 +81,9 @@ it, and the resolver does not say the state is healthy. Three shapes:
   reverted. When it offers `/gitlore:commit`, ask the user whether the staged
   change is wanted; if it is, commit it, otherwise run the `reset` line. Then run
   `/gitlore:resolve` again. The report prints each command with its absolute paths shell-quoted;
-  run each line as printed. The revert reads:
+  run each line as printed. With two or more lost tiers, each gets a full
+  sequence: run one tier's sequence only, then `/gitlore:resolve` again, which
+  prints the next. The revert reads:
 
   ```bash
   cd <repo> && bash <abs-path-to-resolve.sh> revert-pin <tier>
@@ -101,12 +105,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   neither the tier nor its remote holds the commit, or the tier has no remote.
   Relay it: the checkout that recorded the commit runs `/gitlore:push`, after
   which `/gitlore:merge` retries; for a tier with no remote no push can supply
-  the commit. `/gitlore:resolve` supplies a revert when the pin sits on memory's
-  remote `origin/live` and memory's HEAD and `live` are both its ancestors (the
-  fast-forward onto the remote), or on a local `live` that HEAD is behind (the
-  catch-up onto a local `live`): the user confirms that no checkout holds the
-  commit, then the printed lines run in order. A merge preparation that diverged
-  prints no revert.
+  the commit. Once the user says the recording checkout is gone, run
+  `/gitlore:resolve`. When it prints a repair, run the printed lines in order
+  after the user confirms that no checkout holds the commit; when it prints
+  none, relay what it says. A merge preparation that diverged prints no revert.
 - **The parent's pin on memory.** The line reads `gitlore: this repository
   records memory at <sha>, …` and says the memory holding it has not been merged
   upstream. No command applies, and no url should be changed on the report's
