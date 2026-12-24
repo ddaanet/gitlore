@@ -1,5 +1,3 @@
 - Unwired-clone notice on harnesses without SessionStart (Vibe): add gitlore's entry once a claude-plugin-dev dist tag ships the shared session-start runner (brief dated 2026-12-10 in its inbox); the entry also emits the `gitlore-pre-push` wrapper, which retires the README's by-hand `emit-wrappers.sh` step, since the Vibe install runs outside any repo.
 
 - Cross-repo parent merge for an outside contributor's PR carrying a memory pin or module URL. Plan: `plans/2026-12-17-cross-repo-parent-merge.md`. Trigger: the first such PR.
-
-- Release `dev` to `main` with `drill:release`: it carries the lost-pin, stash, quoting, D106, D107, take-advice and launcher-shim `--` fixes made since 0.20.0. Every commit through "stop the merge and push skills when resolve leaves the lost pin in place" has its per-commit review. Declined there as rare: `claude --append-system-prompt -- --settings x.json` (a `--` that is an option's value) loses the memory redirect with no SessionStart warning, new with the shim fix. Needs my human partner's go. Trigger: actionable now, on that go.
