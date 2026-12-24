@@ -155,12 +155,15 @@ gitlore_unresolvable_tier_report() {
 # own fetch fails, the verdicts that read memory's remote — the parent's pin
 # and a tier pin only `origin/live` records — are withheld, not given over a
 # remote never read: the caller's reachability probe reports it. A tier pin
-# memory's index records needs only the tier's fetch, and stands.
+# memory's index or local `live` records needs only the tier's fetch, and is
+# reported, but with no repair, which `revert-pin` would refuse; git's message
+# goes with it.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 revert source who step ff rc
-  local ahead memfetch=ok stash pop restore refusal target
-  gitlore_fetch_memory_live "$mempath" || memfetch=failed
+  local ahead memfetch=ok memfetch_err="" stash pop restore refusal target
+  # Saved at once: the tier fetches below overwrite GITLORE_FETCH_OUT.
+  gitlore_fetch_memory_live "$mempath" || { memfetch=failed; memfetch_err=$GITLORE_FETCH_OUT; }
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
     # A source whose fetch brought its commit settles nothing about the next.
@@ -196,6 +199,10 @@ gitlore_resolve_check_pins() {
     found=1
     if refusal=$(gitlore_staged_gitlink_refusal "$mempath" "$tier" "Nothing was changed."); then
       revert=$'\n'"$refusal"
+    elif [ "$memfetch" = failed ]; then
+      [ -z "$memfetch_err" ] || printf '%s\n' "$memfetch_err" >&2
+      memfetch_err=""
+      revert=$'\n'"gitlore: fetching memory's remote 'live' failed, so no repair is printed here: revert-pin would refuse. Make memory's remote reachable, then run /gitlore:resolve again."
     else
       step="" ff="" stash="" pop="" restore=""
       target=refs/heads/live

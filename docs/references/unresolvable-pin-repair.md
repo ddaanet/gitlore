@@ -22,8 +22,13 @@ The remedy is per level.
   strictly under `live`, after the index and `origin/live` found none; the
   report prints `checkout --detach live`, then the revert. A pin the index
   records and such a `live` records too gets the same report and sequence, since
-  the revert refuses off `live` and the catch-up onto it. Over memory's
-  uncommitted or staged changes either sequence opens by setting them aside with
+  the revert refuses off `live` and the catch-up onto it. When the fetch of
+  memory's `live` fails, `/gitlore:resolve` still reports a lost pin the index
+  or local `live` records, but prints no command or set-aside, which would end
+  in a `revert-pin` that refuses: it prints git's message and says to make
+  memory's remote reachable and run it again. The refusal over a staged gitlink
+  (below) stands, since its commands work offline. Over memory's uncommitted or
+  staged changes either sequence opens by setting them aside with
   `stash push -u -m <tag>`, the tag unique to the report, and closes by
   restoring the entry carrying that tag, run whether or not the steps before it
   went through, so a push that saved nothing (it can fail, as over an
@@ -124,17 +129,21 @@ run leaves the tier at a commit it holds.
 `revert-pin` refuses, saying why and changing nothing, when
 
 - the tier is not checked out, or a store is mid-merge, or memory's index stages
-  that tier at a gitlink its `HEAD` does not record (above), or memory has
-  uncommitted changes, another tier's staged gitlink included (a tier's worktree
-  is excepted, since the lost tier is off the recorded commit by definition and
-  a revert writes no tier's worktree, and so is an untracked nested repository);
-  the uncommitted-changes refusal prints the set-aside, the fast-forward to an
-  `origin/live` ahead that records a lost pin or the checkout of `live` when
-  `HEAD` is behind a `live` that records the lost pin, the revert and the
-  restore, the same commands the report prints, since a memory commit yields
-  where the take would refuse for uncommitted changes (D50) and so cannot clean
-  the tree, and says the restore runs whether or not the lines before it went
-  through;
+  that tier at a gitlink its `HEAD` does not record (above);
+- the fetch of memory's `live` fails, printing git's message (a store with no
+  remote, or a remote with no `live` yet, is not a failure); this comes ahead of
+  every refusal below, so none prints commands that end in a refused
+  `revert-pin`;
+- memory has uncommitted changes, another tier's staged gitlink included (a
+  tier's worktree is excepted, since the lost tier is off the recorded commit by
+  definition and a revert writes no tier's worktree, and so is an untracked
+  nested repository); the uncommitted-changes refusal prints the set-aside, the
+  fast-forward to an `origin/live` ahead that records a lost pin or the checkout
+  of `live` when `HEAD` is behind a `live` that records the lost pin, the revert
+  and the restore, the same commands the report prints, since a memory commit
+  yields where the take would refuse for uncommitted changes (D50) and so cannot
+  clean the tree, and says the restore runs whether or not the lines before it
+  went through;
 - memory's `HEAD` is not on its `live` (when `HEAD` is behind a `live` that
   records the lost pin, with the checkout of `live` and the revert to run);
 - `live` records no commit for the tier, the tier holds the commit after a fetch

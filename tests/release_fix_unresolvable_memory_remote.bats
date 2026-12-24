@@ -4,7 +4,8 @@
 # cannot tell an unfetched commit from a lost one, so neither /gitlore:resolve
 # nor `revert-pin` gives a verdict that needs the remote's state: resolve
 # withholds the parent-pin and remote-pin verdicts and lets memory's
-# reachability probe report, and `revert-pin` refuses on git's message. And the
+# reachability probe report, reports a lost tier pin read locally with no repair
+# command, and `revert-pin` refuses on git's message ahead of any remedy. And the
 # fast-forward resolve prints for a lost pin only memory's remote records is
 # followable over a memory store with staged and uncommitted changes, another
 # tier's staged gitlink included; over the lost tier's own staged gitlink resolve
@@ -93,6 +94,59 @@ unreachable_memory_remote() {
   [[ "$stderr" != *"refs/remotes/origin/live:refs/heads/live"* ]] || { printf 'revert-pin acts on a stale origin/live:\n%s\n' "$stderr" >&2; return 1; }
   [[ "$stderr" == *".no-such-remote.git"* ]]
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
+}
+
+# Over the lost pin $lost, memory's remote unreachable: the report stands, no
+# command is printed, git's message appears once, and memory's HEAD stays put.
+resolve_reports_the_lost_pin_offline() {
+  local head_before all
+  head_before=$(git -C memory rev-parse HEAD)
+  unreachable_memory_remote
+  CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
+  all=$(said)
+  [[ "$all" == *"${lost:0:12}"* ]] || { printf 'resolve does not report the lost pin:\n%s\n' "$all" >&2; return 1; }
+  [ -z "$(printed_commands "$all")" ] || { printf 'resolve prints a command revert-pin would refuse after:\n%s\n' "$all" >&2; return 1; }
+  [[ "$all" == *"fetching memory's remote 'live' failed"*"run /gitlore:resolve again"* ]] || { printf 'resolve does not say why no repair is printed:\n%s\n' "$all" >&2; return 1; }
+  [ "$(grep -cF ".no-such-remote.git' does not appear" <<<"$all")" -eq 1 ] || { printf "git's message does not appear once:\n%s\n" "$all" >&2; return 1; }
+  [ "$(git -C memory rev-parse HEAD)" = "$head_before" ]
+}
+
+@test "/gitlore:resolve with memory's remote unreachable reports a lost pin on the local live and prints no repair" {
+  local_live_lost_pin
+  resolve_reports_the_lost_pin_offline
+  [ "$status" -ne 0 ]
+}
+
+@test "/gitlore:resolve with memory's remote unreachable reports a lost pin in memory's index and prints no repair" {
+  tier_gitlink_nobody_holds
+  resolve_reports_the_lost_pin_offline
+  [ "$status" -ne 0 ]
+}
+
+@test "revert-pin over a lost pin on the local live with memory's remote unreachable prints no checkout and no revert-pin command" {
+  local_live_lost_pin
+  unreachable_memory_remote
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [ -z "$(printed_commands "$(said)")" ] || { printf 'revert-pin prints commands it would refuse after:\n%s\n' "$stderr" >&2; return 1; }
+  [[ "$stderr" == *".no-such-remote.git"* ]] || { printf "git's message is missing:\n%s\n" "$stderr" >&2; return 1; }
+  [[ "$stderr" == *"Nothing was reverted"* ]]
+  [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
+  [ "$(git -C memory rev-parse live)" = "$recording" ]
+}
+
+@test "revert-pin over uncommitted memory changes with memory's remote unreachable prints no set-aside and leaves the changes" {
+  local_live_lost_pin
+  printf 'a new fact\n' > memory/new-fact.md
+  before=$(git -C memory status --porcelain --ignore-submodules=all)
+  unreachable_memory_remote
+  run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
+  [ "$status" -ne 0 ]
+  [[ "$stderr" != *"stash push"* ]] || { printf 'revert-pin prints a set-aside it would refuse after:\n%s\n' "$stderr" >&2; return 1; }
+  [ -z "$(printed_commands "$(said)")" ]
+  [[ "$stderr" == *".no-such-remote.git"*"Nothing was reverted"* ]] || { printf 'revert-pin does not refuse on the unreachable remote:\n%s\n' "$stderr" >&2; return 1; }
+  [ "$(git -C memory status --porcelain --ignore-submodules=all)" = "$before" ]
+  grep -qF 'a new fact' memory/new-fact.md
 }
 
 # remote_only_lost_pin, with a staged edit to root's index in memory.
