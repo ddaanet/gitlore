@@ -95,6 +95,21 @@ setup_tmp_repo() {
   git config user.name  "Test"
 }
 
+# Move the fixture root to <path>, a fresh repository with a memory remote path
+# under it, and enter it: for a root path holding characters mktemp's lacks.
+reroot_repo() { # <path>
+  rm -rf "$TMP_REPO"
+  TMP_REPO="$1"
+  MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
+  # shellcheck disable=SC2090 # a path, never word-split or re-parsed
+  export MEMORY_REMOTE
+  mkdir -p "$TMP_REPO"
+  cd "$TMP_REPO" || return 1
+  git init -q -b main
+  git config user.email "test@example.com"
+  git config user.name "Test"
+}
+
 # The developer's global and system git config never reach a test: a global
 # core.hooksPath would send every fixture's hook installs, overwrites and
 # deletions into the developer's own hooks directory. The global config is a

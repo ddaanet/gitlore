@@ -180,17 +180,7 @@ assert_root_yields_at_tier_head() {
 
 # The fixture root moves to a path with a space; called first in a test.
 spaced_repo() {
-  local outer="$BATS_TEST_TMPDIR/outer dir"
-  mkdir -p "$outer"
-  rm -rf "$TMP_REPO"
-  TMP_REPO="$outer/proj dir"
-  MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
-  export MEMORY_REMOTE
-  mkdir "$TMP_REPO"
-  cd "$TMP_REPO" || return 1
-  git init -q -b main
-  git config user.email "test@example.com"
-  git config user.name "Test"
+  reroot_repo "$BATS_TEST_TMPDIR/outer dir/proj dir"
 }
 
 fork_live_locally() {

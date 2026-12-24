@@ -142,6 +142,7 @@ local_live_lost_pin() {
   take_base_store "$@"
   live_before=$(git -C memory rev-parse live)
   lost=$(unpublished_tier_commit ddaanet)
+  # shellcheck disable=SC2153 # the path make_parent_with_memory or reroot_repo leaves
   git clone -q --bare "$MEMORY_REMOTE" "$other_store"
   recording=$(MEMORY_REMOTE="$other_store" memory_remote_records ddaanet "$lost" "- [lost](ddaanet/lost.md) — held by one checkout only")
   git -C memory fetch -q --no-recurse-submodules "$other_store" live:live
@@ -235,11 +236,21 @@ lost_pin_beside_a_staged_mount() {
   fi
   printf 'a new fact\n' > memory/new-fact.md
   install_gh_mock
-  printf '%s\n' "mode=mount" "name=fresh" "url=$bare" > "$BATS_TEST_TMPDIR/intent"
-  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always \
-    bash "$PLUGIN_ROOT/scripts/add-tier.sh" < "$BATS_TEST_TMPDIR/intent" >/dev/null
+  mount_fresh_in .
   [ "$(git -C memory rev-parse :fresh)" = "$staged_pin" ]
   run ! git -C memory rev-parse -q --verify HEAD:fresh
+}
+
+# Mount tier `fresh`, from the remote every checkout of the fixture shares.
+# Args: $1 = the checkout, a directory.
+mount_fresh_in() {
+  local bare="$TMP_REPO/.bare-fresh.git"
+  printf '%s\n' "mode=mount" "name=fresh" "url=$bare" > "$BATS_TEST_TMPDIR/intent"
+  (
+    cd "$1" || exit 1
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always \
+      bash "$PLUGIN_ROOT/scripts/add-tier.sh" < "$BATS_TEST_TMPDIR/intent"
+  ) >/dev/null
 }
 
 # Follow resolve's printed remedy for a lost pin only memory's remote records
@@ -325,18 +336,9 @@ mount_survives() {
 # $RESOLVE, the resolver reached through the moved plugin root.
 dollar_paths() {
   local outer="$BATS_TEST_TMPDIR/outer \$HOME dir" plugin="$BATS_TEST_TMPDIR/plugin \$HOME"
-  mkdir -p "$outer"
   ln -s "$PLUGIN_ROOT" "$plugin"
   RESOLVE="$plugin/scripts/resolve.sh"
-  rm -rf "$TMP_REPO"
-  TMP_REPO="$outer/proj \$HOME dir"
-  MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
-  export MEMORY_REMOTE
-  mkdir "$TMP_REPO"
-  cd "$TMP_REPO" || return 1
-  git init -q -b main
-  git config user.email "test@example.com"
-  git config user.name "Test"
+  reroot_repo "$outer/proj \$HOME dir"
 }
 
 # Follow the commands text $1 prints, each a line `cd <dir> && ...`, as a

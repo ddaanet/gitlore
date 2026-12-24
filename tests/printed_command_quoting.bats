@@ -18,27 +18,9 @@ load helpers/merge-memory
 load helpers/add-tier
 load helpers/hostile-repo
 
-# Leave HEAD of store $1 mid-merge with no state file: a merge begun by hand.
-hand_merge() {
-  local store="$1" base side
-  base=$(git -C "$store" rev-parse HEAD)
-  git -C "$store" checkout -q --detach
-  printf 'side\n' > "$store/side.md"
-  git -C "$store" add side.md
-  git -C "$store" commit -qm "a sideways commit"
-  side=$(git -C "$store" rev-parse HEAD)
-  git -C "$store" checkout -q --detach "$base"
-  git -C "$store" merge -q --no-commit --no-ff "$side"
-  [ -n "$(git -C "$store" rev-parse -q --verify MERGE_HEAD)" ]
-}
-
 # Run SessionStart; $sys and $ctx are the two channels.
 session_start() {
-  mkdir -p .claude
-  printf '{"gitlore":{"enabled":true}}\n' > .claude/settings.json
-  export GITLORE_LAUNCHED=1
-  run --separate-stderr bash "$SESSION_START"
-  [ "$status" -eq 0 ]
+  start_session
   sys=$(jq -r '.systemMessage // ""' <<<"$output")
   ctx=$(jq -r '.hookSpecificOutput.additionalContext // ""' <<<"$output")
 }
@@ -54,7 +36,7 @@ cd_reaches_repo() {
 @test "memory's hand-run merge remedies, over a hostile repo path, run through bash as printed" {
   hostile_repo
   make_parent_with_memory
-  hand_merge memory
+  hand_run_merge memory
   session_start
   look_cmd=$(printed_commands "$ctx" | grep -F 'status --short' | head -n 1)
   undo_cmd=$(printed_commands "$ctx" | grep -F 'merge --abort' | head -n 1)
@@ -115,10 +97,9 @@ cd_reaches_repo() {
   store='mem "q" $HOME `id` dir'
   make_parent_with_memory "$store"
   cd "$TMP_REPO"
-  hand_merge "$store"
+  hand_run_merge "$store"
   bare=$(make_tier_remote ddaanet)
-  INTENT="$BATS_TEST_TMPDIR/intent"
-  printf '%s\n' mode=mount name=ddaanet "url=$bare" > "$INTENT"
+  write_intent "mode=mount" "name=ddaanet" "url=$bare"
   run bash "$ADD_TIER" < "$INTENT"
   [ "$status" -ne 0 ]
   [[ "$output" == *"did not prepare"* ]]

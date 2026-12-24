@@ -15,44 +15,9 @@ load helpers/tier-fixtures
 load helpers/merge-memory
 load helpers/take-order
 load helpers/unresolvable-pin
+load helpers/second-checkout
 
 # --- fixtures -----------------------------------------------------------------
-
-# A second checkout of this repository, in $second. Leaves $held, the tier
-# commit both checkouts hold.
-second_checkout() {
-  take_base_store
-  held=$(git -C memory rev-parse live:ddaanet)
-  second="$BATS_TEST_TMPDIR/second"
-  mkdir "$second"
-  cp -a "$TMP_REPO/." "$second/"
-}
-
-# The second checkout commits ddaanet fact $1 through gitlore-commit.
-second_commits_tier_fact() {
-  (
-    cd "$second" || exit 1
-    seed_root_bullet "ddaanet/$1.md" "held by the second checkout"
-    printf -- '---\nname: %s\ndescription: "held by the second checkout"\n---\n\nbody\n' "$1" > "memory/ddaanet/$1.md"
-    bash "$PLUGIN_ROOT/bin/gitlore-compose"
-    printf '== memory ==\nmemory: record %s\n== ddaanet ==\n%s\n' "$1" "$1" | bash "$PLUGIN_ROOT/bin/gitlore-commit"
-  ) >/dev/null
-}
-
-# The second checkout commits root fact $1 through gitlore-commit.
-second_commits_root_fact() {
-  (
-    cd "$second" || exit 1
-    printf -- '---\nname: %s\ndescription: ""\n---\n\nbody\n' "$1" > "memory/$1.md"
-    seed_root_bullet "$1.md" "a root fact"
-    printf '== memory ==\nmemory: %s\n' "$1" | bash "$PLUGIN_ROOT/bin/gitlore-commit"
-  ) >/dev/null
-}
-
-# The second checkout pushes memory past gitlore, its tier commits unpublished.
-second_pushes_memory_raw() {
-  git -C "$second/memory" push -q --no-recurse-submodules origin live
-}
 
 # Run resolve and follow the commands it prints, again and again as a user
 # does, until it prints no revert; fail when $1 rounds did not get there.

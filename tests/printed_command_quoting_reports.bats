@@ -18,17 +18,6 @@ load helpers/merge-memory
 load helpers/add-tier
 load helpers/hostile-repo
 
-# Over the add-tier and resolve-recovery helpers' own: each test builds its
-# fixture after moving the root.
-setup() {
-  setup_tmp_repo
-  install_gh_mock
-  export CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT"
-  export GIT_CONFIG_COUNT=1
-  export GIT_CONFIG_KEY_0=protocol.file.allow
-  export GIT_CONFIG_VALUE_0=always
-}
-
 hostile_memory() {
   hostile_repo
   make_parent_with_memory

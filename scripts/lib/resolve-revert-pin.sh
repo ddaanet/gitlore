@@ -10,7 +10,7 @@
 # Returns 1 after saying why on stderr when nothing was reverted.
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_revert_lost_pin() {
-  local mempath="$1" tier="$2" lost rec parents head live msg paths repo root rc step ff target restore
+  local mempath="$1" tier="$2" lost rec parents head live msg paths repo rc step ff target restore
   local conflicted unmerged commit pin next
   if [ ! -e "$mempath/$tier/.git" ]; then
     echo "gitlore: tier '$tier' is not checked out in $mempath, so whether it holds its recorded commit cannot be told; nothing was reverted." >&2
@@ -30,18 +30,16 @@ gitlore_revert_lost_pin() {
     # A commit cannot clean the tree: it yields where the take would refuse for
     # uncommitted changes, so the remedy sets the changes aside instead. The revert
     # step can still refuse on a later check, so the restore runs either way.
-    repo=$(git rev-parse --show-toplevel)
-    root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
     # Over a lost gitlink on a local `live` ahead of HEAD the revert refuses
     # until HEAD is on `live`, and that checkout refuses over the changes, so it
     # runs inside the set-aside; so does the fast-forward to a remote ahead that
     # records one. A failed fetch leaves it to the revert's report.
     step="revert" ff="" target=HEAD
     if gitlore_fetch_memory_live "$mempath" \
-      && lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) && [ -n "$lost" ]; then
+      && lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote); then
       step="bring memory's live and HEAD to the remote's, revert" target=refs/remotes/origin/live
       ff="$(gitlore_fast_forward_to_remote_lines "$mempath")"$'\n'
-    elif lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live) && [ -n "$lost" ]; then
+    elif lost=$(gitlore_tier_pin_lost "$mempath" "$tier" live); then
       step="bring HEAD onto live, revert" target=refs/heads/live
       ff="$(gitlore_catch_up_to_live_line "$mempath")"$'\n'
     fi
@@ -49,7 +47,7 @@ gitlore_revert_lost_pin() {
     restore=""
     [ -z "$GITLORE_RESTORE" ] || restore=", then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs; it restores only the stash the first line made, and nothing when that line saved nothing. After a revert the restore can conflict with what the revert undoes, so review the result"
     echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, ${step}${restore}. Nothing was reverted.
-${GITLORE_ASIDE}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${GITLORE_RESTORE}" >&2
+${GITLORE_ASIDE}${ff}$(gitlore_revert_pin_line "$tier")${GITLORE_RESTORE}" >&2
     return 1
   fi
   head=$(git -C "$mempath" rev-parse HEAD)
@@ -63,12 +61,10 @@ ${GITLORE_ASIDE}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' 
       echo "gitlore: the fetch from the remote of tier '$tier' failed, so whether it holds the commit memory's live records for the tier (${lost:0:12}) cannot be told. Make the remote reachable and run this again. Nothing was reverted." >&2
       return 1
     fi
-    if [ "$rc" -eq 0 ] && [ -n "$lost" ]; then
-      repo=$(git rev-parse --show-toplevel)
-      root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+    if [ "$rc" -eq 0 ]; then
       echo "gitlore: memory's live records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's HEAD is behind live, where /gitlore:merge refuses to move it. Bring HEAD onto live, then run revert-pin again. Nothing was reverted.
 $(gitlore_catch_up_to_live_line "$mempath")
-gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")" >&2
+$(gitlore_revert_pin_line "$tier")" >&2
       return 1
     fi
     echo "gitlore: memory's HEAD is not on its live; run /gitlore:merge first. Nothing was reverted." >&2
@@ -83,7 +79,7 @@ gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolv
     echo "gitlore: fetching memory's remote 'live' failed, so whether the remote records tier '$tier' at a commit memory's live does not have cannot be told. git said it above. Make the remote reachable and run this again. Nothing was reverted." >&2
     return 1
   fi
-  if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) && [ -n "$lost" ]; then
+  if lost=$(gitlore_tier_pin_lost "$mempath" "$tier" remote); then
     echo "gitlore: memory's remote records tier '$tier' at ${lost:0:12}, a commit no repository holds, and memory's live is behind it. Bring memory's live and HEAD to the remote's, then run revert-pin again. Nothing was reverted.
 $(gitlore_fast_forward_to_remote_lines "$mempath")" >&2
     return 1

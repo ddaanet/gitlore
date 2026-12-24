@@ -18,6 +18,7 @@ load helpers/tier-fixtures
 load helpers/merge-memory
 load helpers/take-order
 load helpers/unresolvable-pin
+load helpers/second-checkout
 
 # --- fixtures -----------------------------------------------------------------
 
@@ -79,20 +80,9 @@ lost_pin_beside_a_mount_committed_elsewhere() {
 # commit. Leaves $recording.
 # Args: $1 = a root fact file the recording commit adds too (optional).
 second_checkout_records_a_lost_pin() {
-  second="$BATS_TEST_TMPDIR/second"
-  mkdir "$second"
-  cp -a "$TMP_REPO/." "$second/"
-  (
-    cd "$second" || exit 1
-    if [ -n "${1-}" ]; then
-      printf -- '---\nname: %s\ndescription: ""\n---\n\nbody\n' "${1%.md}" > "memory/$1"
-      seed_root_bullet "$1" "a project fact"
-    fi
-    seed_root_bullet ddaanet/lost.md "held by the second checkout"
-    printf -- '---\nname: lost\ndescription: "held by the second checkout"\n---\n\nbody\n' > memory/ddaanet/lost.md
-    bash "$PLUGIN_ROOT/bin/gitlore-compose"
-    printf '== memory ==\nmemory: a lost fact\n== ddaanet ==\na lost fact\n' | bash "$PLUGIN_ROOT/bin/gitlore-commit"
-  ) >/dev/null
+  local root="${1-}"
+  copy_to_second_checkout
+  second_commits_tier_fact lost "${root%.md}"
   recording=$(git -C "$second/memory" rev-parse live)
   lost=$(git -C "$second/memory" rev-parse live:ddaanet)
   [ "$lost" != "$(git -C memory rev-parse live:ddaanet)" ]
@@ -110,20 +100,8 @@ second_checkout_edits() {
 
 # The second checkout pushes memory past gitlore, the tier commit unpublished.
 second_checkout_pushes_memory() {
-  git -C "$second/memory" push -q --no-recurse-submodules origin live
+  second_pushes_memory_raw
   run ! git -C memory/ddaanet rev-parse -q --verify "${lost}^{commit}"
-}
-
-# Both checkouts mount tier `fresh`, the second in a commit of its own.
-# Args: $1 = the checkout, a directory.
-mount_fresh_in() {
-  local bare="$TMP_REPO/.bare-fresh.git"
-  printf '%s\n' "mode=mount" "name=fresh" "url=$bare" > "$BATS_TEST_TMPDIR/intent"
-  (
-    cd "$1" || exit 1
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always \
-      bash "$PLUGIN_ROOT/scripts/add-tier.sh" < "$BATS_TEST_TMPDIR/intent"
-  ) >/dev/null
 }
 
 # --- assertions ---------------------------------------------------------------

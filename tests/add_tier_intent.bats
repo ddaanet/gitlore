@@ -9,6 +9,7 @@ bats_require_minimum_version 1.5.0
 load helpers/setup
 load helpers/fixtures
 load helpers/tier-fixtures
+load helpers/divergence-fixtures
 load helpers/add-tier
 
 # --- intent parsing --------------------------------------------------------
@@ -246,22 +247,6 @@ sys.exit(os.WEXITSTATUS(st))
 }
 
 # --- a store mid-merge -----------------------------------------------------
-
-# Leave the git store $1 holding a merge nobody prepared: MERGE_HEAD set, no
-# gitlore merge state file.
-hand_run_merge() {
-  local store="$1"
-  git -C "$store" -c user.email=t@t -c user.name=t checkout -q -b side
-  echo a > "$store/side.md"
-  git -C "$store" add side.md
-  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m side
-  git -C "$store" checkout -q -
-  echo b > "$store/ours.md"
-  git -C "$store" add ours.md
-  git -C "$store" -c user.email=t@t -c user.name=t commit -q -m ours
-  git -C "$store" -c user.email=t@t -c user.name=t merge -q --no-commit --no-ff side
-  git -C "$store" rev-parse -q --verify MERGE_HEAD >/dev/null
-}
 
 @test "add-tier: a merge gitlore prepared is refused naming /gitlore:resolve" {
   make_parent_with_memory

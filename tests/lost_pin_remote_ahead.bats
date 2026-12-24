@@ -15,6 +15,7 @@ load helpers/tier-fixtures
 load helpers/merge-memory
 load helpers/take-order
 load helpers/unresolvable-pin
+load helpers/second-checkout
 
 # --- fixtures -----------------------------------------------------------------
 
@@ -24,19 +25,10 @@ load helpers/unresolvable-pin
 # remote is out of reach. HEAD and `live` then record the lost pin. Leaves
 # $lost, $recording and $live_before.
 lost_pin_from_a_second_checkout() {
-  take_base_store
+  second_checkout
   live_before=$(git -C memory rev-parse live)
-  second="$BATS_TEST_TMPDIR/second"
-  mkdir "$second"
-  cp -a "$TMP_REPO/." "$second/"
-  (
-    cd "$second" || exit 1
-    seed_root_bullet ddaanet/lost.md "held by the second checkout"
-    printf -- '---\nname: lost\ndescription: "held by the second checkout"\n---\n\nbody\n' > memory/ddaanet/lost.md
-    bash "$PLUGIN_ROOT/bin/gitlore-compose"
-    printf '== memory ==\nmemory: a lost fact\n== ddaanet ==\na lost fact\n' | bash "$PLUGIN_ROOT/bin/gitlore-commit"
-  ) >/dev/null
-  git -C "$second/memory" push -q --no-recurse-submodules origin live
+  second_commits_tier_fact lost
+  second_pushes_memory_raw
   recording=$(git -C "$second/memory" rev-parse live)
   lost=$(git -C "$second/memory" rev-parse live:ddaanet)
   run ! git -C memory/ddaanet rev-parse -q --verify "${lost}^{commit}"
@@ -45,13 +37,8 @@ lost_pin_from_a_second_checkout() {
 
 # The second checkout commits root fact $1 and pushes memory past gitlore.
 second_checkout_moves_on() {
-  (
-    cd "$second" || exit 1
-    printf -- '---\nname: %s\ndescription: ""\n---\n\nbody\n' "${1%.md}" > "memory/$1"
-    seed_root_bullet "$1" "a further fact"
-    printf '== memory ==\nmemory: a further fact\n' | bash "$PLUGIN_ROOT/bin/gitlore-commit"
-  ) >/dev/null
-  git -C "$second/memory" push -q --no-recurse-submodules origin live
+  second_commits_root_fact "${1%.md}"
+  second_pushes_memory_raw
   [ "$(git -C "$second/memory" rev-parse live:ddaanet)" = "$lost" ]
   [ "$(git -C "$second/memory" rev-parse live)" != "$recording" ]
 }

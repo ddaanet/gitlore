@@ -55,11 +55,9 @@ gitlore_remote_pin_absent() {
 # only: the tier's fetch is the caller's.
 # Args: $1 = memory worktree path, $2 = tier path.
 gitlore_live_pin_absent() {
-  local mempath="$1" tier="$2" pin live ref=refs/heads/live
+  local mempath="$1" tier="$2" pin ref=refs/heads/live
   [ -e "$mempath/$tier/.git" ] || return 0
-  live=$(git -C "$mempath" rev-parse -q --verify "$ref") || return 0
-  [ "$live" != "$(git -C "$mempath" rev-parse HEAD)" ] || return 0
-  git -C "$mempath" merge-base --is-ancestor HEAD "$live" || return 0
+  gitlore_live_ahead_of_head "$mempath" || return 0
   pin=$(git -C "$mempath" rev-parse -q --verify "$ref:$tier") || return 0
   git -C "$mempath/$tier" rev-parse -q --verify "$pin^{commit}" >/dev/null && return 0
   printf '%s\n' "$pin"
@@ -93,6 +91,14 @@ gitlore_fast_forward_to_remote_lines() {
 # Args: $1 = memory worktree path.
 gitlore_catch_up_to_live_line() {
   printf 'gitlore:   cd %q && git -C %q checkout -q --detach live' "$(git rev-parse --show-toplevel)" "$1"
+}
+
+# The verbatim command that reverts the memory commit recording tier $1's lost
+# pin, as one `gitlore:` line with no trailing newline.
+# Args: $1 = tier path.
+gitlore_revert_pin_line() {
+  printf 'gitlore:   cd %q && bash %q revert-pin %q' "$(git rev-parse --show-toplevel)" \
+    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh" "$1"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -152,30 +158,18 @@ gitlore_unresolvable_tier_report() {
 # memory's index records needs only the tier's fetch, and stands.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
-  local mempath="$1" tier pin found=0 repo root revert source who step ff rc
-  local ahead memfetch=ok stash="" pop="" restore="" refusal target
-  repo=$(git rev-parse --show-toplevel)
-  root="${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}"
+  local mempath="$1" tier pin found=0 revert source who step ff rc
+  local ahead memfetch=ok stash pop restore refusal target
   gitlore_fetch_memory_live "$mempath" || memfetch=failed
   while IFS= read -r tier; do
     [ -n "$tier" ] || continue
-    rc=0
-    source=local
-    pin=$(gitlore_tier_pin_lost "$mempath" "$tier" local) || rc=$?
     # A source whose fetch brought its commit settles nothing about the next.
-    [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
-    if [ "$rc" -eq 1 ] && [ "$memfetch" = ok ]; then
+    for source in local remote live; do
+      [ "$source" != remote ] || [ "$memfetch" = ok ] || continue
       rc=0
-      source=remote
-      pin=$(gitlore_tier_pin_lost "$mempath" "$tier" remote) || rc=$?
-      [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
-    fi
-    if [ "$rc" -eq 1 ]; then
-      rc=0
-      source=live
-      pin=$(gitlore_tier_pin_lost "$mempath" "$tier" live) || rc=$?
-      [ "$rc" -ne 0 ] || [ -n "$pin" ] || rc=1
-    fi
+      pin=$(gitlore_tier_pin_lost "$mempath" "$tier" "$source") || rc=$?
+      [ "$rc" -eq 1 ] || break
+    done
     [ "$rc" -ne 1 ] || continue
     # Memory's remote is ahead and records a lost pin too, this one or a later
     # one: the fast-forward leads, or the revert would fork `live` from it.
@@ -189,17 +183,16 @@ gitlore_resolve_check_pins() {
       && [ "$(git -C "$mempath" rev-parse -q --verify "live:$tier" || true)" = "$pin" ]; then
       source=live
     fi
-    case "$source" in
-      local) who=memory ;;
-      remote) who="memory's remote" ;;
-      live) who="memory's local live" ;;
-    esac
     if [ "$rc" -eq 2 ]; then
       found=1
+      case "$source" in
+        local) who=memory ;;
+        remote) who="memory's remote" ;;
+        live) who="memory's local live" ;;
+      esac
       echo "gitlore: $who records tier '$tier' at ${pin:0:12}, a commit this checkout of the tier does not hold, and the fetch from the tier's remote failed, so whether the remote holds it cannot be told. Nothing composes over it; make the remote reachable, then run /gitlore:resolve again." >&2
       continue
     fi
-    [ -n "$pin" ] || continue
     found=1
     if refusal=$(gitlore_staged_gitlink_refusal "$mempath" "$tier" "Nothing was changed."); then
       revert=$'\n'"$refusal"
@@ -228,7 +221,7 @@ gitlore_resolve_check_pins() {
       fi
       revert="
 gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
-${stash}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/scripts/resolve.sh") revert-pin $(printf '%q' "$tier")${pop}"
+${stash}${ff}$(gitlore_revert_pin_line "$tier")${pop}"
     fi
     gitlore_say_for_agent_or_user \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")$revert" \
@@ -251,10 +244,9 @@ ${stash}${ff}gitlore:   cd $(printf '%q' "$repo") && bash $(printf '%q' "$root/s
 # Print the commit memory records for tier $2 — in its index for $3 = `local`,
 # in `origin/live` for `remote`, in its local `live` ahead of HEAD for `live` —
 # when this checkout of the tier lacks it and, after one fetch of the tier's
-# `live`, still lacks it. Returns 1 when the
-# checkout holds it, so nothing was fetched; 2 when the fetch failed, printing
-# the commit the checkout lacks; 0 otherwise, printing nothing when the fetch
-# brought the commit.
+# `live`, still lacks it. Returns 0 when the pin is lost, printing it; 1 when
+# it is not, printing nothing, whether the checkout held it already or the fetch
+# brought it; 2 when the fetch failed, printing the commit the checkout lacks.
 # Args: $1 = memory worktree path, $2 = tier path, $3 = `local`, `remote` or
 # `live`.
 gitlore_tier_pin_lost() {
@@ -269,7 +261,9 @@ gitlore_tier_pin_lost() {
     printf '%s\n' "$pin"
     return 2
   fi
-  "$absent" "$mempath" "$tier"
+  pin=$("$absent" "$mempath" "$tier")
+  [ -n "$pin" ] || return 1
+  printf '%s\n' "$pin"
 }
 
 # Print what a take refused for uncommitted changes says instead of asking for a

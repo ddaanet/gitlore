@@ -18,12 +18,11 @@ load helpers/unresolvable-pin
 
 # A memory commit on the local `live` only, recording tier ddaanet at a commit no
 # repository holds, with HEAD left at the commit before it and memory's remote
-# never given it. Leaves $lost, $recording, $live_before and $gitlink_before.
+# never given it. Leaves $lost, $recording and $live_before.
 # Args: the mounted tiers, ddaanet among them (default "ddaanet").
 local_live_only_lost_pin() {
   take_base_store "$@"
   live_before=$(git -C memory rev-parse live)
-  gitlink_before=$(git -C memory rev-parse :ddaanet)
   lost=$(unpublished_tier_commit ddaanet)
   printf 'x\n' > memory/held.md
   git -C memory add held.md
@@ -35,14 +34,6 @@ local_live_only_lost_pin() {
   [ -z "$(git -C memory status --porcelain --ignore-submodules=all)" ]
   run ! git -C memory/ddaanet rev-parse -q --verify "${lost}^{commit}"
   run ! git -C memory merge-base --is-ancestor "$recording" refs/remotes/origin/live
-}
-
-# The revert landed on `live`, HEAD with it, and the gitlink is back.
-reverted() {
-  git -C memory merge-base --is-ancestor "$recording" live
-  [ "$(git -C memory rev-parse live)" != "$recording" ]
-  [ "$(git -C memory rev-parse HEAD)" = "$(git -C memory rev-parse live)" ]
-  [ "$(git -C memory rev-parse live:ddaanet)" = "$gitlink_before" ]
 }
 
 @test "a take refuses to catch HEAD up onto a local live recording a tier commit nobody holds" {
@@ -62,7 +53,7 @@ reverted() {
   [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
   [ "$(git -C memory rev-parse live)" = "$recording" ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 @test "revert-pin over a lost pin only the local live records prints commands that, followed, revert it" {
@@ -72,7 +63,7 @@ reverted() {
   [[ "$(said)" != *"run /gitlore:merge first"* ]] || { printf 'revert-pin sends the user back to /gitlore:merge:\n%s\n' "$(said)" >&2; return 1; }
   [ "$(git -C memory rev-parse HEAD)" = "$live_before" ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 @test "/gitlore:resolve over a lost pin only the local live records, with memory's staged changes, prints commands that, followed, revert it and keep the changes" {
@@ -83,7 +74,7 @@ reverted() {
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   [ "$status" -ne 0 ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
   grep -qF 'a staged edit' memory/MEMORY.md
   [ -z "$(git -C memory stash list)" ]
 }
@@ -94,7 +85,7 @@ reverted() {
   CLAUDECODE='' run --separate-stderr bash "$RESOLVE"
   [ "$status" -ne 0 ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 # The lost pin recorded by HEAD as well as by the local `live` ahead of it:
@@ -116,7 +107,7 @@ head_and_live_record_lost_pin() {
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   [ "$status" -ne 0 ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 @test "revert-pin over a lost pin HEAD and the local live ahead of it both record prints commands that, followed, revert it" {
@@ -125,7 +116,7 @@ head_and_live_record_lost_pin() {
   [ "$status" -ne 0 ]
   [[ "$(said)" != *"run /gitlore:merge first"* ]] || { printf 'revert-pin sends the user back to /gitlore:merge:\n%s\n' "$(said)" >&2; return 1; }
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 @test "revert-pin over a lost pin only the local live records, with memory's changes to a file live touches, prints commands that, followed, revert it and keep the changes" {
@@ -134,7 +125,7 @@ head_and_live_record_lost_pin() {
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
   [ "$status" -ne 0 ]
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
   grep -qF 'a local edit' memory/held.md
   [ -z "$(git -C memory stash list)" ]
 }
@@ -150,7 +141,7 @@ head_and_live_record_lost_pin() {
   [ "$status" -ne 0 ]
   [[ "$(said)" == *"${lost:0:12}"* ]] || { printf 'resolve never names %s:\n%s\n' "${lost:0:12}" "$(said)" >&2; return 1; }
   follow_printed "$(said)"
-  reverted
+  lost_pin_reverted
 }
 
 # local_live_only_lost_pin over a fact nobody committed, after a take moved tier
@@ -176,7 +167,7 @@ local_live_moves_another_tier() {
   CLAUDECODE='' run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh"
   [ "$status" -ne 0 ]
   follow_printed "$(said)" || true
-  reverted
+  lost_pin_reverted
   [ -f memory/new-fact.md ] || { printf 'the new fact is left in the stash\n' >&2; return 1; }
   [ -z "$(git -C memory stash list)" ]
   other_recorded_pin_kept
@@ -187,7 +178,7 @@ local_live_moves_another_tier() {
   run --separate-stderr bash "$PLUGIN_ROOT/scripts/resolve.sh" revert-pin ddaanet
   [ "$status" -ne 0 ]
   follow_printed "$stderr" || true
-  reverted
+  lost_pin_reverted
   [ -f memory/new-fact.md ] || { printf 'the new fact is left in the stash\n' >&2; return 1; }
   [ -z "$(git -C memory stash list)" ]
   other_recorded_pin_kept
@@ -202,6 +193,6 @@ local_live_moves_another_tier() {
   [ "$status" -ne 0 ]
   [[ "$stderr" != *"restore them"* ]] || { printf 'revert-pin announces a restore it does not print:\n%s\n' "$stderr" >&2; return 1; }
   follow_printed "$stderr"
-  reverted
+  lost_pin_reverted
   other_recorded_pin_kept
 }

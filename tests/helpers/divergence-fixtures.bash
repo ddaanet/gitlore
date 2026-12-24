@@ -66,3 +66,18 @@ make_diverged_head_vs_remote() {
     git push -q . HEAD:live
   )
 }
+
+# Leave the git store $1 holding a merge nobody prepared, begun by hand:
+# MERGE_HEAD set, no gitlore merge state file, HEAD detached where it was.
+hand_run_merge() {
+  local store="$1" base side
+  base=$(git -C "$store" rev-parse HEAD)
+  git -C "$store" checkout -q --detach
+  printf 'side\n' > "$store/side.md"
+  git -C "$store" add side.md
+  git -C "$store" commit -qm "a sideways commit"
+  side=$(git -C "$store" rev-parse HEAD)
+  git -C "$store" checkout -q --detach "$base"
+  git -C "$store" merge -q --no-commit --no-ff "$side"
+  git -C "$store" rev-parse -q --verify MERGE_HEAD >/dev/null
+}
