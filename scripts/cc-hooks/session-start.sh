@@ -18,7 +18,8 @@ source "$PLUGIN_ROOT/scripts/lib/index-sync.sh"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/index-compose.sh"
 # gitlore_detect_stale_merge_state for the tier stage's mid-merge notice, and
-# the unresolvable-pin reports of resolve-unresolvable.sh.
+# the unresolvable-pin reports of resolve-unresolvable.sh and
+# resolve-unresolvable-parent.sh.
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/resolve.sh"
 # gitlore_sync_nested_tiers, the "Nested tiers" stage below.

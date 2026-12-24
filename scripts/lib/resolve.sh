@@ -33,6 +33,11 @@
 #                            commit for the tiers it moved
 #   resolve-unresolvable.sh a recorded commit no repository holds: its report
 #                            and /gitlore:resolve's check
+#   resolve-unresolvable-parent.sh
+#                            the same for the parent's pin on memory
+#   resolve-set-aside.sh    memory's uncommitted changes around a lost-pin
+#                            repair: the staged-gitlink refusal and the printed
+#                            set-aside and restore lines
 #   resolve-revert-pin.sh   revert-pin: revert the memory commit that recorded
 #                            a tier at a commit no repository holds
 # shellcheck disable=SC1091
@@ -69,6 +74,10 @@ source "${BASH_SOURCE[0]%/*}/resolve-adopt.sh"
 source "${BASH_SOURCE[0]%/*}/resolve-adopt-report.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-unresolvable.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-unresolvable-parent.sh"
+# shellcheck disable=SC1091
+source "${BASH_SOURCE[0]%/*}/resolve-set-aside.sh"
 # shellcheck disable=SC1091
 source "${BASH_SOURCE[0]%/*}/resolve-revert-pin.sh"
 
@@ -179,8 +188,8 @@ gitlore_guard_stale_merge_state() {
       # says what it was for, and it may hold work in progress.
       local orph_msg
       orph_msg="gitlore: $mempath holds a merge gitlore did not prepare (MERGE_HEAD $mh, no merge state file), so nothing was changed. Finish it or undo it in the store, then re-run the operation:
-gitlore:   git -C \"$mempath\" status --short
-gitlore:   git -C \"$mempath\" merge --abort"
+gitlore:   git -C $(printf %q "$mempath") status --short
+gitlore:   git -C $(printf %q "$mempath") merge --abort"
       gitlore_say_for_agent_or_user "$orph_msg" >&2
       return 1
       ;;
@@ -268,10 +277,10 @@ gitlore_check_head_live_agree() {
     if [ -n "$tier" ]; then
       remedy="'live' holds commits the memory store never recorded; run /gitlore:merge to adopt them. Do not check the tier out at 'live' — that moves it off the commit the store records, and composition refuses there."
     else
-      remedy="If git -C \"$abs\" worktree list shows another worktree of the memory store at the 'live' sha above, run /gitlore:push there first. Then put HEAD back on 'live': git -C \"$abs\" checkout --detach live"
+      remedy="If git -C $(printf %q "$abs") worktree list shows another worktree of the memory store at the 'live' sha above, run /gitlore:push there first. Then put HEAD back on 'live': git -C $(printf %q "$abs") checkout --detach live"
     fi
   elif git -C "$store" merge-base --is-ancestor "$live" "$head"; then
-    remedy="Advance 'live' to HEAD: git -C \"$abs\" push . HEAD:live"
+    remedy="Advance 'live' to HEAD: git -C $(printf %q "$abs") push . HEAD:live"
   else
     remedy="HEAD and 'live' have each moved since they last agreed; run /gitlore:resolve to reconcile them."
   fi

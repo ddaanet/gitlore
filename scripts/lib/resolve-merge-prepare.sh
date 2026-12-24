@@ -75,7 +75,7 @@ gitlore_prepare_merge() {
     # reaching here are clean, and a checkout refused by real content is a
     # message worth having rather than a tree worth discarding.
     if ! restore_err=$(gitlore_git -C "$mempath" checkout -q --detach "$pending" 2>&1); then
-      printf 'gitlore: HEAD in %s is still at %s after a merge that could not be prepared. Restore it with: git -C "%s" checkout --detach %s\ngit said: %s\n' \
+      printf 'gitlore: HEAD in %s is still at %s after a merge that could not be prepared. Restore it with: git -C %q checkout --detach %s\ngit said: %s\n' \
         "$mempath" "$authority" "$mempath" "$pending" "$restore_err" >&2
     fi
     return 1

@@ -34,7 +34,11 @@ Exit codes:
   uncommitted changes.
 - Non-zero **with `gitlore: memory merge prepared` in the output** — a store
   diverged. Go to **Diverged** below.
-- Non-zero **without** it — surface the output verbatim and stop. It names the
+- Any code **with `Commit nothing in memory yet` in the output** — a tier pin
+  memory records is lost. Relay the line, commit nothing, invoke the
+  `gitlore:resolve` skill. Once the pin is reverted or published, run the
+  reconcile command again; until then, relay what resolve reported and stop.
+- Non-zero **without** either — surface the output verbatim and stop. It names the
   cause (a tier with no remote configured, an unreachable host, uncommitted
   changes in a store) and any next action. A missing remote is stated with no
   action: relay it as it stands.
@@ -69,8 +73,9 @@ publishes nothing, and `/gitlore:push` is what publishes afterwards.
 Say which stores took what. For the memory store, a line saying HEAD was
 fast-forwarded onto its local `live` is that local move; a line saying memory
 has uncommitted changes, so HEAD was not moved, means nothing moved — relay it
-and tell the user to commit memory (summary, approval) and run
-`/gitlore:merge` again. Tiers are taken first and memory last, and the run ends
+with the next step it names: commit memory (summary, approval), then
+`/gitlore:merge` again, or what `Commit nothing in memory yet` calls for
+above. Tiers are taken first and memory last, and the run ends
 with one bookkeeping commit — the moved tier pointers and the recomposed root
 index — that leaves the memory store clean; the run says so when it happens, and
 says when the moves were only staged because the store held uncommitted work.
@@ -113,13 +118,14 @@ take repairs from scratch.
   '<t>', and …` means the incoming memory commit records a tier commit the tier
   lacks, and memory was neither moved nor composed. When the line goes on
   `neither the tier nor its remote …`, the checkout that recorded it runs
-  `/gitlore:push`; `/gitlore:merge` then retries. When the pin sits on memory's
-  remote `live` with memory's HEAD and `live` both its ancestors and the user
-  says that checkout is gone, `/gitlore:resolve` prints the fast-forward onto the
-  remote and then the revert; run the printed lines in order only after the user
-  confirms. In any other case relay the line. When it goes on `the tier
+  `/gitlore:push`; `/gitlore:merge` then retries. When it goes on `the tier
   has no remote and does not hold it …`, no push can supply the commit: relay the
-  line.
+  line. Once the user says the recording checkout is gone, run
+  `/gitlore:resolve`. When it prints a repair, run the printed lines in order
+  after the user confirms that no checkout holds the commit. When it prints one
+  for each of several tiers, run only one, for any tier whose commit the user
+  confirms no checkout holds, then `/gitlore:resolve` again. When it prints
+  none, relay what it says.
 
 ## Correcting what arrived
 

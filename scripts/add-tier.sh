@@ -222,7 +222,7 @@ if git -C "$tierpath" show-ref --verify --quiet refs/heads/live; then
   # its pin.
   elif ! stage_err=$(git -C "$mempath" add -- "$name" 2>&1); then
     warnings="$warnings
-  - the tier is detached at 'live' but its pointer could not be staged in the memory store, so the next session will reset it to the remote's default branch. Run: git -C \"$mempath\" add -- \"$name\". git said: $stage_err"
+  - the tier is detached at 'live' but its pointer could not be staged in the memory store, so the next session will reset it to the remote's default branch. Run: git -C $(printf %q "$mempath") add -- $(printf %q "$name"). git said: $stage_err"
   fi
 else
   warnings="$warnings

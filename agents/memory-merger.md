@@ -17,7 +17,7 @@ harness has.
 
 The parent agent will give you two inputs:
 1. An absolute path to a state file.
-2. The continuation command — a `cd "<parent-repo>" && bash "<plugin>/scripts/resolve.sh" <subcommand>` invocation lifted verbatim from the prepare hook's directive. Run this command exactly as given on approval; do not reconstruct it from the state file or your environment, and do not strip the `cd` (the script needs a parent-repo CWD to find `.gitmodules`).
+2. The continuation command — a `cd <parent-repo> && bash <plugin>/scripts/resolve.sh <subcommand>` invocation lifted verbatim from the prepare hook's directive. Run this command exactly as given on approval; do not reconstruct it from the state file or your environment, and do not strip the `cd` (the script needs a parent-repo CWD to find `.gitmodules`).
 
 ## Flow — two turns, separated by approval
 

@@ -135,7 +135,7 @@ fi
 # the init block above created $mempath/.git, so this never trips there.)
 if [ ! -e "$mempath/.git" ]; then
   echo "gitlore: '$mempath' is registered as a submodule but not checked out here." >&2
-  echo "gitlore: start a Claude Code session (SessionStart checks it out) or run 'git submodule update --init -- $mempath', then re-run install." >&2
+  echo "gitlore: start a Claude Code session (SessionStart checks it out) or run \`git submodule update --init -- $(printf '%q' "$mempath")\`, then re-run install." >&2
   exit 1
 fi
 

@@ -57,8 +57,8 @@ gitlore_compose_moved_tiers() {
     # The printed path is absolute, so the command runs from anywhere.
     abs=$(CDPATH='' cd -- "$mempath" && pwd) || abs="$mempath"
     # shellcheck disable=SC2016  # backticks are markdown for the reader, not a command sub
-    printf 'gitlore: %s advanced, but the pointer could not be staged in the memory store. Run `git -C "%s" add --%s` before the next session, or the pointer will be reset to its previous commit.\n' \
-      "$names" "$abs" "$(printf ' "%s"' "${paths[@]}")" >&2
+    printf 'gitlore: %s advanced, but the pointer could not be staged in the memory store. Run `git -C %q add --%s` before the next session, or the pointer will be reset to its previous commit.\n' \
+      "$names" "$abs" "$(printf ' %q' "${paths[@]}")" >&2
     return 0
   fi
 

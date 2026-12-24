@@ -200,7 +200,7 @@ gitlore: request for this dispatch, so make it now without asking first. Review
 gitlore: the synthesis it returns yourself — both sides of this merge already
 gitlore: passed an approval gate, so do not prompt the user (D49).
 gitlore: on approval of its synthesis, the sub-agent must run:
-gitlore:   cd "$repo" && bash "$root/scripts/resolve.sh" $cont
+gitlore:   cd $(printf %q "$repo") && bash $(printf %q "$root/scripts/resolve.sh") $cont
 EOF
 }
 

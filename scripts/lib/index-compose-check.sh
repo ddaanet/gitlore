@@ -261,7 +261,7 @@ gitlore_compose_check_pins() {
         # branch comes first: a checkout of the pin leaves HEAD's commits to
         # the reflog alone, and no take can record a rewritten tier history.
         abs=$(CDPATH='' cd -- "$tierpath" && pwd) || abs="$tierpath"
-        problems="${problems}tier '$tier' is checked out at ${head:0:12} but the memory store records ${pinned:0:12}: it was moved outside /gitlore:merge, and projecting the root index onto it would overwrite what it holds. Keep its commits reachable with \`git -C \"$abs\" branch reauthored-${head:0:12} HEAD\`, return it to the pin with \`git -C \"$abs\" checkout --detach $pinned\`, then run /gitlore:merge to take upstream properly.
+        problems="${problems}tier '$tier' is checked out at ${head:0:12} but the memory store records ${pinned:0:12}: it was moved outside /gitlore:merge, and projecting the root index onto it would overwrite what it holds. Keep its commits reachable with \`git -C $(printf %q "$abs") branch reauthored-${head:0:12} HEAD\`, return it to the pin with \`git -C $(printf %q "$abs") checkout --detach $pinned\`, then run /gitlore:merge to take upstream properly.
 " ;;
     esac
   done < <(gitlore_tier_paths "$mempath")

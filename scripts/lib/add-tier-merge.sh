@@ -24,8 +24,8 @@ gitlore_add_tier_merge_refusal() {
     mh=$(git -C "$store" rev-parse -q --verify MERGE_HEAD)
     hand="$hand
   $store holds a merge gitlore did not prepare (MERGE_HEAD ${mh:0:12}, no merge state file). It may hold work in progress: look first, and undo it only if the user confirms:
-    git -C \"$store\" status --short
-    git -C \"$store\" merge --abort"
+    git -C $(printf '%q' "$store") status --short
+    git -C $(printf '%q' "$store") merge --abort"
   done < <(gitlore_memory_stores "$mempath")
   [ "$prepared" = 1 ] || [ -n "$hand" ] || return 1
   printf 'nothing was mounted: the memory store or a mounted tier holds a merge that has not landed, and a mount beside it would be lost or carried by whichever way it ends.'

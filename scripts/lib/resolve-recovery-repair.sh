@@ -26,9 +26,9 @@ gitlore_recover_landed_merge() {
   if [ "$(gitlore_memory_dirty "$store")" = "1" ] \
      || ! git -C "$store" merge-base --is-ancestor "$head" "$landed"; then
     msg="gitlore: the merge in $abs landed as $landed, and a later checkout or reset moved HEAD off it onto $head. Nothing was changed here — the store has uncommitted work, or holds commits that merge does not. Read what is there, then put HEAD back:
-gitlore:   git -C \"$abs\" status --short
-gitlore:   git -C \"$abs\" log --oneline --left-right $landed...$head
-gitlore:   git -C \"$abs\" checkout --detach $landed
+gitlore:   git -C $(printf %q "$abs") status --short
+gitlore:   git -C $(printf %q "$abs") log --oneline --left-right $landed...$head
+gitlore:   git -C $(printf %q "$abs") checkout --detach $landed
 gitlore: then re-run the git operation: with HEAD on the merge, the leftover merge state is cleared for you and the operation carries on."
     gitlore_say_for_agent_or_user "$msg" >&2
     return 1
@@ -36,7 +36,7 @@ gitlore: then re-run the git operation: with HEAD on the merge, the leftover mer
   if ! err=$(gitlore_git -C "$store" checkout -q --detach "$landed" 2>&1); then
     msg="gitlore: the merge in $abs landed as $landed, a later checkout or reset moved HEAD off it, and HEAD could not be put back. git said:
 $err
-gitlore: restore it with: git -C \"$abs\" checkout --detach $landed, then re-run the operation."
+gitlore: restore it with: git -C $(printf %q "$abs") checkout --detach $landed, then re-run the operation."
     gitlore_say_for_agent_or_user "$msg" >&2
     return 1
   fi
@@ -124,7 +124,7 @@ gitlore_adopt_recovered_merge() {
   fi
   # shellcheck disable=SC2016  # backticks are markdown for the reader, not a command sub
   gitlore_git -C "$super" add -- MEMORY.md "$rel" \
-    || printf 'gitlore: %s could not be staged in %s. Run `git -C "%s" add -- MEMORY.md "%s"` before the next session, or the pointer will be reset to its previous commit and the root index will be left describing facts the tier no longer holds.\n' \
+    || printf 'gitlore: %s could not be staged in %s. Run `git -C %q add -- MEMORY.md %q` before the next session, or the pointer will be reset to its previous commit and the root index will be left describing facts the tier no longer holds.\n' \
       "$rel" "$super" "$super" "$rel" >&2
   return 0
 }
@@ -151,7 +151,7 @@ gitlore_restore_staged_merge() {
   fi
   if [ -z "$authority" ] || [ "$head" != "$authority" ]; then
     msg="gitlore: $abs holds a staged merge whose MERGE_HEAD a checkout cleared, but HEAD is at $head while the authority it was built on ('$target') is at ${authority:-no commit this store can resolve}. Restoring the merge onto this HEAD would record a merge nobody prepared, so nothing was changed. Read the staged tree with:
-gitlore:   git -C \"$abs\" diff --cached
+gitlore:   git -C $(printf %q "$abs") diff --cached
 gitlore: then either commit it deliberately or reset the store to a commit you trust, and re-run the operation."
     gitlore_say_for_agent_or_user "$msg" >&2
     return 0
@@ -163,8 +163,8 @@ gitlore: then either commit it deliberately or reset the store to a commit you t
          && printf "Merge commit '%s' into HEAD\n" "$pending" > "$gitdir/MERGE_MSG"; }; then
     rm -f "$gitdir/MERGE_HEAD" "$gitdir/MERGE_MSG"
     msg="gitlore: $abs holds a staged merge whose MERGE_HEAD a checkout cleared, and the pointers could not be written back into $gitdir. Restore them by hand, then re-run the operation:
-gitlore:   printf '%s\\n' $pending > \"$gitdir/MERGE_HEAD\"
-gitlore:   printf \"Merge commit '%s' into HEAD\\n\" $pending > \"$gitdir/MERGE_MSG\""
+gitlore:   printf '%s\\n' $pending > $(printf %q "$gitdir/MERGE_HEAD")
+gitlore:   printf \"Merge commit '%s' into HEAD\\n\" $pending > $(printf %q "$gitdir/MERGE_MSG")"
     gitlore_say_for_agent_or_user "$msg" >&2
     return 0
   fi

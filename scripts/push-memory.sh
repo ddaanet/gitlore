@@ -60,7 +60,7 @@ fi
 # Session-less worktree: memory worktree not materialized → nothing to publish.
 if [ ! -e "$mempath/.git" ]; then
   # shellcheck disable=SC2016  # backticks are markdown for the reader, not a command sub
-  printf 'gitlore: memory is not checked out in this worktree, so there is nothing to publish here. Run `git submodule update --init %s` first.\n' "$mempath"
+  printf 'gitlore: memory is not checked out in this worktree, so there is nothing to publish here. Run `git submodule update --init %q` first.\n' "$mempath"
   exit 0
 fi
 
