@@ -95,6 +95,14 @@ refuse() {
   exit 1
 }
 
+# A refusal resting on a failed git call: the user's line carries git's text $3,
+# the agent's the command $2 that shows it; $4, when given, follows either.
+refuse_of_git() {
+  refuse "$(gitlore_say_for_agent_or_user \
+    "$1 $(gitlore_see_git_message "$2")${4:+ $4}" \
+    "$1 git said: $3${4:+. $4}")"
+}
+
 # Sets IDLEN, the hex length of the store's object ids (40 for sha1, 64 for
 # sha256), and ZEROS, the id a dropped commit maps to. A record's lines are
 # read with the store's length; a mounted child has the same object format.
@@ -138,7 +146,8 @@ fetch_store() {
         refuse "no rewrite record on the origin of $store, so there is nothing to cross. The record comes from the rewrite's commit-map, which only the rewritten mirror has (filter-repo leaves it as filter-repo/commit-map in the mirror). With MIRROR set to the mirror's path, publish it, then run this again:
   $(record_command "$store")" ;;
     esac
-    refuse "could not fetch from the origin of $store. Once the remote is reachable, run this again. git said: $err"
+    refuse_of_git "could not fetch from the origin of $store. Once the remote is reachable, run this again." \
+      "$(gitlore_git_line "$store" fetch origin refs/heads/gitlore/rewrites refs/heads/live)" "$err"
   fi
 }
 
@@ -153,7 +162,8 @@ fetch_main() {
   if ! err=$(LC_ALL=C git -C "$store" fetch -q --no-write-fetch-head origin +refs/heads/main:refs/remotes/origin/main 2>&1); then
     case "$err" in
       *"couldn't find remote ref refs/heads/main"*) MAIN_MISSING=1 ;;
-      *) refuse "could not fetch from the origin of $store. Once the remote is reachable, run this again. git said: $err" ;;
+      *) refuse_of_git "could not fetch from the origin of $store. Once the remote is reachable, run this again." \
+        "$(gitlore_git_line "$store" fetch origin refs/heads/main)" "$err" ;;
     esac
   fi
 }
@@ -163,7 +173,8 @@ fetch_main() {
 read_record() {
   local repo="$1" out="$2" version map_err
   if ! version=$(git -C "$repo" show refs/gitlore/rewrites:version 2>&1); then
-    refuse "the rewrite record of $repo has no readable version file. git said: $version. $(rebuild_steps "$repo")"
+    refuse_of_git "the rewrite record of $repo has no readable version file." \
+      "$(gitlore_git_line "$repo" show refs/gitlore/rewrites:version)" "$version" "$(rebuild_steps "$repo")"
   fi
   # The record is remote content and its ids reach printed commands, so
   # neither the version nor a bad line is echoed back.
@@ -175,7 +186,8 @@ read_record() {
     refuse "the rewrite record gitlore/rewrites of $repo has a version file that is not a version number. $(rebuild_steps "$repo")"
   fi
   if ! map_err=$(git -C "$repo" show refs/gitlore/rewrites:map 2>&1 >"$out"); then
-    refuse "the rewrite record of $repo has no readable map. git said: $map_err. $(rebuild_steps "$repo")"
+    refuse_of_git "the rewrite record of $repo has no readable map." \
+      "$(gitlore_git_line "$repo" show refs/gitlore/rewrites:map)" "$map_err" "$(rebuild_steps "$repo")"
   fi
   if grep -Evq "^[0-9a-f]{$IDLEN} [0-9a-f]{$IDLEN}\$" "$out"; then
     refuse "the rewrite record gitlore/rewrites of $repo has a map line that is not two ${IDLEN}-hex ids, so it cannot be trusted. $(rebuild_steps "$repo")"
@@ -202,7 +214,8 @@ load_child_record() {
       *"couldn't find remote ref refs/heads/gitlore/rewrites"*)
         : > "$CHILD_MAP" ;;
       *)
-        refuse "could not fetch gitlore/rewrites, the rewrite record of $child, from its origin, so its gitlinks cannot be checked. Once the remote is reachable, run this again. git said: $err" ;;
+        refuse_of_git "could not fetch gitlore/rewrites, the rewrite record of $child, from its origin, so its gitlinks cannot be checked. Once the remote is reachable, run this again." \
+          "$(gitlore_git_line "$child" fetch origin refs/heads/gitlore/rewrites)" "$err" ;;
     esac
   else
     read_record "$child" "$CHILD_MAP"
@@ -374,6 +387,8 @@ store="$1"
 script_dir=$(cd "$(dirname "$0")" && pwd -P)
 # shellcheck disable=SC1091 # linted as a file of its own
 source "$script_dir/lib/cross-rewrite-hints.sh"
+# shellcheck disable=SC1091
+source "$script_dir/lib/log.sh"
 IDLEN=""
 ZEROS=""
 CHILD_PATHS=()

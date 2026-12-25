@@ -22,7 +22,8 @@ The install command's own steps are in
   is refused when it carries a secret, before any git call takes it; a url read
   from the user's config is shown without credentials (a plain ssh login kept),
   compared in https form with userinfo dropped, and a remote-chosen url never
-  reaches the agent channel
+  reaches the agent channel; git's captured error text goes to the user only,
+  the agent getting gitlore's sentence and the command that shows git's
 
 *Rejected:* `gh repo create` as the only remote-creation method · making the
 memory push optional in v1 · recording the ssh url in `.gitmodules` · rewriting
@@ -246,14 +247,18 @@ a url of its own, so a report that names one is a channel for both. Four rules
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote
   can stay on ssh, so a string comparison reads the same repo as two.
-- **Placed.** Where gitlore writes one line for the user and another for the
-  agent, git's own words about a remote, and its url as shown, stay on the
-  user's line, and the agent's line, where there is one, says the user has them.
-  The unresolvable-pin report and a failed fetch at session start are written
-  this way, since a url and a `remote:` line are text a remote or a contributor
-  chose. A script that lets git's stderr through as it is, as
-  `scripts/resolve.sh` does on a failed fetch, hands git's words to whoever ran
-  it, the agent included.
+- **Placed.** A url as shown and git's captured error text go to the user only:
+  both can hold text a remote or a contributor chose. A script run with
+  `CLAUDECODE` set prints gitlore's own sentence about a failed git call and
+  then
+  `` The user can see git's message by running `<command>` in their own terminal. ``
+  (`gitlore_see_git_message` in `scripts/lib/log.sh`, the command from
+  `gitlore_git_line` or `gitlore_script_line`); with it unset, the report
+  carries git's text. The unresolvable-pin report and a failed fetch at session
+  start keep the url and git's words on the user's line and tell the agent the
+  user has them. Two outputs are relayed to whoever ran the command, the agent
+  included: git's stderr that gitlore does not capture, and the probe push's
+  output from `gitlore-verify-hook`.
 
 ## Rejected alternatives
 

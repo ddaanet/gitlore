@@ -218,9 +218,11 @@ check_store_gates() {
     0) ;;
     2) cls=ahead ;;
     *)
-      printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+      local unknown="gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown."
       gitlore_say_for_agent_or_user \
-        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
+        "$unknown $(gitlore_see_git_message "$(gitlore_git_line "$store" fetch origin "$GITLORE_LIVE_REFSPEC")")" \
+        "$GITLORE_FETCH_OUT
+$unknown git said it above." >&2
       exit 1
       ;;
   esac
@@ -281,9 +283,11 @@ gitlore_resolve_check_pins "$mempath" || exit 1
 # nothing here creates a remote.
 if ! gitlore_store_has_no_remote "$mempath"; then
   if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
-    printf '%s\n' "$ls_remote_err" >&2
+    unreachable="gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")"
     gitlore_say_for_agent_or_user \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
+      "$unreachable $(gitlore_see_git_message "$(gitlore_git_line "$mempath" ls-remote origin)")" \
+      "$ls_remote_err
+$unreachable" >&2
     exit 1
   fi
 fi

@@ -80,14 +80,22 @@ gitlore_compose_moved_tiers() {
   # in. A store clean beyond those paths has nothing else staged to catch.
   # `-m`, not `-F -`: gitlore_git's lock retry cannot re-read stdin.
   if ! err=$(gitlore_git -C "$mempath" commit -q -m "$msg" 2>&1); then
-    printf 'gitlore: %s advanced and the moves are staged, but the bookkeeping commit failed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own. git said:\n%s\n' "$names" "$err" >&2
+    local staged="gitlore: $names advanced and the moves are staged, but the bookkeeping commit failed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own."
+    gitlore_say_for_agent_or_user \
+      "$staged $(gitlore_see_git_message "$(gitlore_git_line "$mempath" commit)")" \
+      "$staged git said:
+$err" >&2
     return 0
   fi
 
   # Same invariant every other memory commit restores: `live` holds the commit
   # the moment it exists. Refused only by a race, which the next gate re-reads.
   if ! err=$(gitlore_git -C "$mempath" push -q . HEAD:live 2>&1); then
-    printf 'gitlore: the %s bookkeeping commit landed but memory'\''s local '\''live'\'' could not follow it. git said:\n%s\n' "$names" "$err" >&2
+    local behind="gitlore: the $names bookkeeping commit landed but memory's local 'live' could not follow it."
+    gitlore_say_for_agent_or_user \
+      "$behind $(gitlore_see_git_message "$(gitlore_git_line "$mempath" push . HEAD:live)")" \
+      "$behind git said:
+$err" >&2
     return 0
   fi
   printf 'gitlore: memory — recorded %s in a bookkeeping commit; the store is clean.\n' "$names"

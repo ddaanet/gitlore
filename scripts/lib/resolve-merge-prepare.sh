@@ -68,15 +68,22 @@ gitlore_prepare_merge() {
   merge_err=$(gitlore_git -C "$mempath" -c merge.conflictStyle=diff3 \
     merge --no-commit --no-ff "$pending" 2>&1) || true
   if ! git -C "$mempath" rev-parse -q --verify MERGE_HEAD >/dev/null; then
-    printf '%s\n' "$merge_err" >&2
+    gitlore_say_for_agent_or_user \
+      "gitlore: git could not merge in $mempath. $(gitlore_see_git_message "$(gitlore_git_line "$mempath" merge-tree --write-tree "$authority" "$pending")")" \
+      "$merge_err" >&2
     # Put HEAD back where it was. The checkout above was preparation for a merge
     # that did not happen, and handing the caller a moved HEAD makes a failed
     # diagnosis indistinguishable from a landed one. No --force: the stores
     # reaching here are clean, and a checkout refused by real content is a
     # message worth having rather than a tree worth discarding.
     if ! restore_err=$(gitlore_git -C "$mempath" checkout -q --detach "$pending" 2>&1); then
-      printf 'gitlore: HEAD in %s is still at %s after a merge that could not be prepared. Restore it with: git -C %q checkout --detach %s\ngit said: %s\n' \
-        "$mempath" "$authority" "$mempath" "$pending" "$restore_err" >&2
+      local stuck
+      stuck="gitlore: HEAD in $mempath is still at $authority after a merge that could not be prepared. Restore it with: git -C $(printf %q "$mempath") checkout --detach $pending"
+      gitlore_say_for_agent_or_user \
+        "$stuck
+The user can see git's message by running that command in their own terminal." \
+        "$stuck
+git said: $restore_err" >&2
     fi
     return 1
   fi

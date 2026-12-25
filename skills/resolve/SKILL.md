@@ -111,5 +111,5 @@ index, or conflict markers left in files, blocked the landing until a new synthe
 cleared them, or left it unlanded; relay those lines verbatim and say whether the
 merge landed. On a landed merge, any other
 `gitlore:` line — a composition refusal naming another index, index pointers naming
-files that are not there, a refused advance of `live` with git's text — came after
+files that are not there, a refused advance of `live` — came after
 the merge commit landed; relay it; only you can fix it.

@@ -222,6 +222,7 @@ gitlore_push_stores() {
   # holds: sending `live` then would publish a pin its tier's remote lacks.
   # HEAD is this worktree's own, and the loop above published its tiers.
   push_err=""
+  local hint="" failed
   memhead=$(git -C "$mempath" rev-parse HEAD) || return 1
   if push_err=$(gitlore_push_live "$mempath" "$memhead"); then
     return 0
@@ -251,12 +252,14 @@ gitlore_push_stores() {
         # no credential helper lands here, not in the unreachable branch above.
         case "$push_err" in
           *"could not read Username"*|*"Authentication failed"*|*"terminal prompts disabled"*)
-            push_err="$push_err
-$(gitlore_push_credentials_hint "$mempath")" ;;
+            hint=$(gitlore_push_credentials_hint "$mempath") ;;
         esac
+        failed="gitlore: pushing memory to its remote failed, and not because of divergence."
         gitlore_say_for_agent_or_user \
-          "gitlore: pushing memory to its remote failed, and not because of divergence. git said:
-$push_err" >&2
+          "$failed ${hint:+$hint }$(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+          "$failed git said:
+$push_err${hint:+
+$hint}" >&2
         return 1
       fi
       ;;
@@ -281,8 +284,10 @@ $push_err" >&2
       ;;
     diverged) ;;
     *)
+      failed="gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed."
       gitlore_say_for_agent_or_user \
-        "gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
+        "$failed $(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+        "$failed git said:
 $push_err" >&2
       return 1
       ;;
@@ -325,22 +330,20 @@ gitlore_report_unfetchable_refusal() {
 # Args: $1 = tier name, $2 = git's stderr from the failed push,
 #       $3 = the tier's path.
 gitlore_report_tier_push_failure() {
-  local tier="$1" tier_err="$2" tierpath="$3"
+  local tier="$1" tier_err="$2" tierpath="$3" hint="" failed
   case "$tier_err" in
     *"could not read Username"*|*"Authentication failed"*|*"terminal prompts disabled"*)
-      tier_err="$tier_err
-$(gitlore_push_credentials_hint "$tierpath")" ;;
+      hint=$(gitlore_push_credentials_hint "$tierpath") ;;
   esac
   case "$tier_err" in
     *"(fetch first)"*|*"(non-fast-forward)"*)
-      gitlore_say_for_agent_or_user \
-        "gitlore: pushing tier '$tier' was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed. git said:
-$tier_err" >&2
-      ;;
+      failed="gitlore: pushing tier '$tier' was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed." ;;
     *)
-      gitlore_say_for_agent_or_user \
-        "gitlore: pushing tier '$tier' failed, and not because of divergence. git said:
-$tier_err" >&2
-      ;;
+      failed="gitlore: pushing tier '$tier' failed, and not because of divergence." ;;
   esac
+  gitlore_say_for_agent_or_user \
+    "$failed ${hint:+$hint }$(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+    "$failed git said:
+$tier_err${hint:+
+$hint}" >&2
 }

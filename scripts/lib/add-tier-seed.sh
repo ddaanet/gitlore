@@ -49,10 +49,10 @@ gitlore_add_tier_seed_remote() {
   git -C "$seed" remote add origin "$url"
   # main first so the remote's default branch settles on it, live second.
   if ! push_err=$(git -C "$seed" push -q -u origin main 2>&1); then
-    die "could not push the seeded tier to $url. git said: $push_err"
+    die_of_git "could not push the seeded tier to $url" "$(gitlore_script_line add-tier.sh)" "$push_err" "It reads the intent on stdin."
   fi
   if ! push_err=$(git -C "$seed" push -q origin live 2>&1); then
-    die "pushed main but not live to $url. git said: $push_err"
+    die_of_git "pushed main but not live to $url" "$(gitlore_script_line add-tier.sh)" "$push_err" "It reads the intent on stdin."
   fi
   rm -rf "$seed"
   seed=""

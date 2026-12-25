@@ -67,10 +67,10 @@ the single SessionStart JSON the hook writes to fd 3:
   the message and the state line follows.
 
 `additionalContext` carries the standing commit-protocol orientation (D70) on
-every path. The agent-vs-user text branch (`gitlore_say_for_agent_or_user`)
-exists only for the git hook (`pre-push`) and the commit and push scripts, which
-run where `CLAUDECODE` may be unset; SessionStart always runs in-session, so its
-notices are written directly for the user.
+every path. The agent-vs-user text branch (`gitlore_say_for_agent_or_user`) is
+for code that runs where `CLAUDECODE` may be unset: the git hook (`pre-push`),
+and the scripts and libraries a person can also run from a terminal.
+SessionStart always runs in-session, so it writes to its two channels directly.
 
 **D59 — SessionStart moves no module; every advance is an explicit take or
 push**

@@ -27,8 +27,12 @@ gitlore_revert_lost_pin() {
   # printed that this refusal would stop. A failed fetch leaves whether the
   # remote records a lost gitlink untold, and `origin/live` possibly stale.
   if ! gitlore_fetch_memory_live "$mempath"; then
-    [ -z "$GITLORE_FETCH_OUT" ] || printf '%s\n' "$GITLORE_FETCH_OUT" >&2
-    echo "gitlore: fetching memory's remote 'live' failed, so whether the remote records tier '$tier' at a commit memory's live does not have cannot be told. git said it above. Make the remote reachable and run this again. Nothing was reverted." >&2
+    local untold="gitlore: fetching memory's remote 'live' failed, so whether the remote records tier '$tier' at a commit memory's live does not have cannot be told."
+    local next="Make the remote reachable and run this again. Nothing was reverted."
+    gitlore_say_for_agent_or_user \
+      "$untold $(gitlore_see_git_message "$(gitlore_git_line "$mempath" fetch origin "$GITLORE_LIVE_REFSPEC")") $next" \
+      "${GITLORE_FETCH_OUT:+$GITLORE_FETCH_OUT
+}$untold git said it above. $next" >&2
     return 1
   fi
   # The tiers' worktrees are left out: the lost tier is checked out off the

@@ -156,7 +156,8 @@ gitlore_merge_one_store() {
       gitlore_refuse_unresolvable_gitlinks "$mempath" live || return 3
       if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
         gitlore_say_for_agent_or_user \
-          "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
+          "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. $(gitlore_see_git_message "$(gitlore_git_line "$store" checkout --detach live)")" \
+      "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
 $ff_err" >&2
         return 1
       fi
@@ -178,6 +179,7 @@ $ff_err" >&2
   fi
   if [ "$fetched" -eq 0 ]; then
     gitlore_say_for_agent_or_user \
+      "gitlore: could not fetch $label from its remote. $(gitlore_see_git_message "$(gitlore_git_line "$store" fetch origin "$GITLORE_LIVE_REFSPEC")")" \
       "gitlore: could not fetch $label from its remote. git said:
 $fetch_err" >&2
     return 2
@@ -230,12 +232,14 @@ $fetch_err" >&2
   # that advanced `live` underneath us is refused rather than overwritten.
   if ! ff_err=$(gitlore_git -C "$store" push -q . "$remote:refs/heads/live" 2>&1); then
     gitlore_say_for_agent_or_user \
+      "gitlore: $label — its local 'live' could not be advanced. $(gitlore_see_git_message "$(gitlore_git_line "$store" push . "$remote:refs/heads/live")")" \
       "gitlore: $label — its local 'live' could not be advanced. git said:
 $ff_err" >&2
     return 1
   fi
   if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
     gitlore_say_for_agent_or_user \
+      "gitlore: $label — its 'live' advanced but its working tree could not follow. $(gitlore_see_git_message "$(gitlore_git_line "$store" checkout --detach live)")" \
       "gitlore: $label — its 'live' advanced but its working tree could not follow. git said:
 $ff_err" >&2
     return 1
@@ -289,6 +293,7 @@ gitlore_repair_stranded_live() {
   # `live` underneath us is refused rather than overwritten.
   if ! push_err=$(gitlore_git -C "$store" push -q . HEAD:refs/heads/live 2>&1); then
     gitlore_say_for_agent_or_user \
+      "gitlore: $label — its local 'live' could not be advanced. $(gitlore_see_git_message "$(gitlore_git_line "$store" push . HEAD:refs/heads/live)")" \
       "gitlore: $label — its local 'live' could not be advanced. git said:
 $push_err" >&2
     return 1

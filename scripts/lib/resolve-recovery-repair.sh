@@ -34,10 +34,15 @@ gitlore: then re-run the git operation: with HEAD on the merge, the leftover mer
     return 1
   fi
   if ! err=$(gitlore_git -C "$store" checkout -q --detach "$landed" 2>&1); then
-    msg="gitlore: the merge in $abs landed as $landed, a later checkout or reset moved HEAD off it, and HEAD could not be put back. git said:
+    msg="gitlore: the merge in $abs landed as $landed, a later checkout or reset moved HEAD off it, and HEAD could not be put back."
+    local restore
+    restore="gitlore: restore it with: git -C $(printf %q "$abs") checkout --detach $landed, then re-run the operation."
+    gitlore_say_for_agent_or_user \
+      "$msg The user can see git's message by running that command in their own terminal.
+$restore" \
+      "$msg git said:
 $err
-gitlore: restore it with: git -C $(printf %q "$abs") checkout --detach $landed, then re-run the operation."
-    gitlore_say_for_agent_or_user "$msg" >&2
+$restore" >&2
     return 1
   fi
   gitlore_drop_merge_preparation "$store"

@@ -278,6 +278,27 @@ STUB
   [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
 }
 
+# git's text goes to the user only: the agent keeps gitlore's line and how the
+# user sees git's.
+@test "a failed bookkeeping commit under CLAUDECODE carries no git text" {
+  take_staged_on_dirty_root
+  # shellcheck disable=SC2030,SC2031
+  export GITLORE_GIT_RETRY_SCHEDULE="0.05 0.05"
+  stub_commit_script "$(cat <<'STUB'
+eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
+gitlore_compose_up() {
+  : > "$(git -C "$mempath" rev-parse --git-path HEAD.lock)"
+  gitlore_real_compose_up "$@"
+}
+STUB
+)"
+  CLAUDECODE=1 run --separate-stderr commit_with "$SUMMARY"
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"failed, and nothing was committed"* ]]
+  [[ "$stderr" == *"in their own terminal"* ]]
+  [[ "$stderr" != *".lock"* ]] || { printf 'the agent channel carries git'\''s text:\n%s\n' "$stderr" >&2; return 1; }
+}
+
 @test "a HEAD.lock released while update-ref retries lets the bookkeeping commit land" {
   take_staged_on_dirty_root
   # shellcheck disable=SC2031

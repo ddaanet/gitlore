@@ -30,6 +30,8 @@ set -euo pipefail
 PLUGIN_ROOT=$(CDPATH="" cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/log.sh"
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
   echo "usage: record-rewrite.sh <store> <commit-map> [<remote>]" >&2
@@ -45,9 +47,15 @@ refuse() {
   exit 1
 }
 
+# A refusal resting on a failed git call: the user's line carries git's text $3,
+# the agent's the command $2 that shows it.
+refuse_of_git() {
+  refuse "$(gitlore_say_for_agent_or_user "$1. $(gitlore_see_git_message "$2")" "$1: $(printf '%s' "$3" | tr '\n' ' ')")"
+}
+
 [ -f "$map_in" ] || refuse "there is no commit-map at $map_in."
 if ! gitdir_err=$(git -C "$store" rev-parse --git-dir 2>&1); then
-  refuse "$store is not a git repository: $(printf '%s' "$gitdir_err" | tr '\n' ' ')"
+  refuse_of_git "$store is not a git repository" "$(gitlore_git_line "$store" rev-parse --git-dir)" "$gitdir_err"
 fi
 # The ids of a record are as long as the store's object ids: 40 hex digits for
 # sha1, 64 for sha256.
@@ -96,7 +104,7 @@ git -C "$store" update-ref -d refs/gitlore/rewrites
 if ! fetch_err=$(LC_ALL=C git -C "$store" fetch -q --no-write-fetch-head "$remote" +refs/heads/gitlore/rewrites:refs/gitlore/rewrites 2>&1); then
   case "$fetch_err" in
     *"couldn't find remote ref"*) ;;
-    *) refuse "could not fetch gitlore/rewrites from $remote, so the record cannot be checked: $(printf '%s' "$fetch_err" | tr '\n' ' ')" ;;
+    *) refuse_of_git "could not fetch gitlore/rewrites from $remote, so the record cannot be checked" "$(gitlore_git_line "$store" fetch "$remote" refs/heads/gitlore/rewrites)" "$fetch_err" ;;
   esac
 fi
 
@@ -105,11 +113,11 @@ tip=""
 if git -C "$store" rev-parse -q --verify refs/gitlore/rewrites >/dev/null; then
   tip=$(git -C "$store" rev-parse refs/gitlore/rewrites)
   if ! version=$(git -C "$store" show "$tip:version" 2>&1); then
-    refuse "the record on $remote has no readable version file: $(printf '%s' "$version" | tr '\n' ' ')"
+    refuse_of_git "the record on $remote has no readable version file" "$(gitlore_git_line "$store" show "$tip:version")" "$version"
   fi
   [ "$version" = "1" ] || refuse "the record on $remote is not version 1, the only version this script writes."
   if ! git -C "$store" show "$tip:map" > "$tmpd/record" 2>"$tmpd/err"; then
-    refuse "the record on $remote has no readable map: $(tr '\n' ' ' < "$tmpd/err")"
+    refuse_of_git "the record on $remote has no readable map" "$(gitlore_git_line "$store" show "$tip:map")" "$(cat "$tmpd/err")"
   fi
   # Remote content: a bad line is refused, never echoed.
   ! grep -Evq "$hex_pair" "$tmpd/record" \
@@ -151,6 +159,6 @@ fi
 # fetch is refused instead of re-published. A plain push accepts that case as a
 # fast-forward from the rolled-back tip, or as a creation.
 if ! push_err=$(git -C "$store" push -q "--force-with-lease=refs/heads/gitlore/rewrites:$tip" "$remote" "$commit:refs/heads/gitlore/rewrites" 2>&1); then
-  refuse "$remote refused the record: $(printf '%s' "$push_err" | tr '\n' ' ')"
+  refuse_of_git "$remote refused the record" "$(gitlore_git_line "$store" push "$remote" "$commit:refs/heads/gitlore/rewrites")" "$push_err"
 fi
 echo "record-rewrite: recorded $count changed lines on $remote gitlore/rewrites."
