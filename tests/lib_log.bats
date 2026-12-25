@@ -45,3 +45,14 @@ see https://git-scm.com/docs and mail a@b.example, path x/y@z"
 fatal: clone of 'https://host:8443/a.git' and ssh://host/b.git failed
 see https://git-scm.com/docs and mail a@b.example, path x/y@z" ]
 }
+
+# A path in git's output can hold any byte. Under a UTF-8 locale BSD sed aborts
+# on one that is not UTF-8, and GNU sed stops matching at it.
+@test "gitlore_save_git_output takes a byte that is not UTF-8" {
+  local text=$'fatal: https://t\351k@host/a.git and caf\351.md'
+  LC_ALL=C.UTF-8 TMPDIR="$BATS_TEST_TMPDIR" run gitlore_save_git_output "$text"
+  [ "$status" -eq 0 ]
+  local re="Git's full output is in (.*)\."
+  [[ "$output" =~ $re ]]
+  printf 'fatal: https://host/a.git and caf\351.md\n' | cmp - "${BASH_REMATCH[1]}"
+}

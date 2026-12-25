@@ -25,12 +25,13 @@ gitlore_git_output_ref() {
 
 # The same sentence whoever runs the script, for a hook that writes the user's
 # and the agent's text in one output.
-# The file holds no url's userinfo: git prints it when it cannot read a password
-# (`https://TOKEN@host`), and the agent reads the file.
+# The userinfo of a `scheme://` url is dropped, up to an `@` with no `/` before
+# it: git prints it when it cannot read a password (`https://TOKEN@host`), and
+# the agent reads the file. LC_ALL=C because git's output can hold any byte.
 # Args: $1 = git's full output.
 gitlore_save_git_output() {
   local file
-  if file=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX") && printf '%s\n' "$1" | sed -E 's|(://)[^/[:space:]]*@|\1|g' > "$file"; then
+  if file=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX") && printf '%s\n' "$1" | LC_ALL=C sed -E 's|(://)[^/[:space:]]*@|\1|g' > "$file"; then
     printf "Git's full output is in %s." "$file"
   else
     printf "Git's full output could not be saved."

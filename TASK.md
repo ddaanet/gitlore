@@ -1,1 +1,5 @@
-# No current task
+## Current task
+
+Release gitlore from `dev`, asked for by my human partner. First action: run `/drill:release` from its first step. The delta over `main` has had only per-commit medium reviews, so the simplify pass and the release reviews are all still to do.
+
+For triage of the release reviews: git's captured output is kept out of the agent's message because it can carry hints an agent takes as instructions, such as removing a lock file by hand. A hostile git server is not in the threat model, and the agent is meant to read the file its message names, so findings that rest on either are declined. Also declined as low: a url password holding a literal `/`, and an scp-form password, both left in that saved file. That a Mistral Vibe agent still gets the user's text is known and has its own entry in the todo list. The fixture template and the saved-output filter have not been run on macOS.
