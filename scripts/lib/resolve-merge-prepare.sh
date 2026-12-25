@@ -255,9 +255,9 @@ gitlore_refuse_unresolvable_gitlinks() {
 # if it does not yet. Refused otherwise, as an integrity error: the checkout that
 # recorded the commit is the one that can publish it. git's words go with the
 # refusal, since a remote that could not be reached says nothing about the
-# commit — to the user only, with the remote's url as `gitlore_url_for_display`
-# shows it: the url is the user's config, and git repeats it as configured,
-# credential included.
+# commit: in the user's text, and in the file the agent's text names. The
+# remote's url is shown there as `gitlore_url_for_display` prints it: it is the
+# user's config, and git repeats it as configured, credential included.
 # Args: $1 = memory worktree, $2 = tier name, $3 = the recorded commit.
 # Returns 1 after emitting.
 gitlore_tier_holds_gitlink() {
@@ -273,15 +273,15 @@ gitlore_tier_holds_gitlink() {
     shown=$(gitlore_url_for_display "$url")
     err=${err//"$url"/"$shown"}
     tail="$tail The checkout that recorded it runs /gitlore:push; /gitlore:merge then retries."
-    agent="neither the tier nor its remote $tail The user has the remote's url and git's words."
+    agent="neither the tier nor its remote $tail The user has the remote's url."
   else
     # A retry refuses identically while there is no remote to supply the
     # commit, so the tail names no retry.
     shown="(none configured)"
-    agent="the tier has no remote and does not hold it, so nothing $tail The user has git's words."
+    agent="the tier has no remote and does not hold it, so nothing $tail"
   fi
   gitlore_say_for_agent_or_user \
-    "gitlore: memory records ${sha:0:12} for tier '$tier', and $agent" \
+    "gitlore: memory records ${sha:0:12} for tier '$tier', and $agent $(gitlore_git_output_ref "$err")" \
     "gitlore: memory records ${sha:0:12} for tier '$tier', and neither the tier nor its remote $shown $tail git said:
 $err" >&2
   return 1

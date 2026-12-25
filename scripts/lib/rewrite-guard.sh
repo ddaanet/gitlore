@@ -9,8 +9,8 @@
 # any merge is prepared. Only an origin/* authority is checked, so a head-vs-live
 # divergence fetches nothing. Returns 1 with the refusal on stderr; 0 when the
 # yield may proceed.
-# git's own text can carry remote-chosen lines, so only the user's copy of the
-# fetch-failure message includes it.
+# git's own text can carry a hint an agent takes as an instruction, so only the
+# user's copy of the fetch-failure message includes it; the agent's names a file.
 # Args: $1 = memory worktree path, $2 = authority ref, $3 = pending ref.
 gitlore_refuse_rewritten() {
   local mempath="$1" authority="$2" pending_ref="$3"
@@ -30,7 +30,7 @@ gitlore_refuse_rewritten() {
       ;;
     *)
       gitlore_say_for_agent_or_user \
-        "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. The user has git's message." \
+        "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. $(gitlore_git_output_ref "$out")" \
         "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. git said: $out" >&2
       ;;
   esac

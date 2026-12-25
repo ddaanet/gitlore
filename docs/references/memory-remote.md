@@ -255,12 +255,12 @@ a url of its own, so a report that names one is a channel for both. Four rules
   under `${TMPDIR:-/tmp}` that the agent may read for the detail
   (`gitlore_git_output_ref` in `scripts/lib/log.sh`). When the file cannot be
   written, the sentence says git's output could not be saved. With `CLAUDECODE`
-  unset, the report carries git's text and no file is written. The
-  unresolvable-pin report and a failed fetch at session start keep the url and
-  git's words on the user's line and tell the agent the user has them. Two
-  outputs are relayed to whoever ran the command, the agent included: git's
-  stderr that gitlore does not capture, and the probe push's output from
-  `gitlore-verify-hook`.
+  unset, the report carries git's text and no file is written. SessionStart
+  writes both channels at once, so it saves the file whatever `CLAUDECODE` says
+  (`gitlore_save_git_output`). The unresolvable-pin report keeps the url on the
+  user's line and tells the agent the user has it. Two outputs are relayed to
+  whoever ran the command, the agent included: git's stderr that gitlore does
+  not capture, and the probe push's output from `gitlore-verify-hook`.
 
 ## Rejected alternatives
 

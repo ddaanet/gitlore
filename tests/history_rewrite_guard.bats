@@ -118,7 +118,7 @@ refusal_fragments() {
   assert_yield_left_nothing memory "$head_before" "$live_before"
 }
 
-# git's text can carry remote-chosen lines: the agent's copy of the refusal
+# git's text can carry a hint an agent acts on: the agent's copy of the refusal
 # omits it, the user's keeps it.
 @test "rewrite guard: a fetch failure puts git's text in the user's copy only" {
   mem_setup fresh

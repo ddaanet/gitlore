@@ -20,6 +20,7 @@ load helpers/cc-hook-session-start
 load helpers/merge-memory
 load helpers/take-order
 load helpers/unresolvable-pin
+load helpers/git-text
 
 TOKEN_TIER="ssh://user:tok3n@github.com/acme/tier.git"
 TOKEN_OTHER="https://user:tok3n@example.com/acme/other.git"
@@ -166,10 +167,13 @@ tier_report_for_user() {
 @test "the tier gitlink refusal gives the agent no url and the user the remote without its password" {
   tier_gitlink_with_token_urls
   src="cd '$PWD' && source '$PLUGIN_ROOT/scripts/lib/util.sh' && source '$PLUGIN_ROOT/scripts/lib/log.sh' && source '$PLUGIN_ROOT/scripts/lib/resolve.sh' && gitlore_tier_holds_gitlink memory ddaanet '$lost'"
-  CLAUDECODE=1 run --separate-stderr bash -c "$src"
+  mkdir "$BATS_TEST_TMPDIR/agent-tmp"
+  CLAUDECODE=1 TMPDIR="$BATS_TEST_TMPDIR/agent-tmp" run --separate-stderr bash -c "$src"
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"${lost:0:12}"* ]] || { printf 'the refusal never names the commit:\n%s\n' "$stderr" >&2; return 1; }
   [[ "$stderr" == *"/gitlore:push"* ]]
+  assert_git_output_saved "$stderr" "fatal:"
+  if grep -r "tok3n" "$BATS_TEST_TMPDIR/agent-tmp" >&2; then echo "the saved output holds a credential" >&2; return 1; fi
   [[ "$stderr" != *"github.com"* ]] || { printf 'the agent channel carries a url:\n%s\n' "$stderr" >&2; return 1; }
   [[ "$stderr" != *"tok3n"* ]]
   CLAUDECODE='' run --separate-stderr bash -c "$src"

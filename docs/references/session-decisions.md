@@ -96,8 +96,8 @@ the remote's when the fetch brought it and local `live` where there is no remote
 one line of D84, below; the position table and the fetch-failure arms are in
 [session.md](session.md#what-a-module-reports). Git's stderr can carry a hint an
 agent takes as an instruction, so it rides the user's channel only and the
-agent's context gets a fixed sentence saying the user has it. A fetch that times
-out reports `timed out after <n>s` in place of git's reason (D83).
+agent's context names the file that holds it when memory's fetch fails. A fetch
+that times out reports `timed out after <n>s` in place of git's reason (D83).
 
 **D74 — Compose only where the edit happens; SessionStart reports and writes no
 index**

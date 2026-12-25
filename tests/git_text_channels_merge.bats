@@ -66,3 +66,9 @@ load helpers/git-text
   run_both bash "$RESOLVE" abort-merge
   assert_text_to_user_only "nothing was aborted"
 }
+
+@test "a rewrite record that cannot be fetched" {
+  refuse_git '*" fetch "*"gitlore/rewrites"*'
+  run_both lib 'gitlore_refuse_rewritten memory origin/live HEAD'
+  assert_text_to_user_only "could not be fetched, so memory cannot be checked" "Run the command again once the remote is reachable."
+}

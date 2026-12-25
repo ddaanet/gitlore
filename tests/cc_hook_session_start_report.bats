@@ -8,6 +8,7 @@ load helpers/setup
 load helpers/fixtures
 load helpers/divergence-fixtures
 load helpers/cc-hook-session-start
+load helpers/git-text
 
 @test "live ahead of a clean HEAD is reported on both channels and HEAD is not moved (D59)" {
   make_parent_with_memory
@@ -130,13 +131,15 @@ load helpers/cc-hook-session-start
   enable_gitlore
   head_before=$(git -C memory rev-parse HEAD)
   live_before=$(git -C memory rev-parse live)
-  GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
+  # One output feeds both channels, so CLAUDECODE has no say in it.
+  CLAUDECODE='' TMPDIR="$BATS_TEST_TMPDIR" GITLORE_LAUNCHED=1 run --separate-stderr bash "$SESSION_START"
   [ "$status" -eq 0 ]
   assert_report_on_both_channels '(?i)fetch'
   [ "$(git -C memory rev-parse HEAD)" = "$head_before" ]
   [ "$(git -C memory rev-parse live)" = "$live_before" ]
   # git's stderr can carry a hint an agent acts on, so it is shown to the user and
-  # kept out of the agent's context.
+  # the agent's context names the file that holds it.
+  assert_git_output_saved "$(jq -r '.hookSpecificOutput.additionalContext' <<< "$output")" "no-such-remote"
   echo "$output" | jq -e '.systemMessage | test("no-such-remote")'
   echo "$output" | jq -e '.hookSpecificOutput.additionalContext | test("no-such-remote") | not'
 }

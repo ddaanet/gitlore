@@ -306,7 +306,7 @@ tier_head_commit_recorded() {
   rewrite_break_record "$TMP_REPO/.bare-memory.git"
   session_start
   assert_present sys "upstream memory's rewrite record gitlore/rewrites could not be fetched"
-  assert_present ctx "upstream memory's rewrite record gitlore/rewrites could not be fetched"
+  assert_present ctx "upstream memory's rewrite record gitlore/rewrites could not be fetched, so its divergence from live is unchecked. Git's full output is in "
   assert_no_line
   assert_no_old_lines
 }

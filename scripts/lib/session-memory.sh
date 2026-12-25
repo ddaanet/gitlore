@@ -15,8 +15,7 @@ $1"
 }
 
 # A report whose two channels differ: $1 to the user, $2 to the agent. For a
-# line carrying text a remote or a contributor chose (a url, git's own output),
-# which the user reads and the agent does not need.
+# line carrying a url or git's own output, which only the user's text holds.
 add_report_each() {
   add_sysmsg "$1"
   protocol_ctx="$protocol_ctx
@@ -122,9 +121,9 @@ report_memory_position() {
           add_report "gitlore: could not fetch memory's remote 'live' (timed out after ${GITLORE_FETCH_TIMEOUT}s), so upstream memory is unknown."
         else
           # git's stderr can carry a hint an agent takes as an instruction, so it
-          # goes to the user only; the agent's context gets the fixed sentence.
+          # goes to the user; the agent's context names the file that holds it.
           add_report_each "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown. git said: $(printf '%s' "$fetch_err" | tr '\n' ' ')" \
-            "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown; the user has git's message."
+            "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown. $(gitlore_save_git_output "$fetch_err")"
         fi
         ;;
     esac
@@ -164,9 +163,8 @@ report_memory_position() {
         3)
           add_report "gitlore: upstream memory's rewrite record gitlore/rewrites could not be fetched (timed out after ${GITLORE_FETCH_TIMEOUT}s), so its divergence from live is unchecked." ;;
         *)
-          # git's text can carry remote-chosen lines, so it goes to the user only.
           add_report_each "gitlore: upstream memory's rewrite record gitlore/rewrites could not be fetched, so its divergence from live cannot be checked for rewritten history. git said: $(printf '%s' "$out" | tr '\n' ' ')" \
-            "gitlore: upstream memory's rewrite record gitlore/rewrites could not be fetched, so its divergence from live is unchecked; the user has git's message."
+            "gitlore: upstream memory's rewrite record gitlore/rewrites could not be fetched, so its divergence from live is unchecked. $(gitlore_save_git_output "$out")"
           ;;
       esac ;;
     ahead|behind)

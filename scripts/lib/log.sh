@@ -20,8 +20,14 @@ gitlore_say_for_agent_or_user() {
 # Prints nothing and saves nothing when the user's arm is the one shown.
 # Args: $1 = git's full output.
 gitlore_git_output_ref() {
+  [ -z "${CLAUDECODE:-}" ] || gitlore_save_git_output "$1"
+}
+
+# The same sentence whoever runs the script, for a hook that writes the user's
+# and the agent's text in one output.
+# Args: $1 = git's full output.
+gitlore_save_git_output() {
   local file
-  [ -n "${CLAUDECODE:-}" ] || return 0
   if file=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX") && printf '%s\n' "$1" > "$file"; then
     printf "Git's full output is in %s." "$file"
   else
