@@ -3,31 +3,79 @@
 # tiers, and the upstream and local moves a /gitlore:merge run has to meet.
 # Needs helpers/setup, fixtures, tier-fixtures, merge-memory and stub-synth.
 
+# shellcheck source=tests/helpers/template-store.bash
+source "${BATS_TEST_DIRNAME}/helpers/template-store.bash"
+
 # A memory store published on MEMORY_REMOTE with one tier per argument, each
-# carrying one fact, composed into root, committed and recorded by the parent —
-# the state every take starts from. Each tier is detached at its local `live`,
-# which equals its remote's `live`, and the memory store's `live` equals HEAD.
+# carrying one fact, composed into root and committed — the state every take
+# starts from. Each tier is detached at its local `live`, which equals its
+# remote's `live`, and the memory store's `live` equals HEAD. The parent's
+# gitlink stays at memory's first commit.
+# Built once per tier list and `bats` run (template-store.bash), then copied.
 # Args: tier names (default "ddaanet").
 take_base_store() {
-  local tier
   [ "$#" -gt 0 ] || set -- ddaanet
-  wire_memory_remote
-  for tier in "$@"; do
-    mount_tier_at_live "$tier"
+  cd "$TMP_REPO" || return 1
+  # The copy knows one spelling of the root and the memory remote directly under
+  # it. A root reached through a symlink (macOS's /var under BATS_TEST_TMPDIR)
+  # leaves both spellings in a store, and another remote path is not in the
+  # template at all.
+  if [ "$MEMORY_REMOTE" != "$(pwd -P)/.memory-remote.git" ]; then
+    build_take_base_store "$@"
+    return
+  fi
+  local template
+  # `+` keeps the names apart in the key; no fixture tier has one in its name.
+  template="$(_gitlore_ensure_template "take-base-store$(printf '+%s' "$@")" \
+    build_take_base_template "$@")" || return 1
+  copy_store_template "$template"
+}
+
+# The template of take_base_store, at $1. Args: $2… = tier names. Leaves the
+# caller inside the template: _gitlore_ensure_template's own caller runs it in a
+# command substitution.
+build_take_base_template() {
+  local template="$1" store live TMP_REPO MEMORY_REMOTE
+  shift
+  rm -rf "$template"
+  mkdir -p "$template" || return 1
+  TMP_REPO="$(cd "$template" && pwd -P)" || return 1
+  MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
+  build_take_base_store "$@" || return 1
+  # The fixture helpers rely on errexit, which is off here: without this, a
+  # step that failed inside one would be copied into every test of the run.
+  for store in memory "${@/#/memory/}"; do
+    live="$(git -C "$store" rev-parse live)" || return 1
+    if [ -n "$(git -C "$store" status --porcelain)" ] \
+      || [ "$(git -C "$store" rev-parse HEAD)" != "$live" ] \
+      || [ "$(git -C "$store" ls-remote origin refs/heads/live | cut -f1)" != "$live" ]; then
+      echo "build_take_base_template: $store is not clean and published at live" >&2
+      return 1
+    fi
   done
-  set_tier_manifest "$@"
+  seal_store_template
+}
+
+# The build itself, in $TMP_REPO and on $MEMORY_REMOTE. Args: tier names.
+build_take_base_store() {
+  local tier
+  wire_memory_remote || return 1
   for tier in "$@"; do
-    seed_tier_bullet "$tier" shared.md "a portable fact"
-    git -C "memory/$tier" add -A
-    git -C "memory/$tier" commit -qm "seed $tier"
-    git -C "memory/$tier" push -q . HEAD:refs/heads/live
-    git -C "memory/$tier" push -q origin live
+    mount_tier_at_live "$tier" || return 1
+  done
+  set_tier_manifest "$@" || return 1
+  for tier in "$@"; do
+    seed_tier_bullet "$tier" shared.md "a portable fact" || return 1
+    git -C "memory/$tier" add -A || return 1
+    git -C "memory/$tier" commit -qm "seed $tier" || return 1
+    git -C "memory/$tier" push -q . HEAD:refs/heads/live || return 1
+    git -C "memory/$tier" push -q origin live || return 1
   done
   # The pin guard compares each tier with the gitlink the index records.
-  git -C memory add -- "$@"
-  gitlore_compose memory
-  commit_memory_state
-  git -C memory push -q . HEAD:refs/heads/live
+  git -C memory add -- "$@" || return 1
+  gitlore_compose memory || return 1
+  commit_memory_state || return 1
+  git -C memory push -q . HEAD:refs/heads/live || return 1
   git -C memory push -q origin live
 }
 

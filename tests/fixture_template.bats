@@ -32,10 +32,14 @@ _gitlore_build_parent_with_memory() {
   : > "$1/marker"
 }
 
+ensure_parent_template() {
+  _gitlore_ensure_template parent-with-memory _gitlore_build_parent_with_memory memory
+}
+
 # Pairs with the no-rebuild test below: without this, a stub that was never
 # wired in would leave $BUILDS empty and let that test pass vacuously.
 @test "the first caller builds the template once and publishes it" {
-  run -0 _gitlore_ensure_parent_with_memory_template
+  run -0 ensure_parent_template
   [ "$output" = "$TEMPLATE" ]
   [ "$(wc -l < "$BUILDS")" -eq 1 ]
   [ -f "$READY" ]
@@ -56,7 +60,7 @@ _gitlore_build_parent_with_memory() {
     command mkdir "$@"
   }
 
-  run -0 _gitlore_ensure_parent_with_memory_template
+  run -0 ensure_parent_template
 
   [ "$output" = "$TEMPLATE" ]
   [ ! -s "$BUILDS" ]
@@ -68,10 +72,41 @@ _gitlore_build_parent_with_memory() {
   # shellcheck disable=SC2317  # invoked indirectly, through the function under test
   _gitlore_build_parent_with_memory() { return 1; }
 
-  run --separate-stderr _gitlore_ensure_parent_with_memory_template
+  run --separate-stderr ensure_parent_template
 
   [ "$status" -ne 0 ]
   [[ "$stderr" == *"failed to build the fixture template"* ]]
+}
+
+@test "a caller waiting on a killed builder fails without waiting" {
+  local dead
+  bash -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  mkdir -p "$LOCK"
+  echo "$dead" > "$LOCK/pid"
+  # shellcheck disable=SC2317  # invoked indirectly, through the function under test
+  sleep() { echo "sleep" >> "$BATS_TEST_TMPDIR/sleeps"; }
+
+  run --separate-stderr ensure_parent_template
+
+  [ "$status" -ne 0 ]
+  [[ "$stderr" == *"(pid $dead) was killed"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/sleeps" ]
+  [ ! -s "$BUILDS" ]
+}
+
+@test "a caller waiting on a live builder takes the template it publishes" {
+  mkdir -p "$LOCK"
+  echo "$$" > "$LOCK/pid"
+  # The builder publishes while this caller sleeps.
+  # shellcheck disable=SC2317  # invoked indirectly, through the function under test
+  sleep() { touch "$READY"; }
+
+  run -0 ensure_parent_template
+
+  [ "$output" = "$TEMPLATE" ]
+  [ ! -s "$BUILDS" ]
 }
 
 @test "a template copy that fails is reported as a copy failure" {

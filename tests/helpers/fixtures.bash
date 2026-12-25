@@ -21,7 +21,8 @@ make_parent_with_memory() {
   fi
 
   local template old_root new_root f old_esc new_esc
-  template="$(_gitlore_ensure_parent_with_memory_template)" || return 1
+  template="$(_gitlore_ensure_template parent-with-memory \
+    _gitlore_build_parent_with_memory memory)" || return 1
   old_root="$(cd "$template" && pwd -P)"
   new_root="$(pwd -P)"
 
@@ -104,15 +105,21 @@ _gitlore_fixture_cache_dir() {
   printf '%s\n' "${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/gitlore-fixture-cache"
 }
 
-# Build the parent+memory-submodule template at most once per `bats` run.
+# Build the template named $1 at most once per `bats` run and print its path.
+# The builder is the rest of the arguments, called with the template's path
+# inserted as its first; it fails by its status, since errexit is off in it.
 # Racing callers coordinate through an atomic `mkdir` lock (mirroring
 # bats-core's own semaphore pattern) and a `.ready` marker; a caller that
-# loses the race waits for `.ready` rather than rebuilding, bounded so a
-# crashed builder can't hang the suite — it retries the lock instead.
-_gitlore_ensure_parent_with_memory_template() {
-  local cache_dir template lock ready tries=0
+# loses the race waits for `.ready` rather than rebuilding. A killed builder
+# leaves the lock and no `.ready`, so its half-built tree is never copied; the
+# pid in the lock lets every waiter fail at once instead of sitting out the
+# bound. The bound covers a builder that hangs, or dies before writing its pid,
+# and is far above the slowest build (seconds, more on a loaded machine).
+_gitlore_ensure_template() {
+  local name="$1" builder="$2" cache_dir template lock ready pid tries=0
+  shift 2
   cache_dir="$(_gitlore_fixture_cache_dir)"
-  template="$cache_dir/parent-with-memory"
+  template="$cache_dir/$name"
   ready="$template.ready"
   lock="$template.building"
 
@@ -120,6 +127,8 @@ _gitlore_ensure_parent_with_memory_template() {
 
   while [ ! -f "$ready" ]; do
     if mkdir "$lock" 2>/dev/null; then
+      # `$$` is the test's own process, also inside a command substitution.
+      echo "$$" > "$lock/pid"
       # Re-check under the lock. The winner can publish `$ready` and release
       # the lock in the window between this loop's check and the `mkdir` above,
       # and a loser that then rebuilds is destructive: the builder's first act
@@ -128,20 +137,29 @@ _gitlore_ensure_parent_with_memory_template() {
       # and keeps handing the half-built tree to everyone else for the whole
       # rebuild — a copy that then silently lacks `memory/`.
       if [ -f "$ready" ]; then
-        rmdir "$lock"
+        rm -rf "$lock"
         break
       fi
-      if _gitlore_build_parent_with_memory "$template" memory; then
+      # stdout is this function's return value.
+      if "$builder" "$template" "$@" >&2; then
         touch "$ready"
       else
-        echo "make_parent_with_memory: failed to build the fixture template" >&2
+        echo "failed to build the fixture template $name" >&2
       fi
-      rmdir "$lock"
+      rm -rf "$lock"
       break
     fi
+    # A builder that finishes removes its lock before it exits, so only one that
+    # was killed is both gone and still named by the lock on the second read.
+    pid="$(cat "$lock/pid" 2>/dev/null)" || pid=""
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null \
+      && [ "$(cat "$lock/pid" 2>/dev/null)" = "$pid" ]; then
+      echo "the builder of the fixture template $name (pid $pid) was killed" >&2
+      return 1
+    fi
     tries=$((tries + 1))
-    [ "$tries" -lt 200 ] \
-      || { echo "make_parent_with_memory: timed out waiting for the fixture template" >&2; return 1; }
+    [ "$tries" -lt 1200 ] \
+      || { echo "timed out waiting for the fixture template $name" >&2; return 1; }
     sleep 0.05
   done
 
