@@ -180,8 +180,9 @@ You rarely need to type it: a memory commit that forks from local `live` exits
 0 and names `/gitlore:merge` and `/gitlore:push`, and whichever of those
 reconciles the fork, or meets a remote that moved, prints a prepared-merge
 directive that Claude acts on by itself. A sub-agent
-with fresh context synthesizes the merge, and you approve the summary before
-anything is committed.
+with fresh context synthesizes the merge, and Claude reviews its summary before
+the merge is committed. You are not asked: both sides already passed an approval
+of their own.
 
 Run it yourself in the cases where nothing is left to trigger on:
 
