@@ -39,7 +39,7 @@ build_take_base_template() {
   shift
   rm -rf "$template"
   mkdir -p "$template" || return 1
-  TMP_REPO="$(cd "$template" && pwd -P)" || return 1
+  TMP_REPO="$template"
   MEMORY_REMOTE="$TMP_REPO/.memory-remote.git"
   build_take_base_store "$@" || return 1
   # The fixture helpers rely on errexit, which is off here: without this, a

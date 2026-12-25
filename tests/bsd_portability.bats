@@ -37,9 +37,9 @@ teardown() { teardown_tmp_repo; }
 
 @test "fixture path rewrite survives a temp dir reached through a symlink" {
   # macOS: `$TMPDIR` is /var/folders/…, and /var is a symlink to /private/var.
-  # The template's path is baked in as the builder was handed it, the rewrite
-  # searches for its `pwd -P` form, and a copy whose rewrite misses keeps the
-  # template's bare remote as its origin — shared with every other test.
+  # Git records the template's physical path, so the rewrite has to search for
+  # that spelling: a copy whose rewrite misses keeps the template's bare remote
+  # as its origin — shared with every other test.
   mkdir "$TMP_REPO/.real-run"
   ln -s "$TMP_REPO/.real-run" "$TMP_REPO/.linked-run"
   BATS_RUN_TMPDIR="$TMP_REPO/.linked-run" make_parent_with_memory

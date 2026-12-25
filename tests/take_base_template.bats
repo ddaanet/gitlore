@@ -45,7 +45,9 @@ mask_seed_dir() { sed 's/\(gitlore-tier-seed\)\.[A-Za-z0-9]*/\1/'; }
 @test "a copy equals a store built in its place, at a root holding a space" {
   # Pinned dates make the shas a function of the content alone.
   export GIT_AUTHOR_DATE='1700000000 +0000' GIT_COMMITTER_DATE='1700000000 +0000'
-  local root="$BATS_TEST_TMPDIR/proj dir & co"
+  # Physical, since a root spelled through a symlink is built in place.
+  local root
+  root="$(cd "$BATS_TEST_TMPDIR" && pwd -P)/proj dir & co"
 
   reroot_repo "$root"
   take_base_store alpha beta
@@ -68,18 +70,58 @@ mask_seed_dir() { sed 's/\(gitlore-tier-seed\)\.[A-Za-z0-9]*/\1/'; }
   run -0 diff "$BATS_TEST_TMPDIR/want" "$BATS_TEST_TMPDIR/got"
 }
 
-@test "a copy names the cache nowhere, its memory objects included" {
-  local cache repo
-  cache="$(_gitlore_fixture_cache_dir)"
-  take_base_store alpha beta
-  run -1 grep -rlF -- "$cache" .
+# The store in the working directory names path $1 in no file and in no object
+# of its memory, its tiers or their remotes.
+assert_copy_never_names() {
+  local repo
+  run -1 grep -rlF -- "$1" .
   # Not the parent's: make_parent_with_memory leaves the .gitmodules it commits
   # naming its own template, in a build and a copy alike.
   for repo in memory memory/alpha memory/beta .bare-*.git .memory-remote.git; do
     git -C "$repo" cat-file --batch --batch-all-objects > "$BATS_TEST_TMPDIR/objects"
-    run -1 grep -aF -- "$cache" "$BATS_TEST_TMPDIR/objects"
+    run -1 grep -aF -- "$1" "$BATS_TEST_TMPDIR/objects"
     run -0 git -C "$repo" fsck --no-dangling
   done
+}
+
+@test "a copy names the cache nowhere, its memory objects included" {
+  take_base_store alpha beta
+  assert_copy_never_names "$(_gitlore_fixture_cache_dir)"
+}
+
+# Take a copy with the run directory reached through the symlink $1, and push a
+# tier from it. $2 = the directory above the link and its target: it is part of
+# both spellings, and of a url that a partial match leaves half rewritten.
+assert_copy_through_link() {
+  local above="$2" bare before
+  BATS_RUN_TMPDIR="$1"
+  take_base_store alpha beta
+  bare="$(cd "$1" && pwd -P)/gitlore-fixture-cache/take-base-store+alpha+beta/.bare-alpha.git"
+  before="$(git -C "$bare" rev-parse live)"
+  assert_copy_never_names "$above"
+
+  git -C memory/alpha commit -q --allow-empty -m "a tier fact"
+  git -C memory/alpha push -q origin HEAD:refs/heads/live
+  [ "$(git -C "$bare" rev-parse live)" = "$before" ]
+  [ "$(git -C .bare-alpha.git rev-parse live)" = "$(git -C memory/alpha rev-parse HEAD)" ]
+}
+
+@test "a run directory behind a symlink leaves no template path in a copy" {
+  local above
+  above="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
+  mkdir "$above/target"
+  ln -s "$above/target" "$above/link"
+  assert_copy_through_link "$above/link" "$above"
+}
+
+@test "a run directory whose physical path ends in its linked one leaves no template path in a copy" {
+  # macOS: /var/folders/… is /private/var/folders/…, so the linked spelling is
+  # found inside the physical one.
+  local above
+  above="$(cd "$BATS_TEST_TMPDIR" && pwd -P)"
+  mkdir -p "$above/private$above/link"
+  ln -s "$above/private$above/link" "$above/link"
+  assert_copy_through_link "$above/link" "$above"
 }
 
 @test "each order of a tier list has a template of its own" {

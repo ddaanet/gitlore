@@ -20,10 +20,9 @@ make_parent_with_memory() {
     return
   fi
 
-  local template old_root new_root f old_esc new_esc
+  local template new_root f old_esc new_esc
   template="$(_gitlore_ensure_template parent-with-memory \
     _gitlore_build_parent_with_memory memory)" || return 1
-  old_root="$(cd "$template" && pwd -P)"
   new_root="$(pwd -P)"
 
   cp -a "$template/." "$TMP_REPO/" \
@@ -31,7 +30,7 @@ make_parent_with_memory() {
 
   # Escaped once per call: every candidate file below shares the same
   # old/new pair.
-  _gitlore_escape_sed_pattern "$old_root"; old_esc="$reply"
+  _gitlore_escape_sed_pattern "$template"; old_esc="$reply"
   _gitlore_escape_sed_replacement "$new_root"; new_esc="$reply"
 
   # The template's own absolute path is baked into whichever of these ended
@@ -40,7 +39,7 @@ make_parent_with_memory() {
   # doesn't contain it is left alone.
   for f in .gitmodules .git/config .git/modules/gitlore-memory/config "$subpath/.git"; do
     [ -f "$TMP_REPO/$f" ] || continue
-    _gitlore_sed_replace_path "$old_root" "$old_esc" "$new_esc" "$TMP_REPO/$f"
+    _gitlore_sed_replace_path "$template" "$old_esc" "$new_esc" "$TMP_REPO/$f"
   done
 
   # What the copy can get wrong is the race the template builder guards
@@ -101,8 +100,12 @@ _gitlore_sed_replace_path() {
   sed "s/${old_esc}/${new_esc}/g" "$file" > "$file.tmp" && mv -f "$file.tmp" "$file"
 }
 
+# The physical path: git records it in a template's files, and a copy is
+# repointed by searching those for the template's path as spelled here.
 _gitlore_fixture_cache_dir() {
-  printf '%s\n' "${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}/gitlore-fixture-cache"
+  local base
+  base="$(cd "${BATS_RUN_TMPDIR:-${TMPDIR:-/tmp}}" && pwd -P)" || return 1
+  printf '%s\n' "$base/gitlore-fixture-cache"
 }
 
 # Build the template named $1 at most once per `bats` run and print its path.
@@ -118,7 +121,7 @@ _gitlore_fixture_cache_dir() {
 _gitlore_ensure_template() {
   local name="$1" builder="$2" cache_dir template lock ready pid tries=0
   shift 2
-  cache_dir="$(_gitlore_fixture_cache_dir)"
+  cache_dir="$(_gitlore_fixture_cache_dir)" || return 1
   template="$cache_dir/$name"
   ready="$template.ready"
   lock="$template.building"
