@@ -143,10 +143,16 @@ _gitlore_aside_entry() {
 # $4 = its commit.
 _gitlore_kept_aside_report() {
   local mempath="$1" tag="$2" ref="$3" sha="$4" enter path meta blob
-  local conflicted="" staged="" edited="" missing="" differing=""
+  local conflicted="" deleted="" staged="" edited="" missing="" differing=""
   enter="gitlore:   cd $(printf '%q' "$(git rev-parse --show-toplevel)") && git -C $(printf '%q' "$mempath")"
   while IFS= read -r -d '' path; do
-    conflicted="$conflicted $(printf '%q' "$path")"
+    # A side that deleted the file has no stage, and git writes no markers then.
+    if git -C "$mempath" rev-parse -q --verify ":2:$path" >/dev/null \
+      && git -C "$mempath" rev-parse -q --verify ":3:$path" >/dev/null; then
+      conflicted="$conflicted $(printf '%q' "$path")"
+    else
+      deleted="$deleted $(printf '%q' "$path")"
+    fi
   done < <(git -C "$mempath" diff --name-only -z --diff-filter=U)
   while IFS= read -r -d '' path; do
     git -C "$mempath" diff --cached --quiet --ignore-submodules=none "$sha^2" -- ":(literal)$path" \
@@ -189,6 +195,11 @@ _gitlore_kept_aside_report() {
   if [ -n "$conflicted" ]; then
     echo "gitlore: these files hold conflict markers. Resolve them, taking from the stashed side only the changes shown above, then stage them:"
     printf '%s add --%s\n' "$enter" "$conflicted"
+  fi
+  if [ -n "$deleted" ]; then
+    echo "gitlore: one side deleted each of these files and the other changed it. Keep the ones still wanted with the first command, and delete the others with the second:"
+    printf '%s add --%s\n' "$enter" "$deleted"
+    printf '%s rm --%s\n' "$enter" "$deleted"
   fi
   if [ -n "$staged$edited" ]; then
     echo "gitlore: copy no file or gitlink over whole from the entry: it also holds what the repair removed."

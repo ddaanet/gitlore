@@ -417,6 +417,26 @@ nearby_line_in_markers() {
   kept_entry_drops
 }
 
+@test "restore-aside over an edited file the repair deleted says it holds no markers and prints both ways to settle it" {
+  make_parent_with_memory
+  printf 'line\n' > "memory/gone fact.md"
+  git -C memory add "gone fact.md"
+  git -C memory commit -qm "a fact"
+  printf 'edited\n' > "memory/gone fact.md"
+  git -C memory stash push -q -u -m gitlore-resolve-1-2-3
+  git -C memory rm -q "gone fact.md"
+  git -C memory commit -qm "the repair"
+  run ! bash "$PLUGIN_ROOT/scripts/resolve.sh" restore-aside gitlore-resolve-1-2-3
+  report=$output
+  [[ "$report" != *"hold conflict markers"* ]]
+  [[ "$report" == *"one side deleted"* ]]
+  [ "$(listed_for ' add -- ')" = 'gone\ fact.md' ]
+  report_reads ' rm -- '
+  [ ! -e "memory/gone fact.md" ]
+  [ -z "$(git -C memory status --porcelain)" ]
+  kept_entry_drops
+}
+
 @test "restore-aside takes the entry whose whole message is the tag, and none when no entry has it" {
   make_parent_with_memory
   printf 'longer\n' > memory/longer.md
