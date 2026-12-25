@@ -15,8 +15,8 @@ merge and says so below. Read this when the continuation did not exit 0, or was 
   the line and name `/gitlore:resolve`, which puts HEAD back on the merge and
   advances `live`.
 - A `pushing '…' failed, and not because of divergence` line: report the merge as
-  landed and the advance of local `live` as failed. Relay the line as printed,
-  with any text of git's under it.
+  landed and the advance of local `live` as failed. Relay the line as printed;
+  the file it names holds git's reason, for any detail you need.
   The line prints no remedy: the merge commit is in the store, so say that the
   advance of `live` is what failed and that no merge fixes it.
 - A denied continuation: say the synthesis is approved and staged and the merge is

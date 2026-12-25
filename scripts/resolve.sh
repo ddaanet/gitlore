@@ -220,7 +220,7 @@ check_store_gates() {
     *)
       local unknown="gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown."
       gitlore_say_for_agent_or_user \
-        "$unknown $(gitlore_see_git_message "$(gitlore_git_line "$store" fetch origin "$GITLORE_LIVE_REFSPEC")")" \
+        "$unknown $(gitlore_git_output_ref "$GITLORE_FETCH_OUT")" \
         "$GITLORE_FETCH_OUT
 $unknown git said it above." >&2
       exit 1
@@ -285,7 +285,7 @@ if ! gitlore_store_has_no_remote "$mempath"; then
   if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
     unreachable="gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")"
     gitlore_say_for_agent_or_user \
-      "$unreachable $(gitlore_see_git_message "$(gitlore_git_line "$mempath" ls-remote origin)")" \
+      "$unreachable $(gitlore_git_output_ref "$ls_remote_err")" \
       "$ls_remote_err
 $unreachable" >&2
     exit 1

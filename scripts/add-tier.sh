@@ -75,10 +75,10 @@ cleanup() {
 trap cleanup EXIT
 
 die() { printf 'gitlore: add-tier failed — %s\n' "$1" >&2; exit 1; }
-# A failed git call: the user's line carries git's text $3, the agent's the
-# command $2 that shows it, followed by $4.
+# A failed git call: the user's line carries git's text $2, the agent's the
+# file that holds it.
 die_of_git() {
-  die "$(gitlore_say_for_agent_or_user "$1. $(gitlore_see_git_message "$2")${4:+ $4}" "$1. git said: $3")"
+  die "$(gitlore_say_for_agent_or_user "$1. $(gitlore_git_output_ref "$2")" "$1. git said: $2")"
 }
 no_intent() {
   die "no intent on stdin; pass it through a quoted heredoc: gitlore-add-tier <<'EOF' ... EOF"
@@ -164,18 +164,18 @@ if ! clone_url=$(gitlore_submodule_add_url "$mempath" "$url"); then
 fi
 clone="$mempath/$name"
 if ! clone_err=$(git -C "$mempath" clone -q -- "$clone_url" "$name" 2>&1); then
-  die_of_git "could not clone $url" "$(gitlore_git_line "$mempath" ls-remote "$clone_url")" "$clone_err"
+  die_of_git "could not clone $url" "$clone_err"
 fi
 if ! carrier_problems=$(gitlore_add_tier_carrier_problems "$clone" "$mempath" "$name"); then
   printf '%s\n' "$carrier_problems" >&2
   die "nothing was mounted: the tier's own index holds the problems above. Fix them in the tier and add it again."
 fi
 if ! add_err=$(git -C "$mempath" submodule add --name "$name" -- "$url" "$name" 2>&1); then
-  die_of_git "submodule add failed for $url" "$(gitlore_git_line "$mempath" submodule add --name "$name" -- "$url" "$name")" "$add_err"
+  die_of_git "submodule add failed for $url" "$add_err"
 fi
 clone=""
 if ! absorb_err=$(git -C "$mempath" submodule absorbgitdirs -- "$name" 2>&1); then
-  die_of_git "could not move the tier's git directory under the memory store" "$(gitlore_git_line "$mempath" submodule absorbgitdirs -- "$name")" "$absorb_err"
+  die_of_git "could not move the tier's git directory under the memory store" "$absorb_err"
 fi
 
 tierpath="$mempath/$name"
@@ -210,7 +210,7 @@ if ! fetch_err=$(LC_ALL=C git -C "$tierpath" fetch origin "live:live" 2>&1); the
     *)
       warnings="$warnings
   - could not fetch 'live' from the tier remote. $(gitlore_say_for_agent_or_user \
-        "$(gitlore_see_git_message "$(gitlore_git_line "$tierpath" fetch origin live:live)")" \
+        "$(gitlore_git_output_ref "$fetch_err")" \
         "git said: $fetch_err")" ;;
   esac
 fi
@@ -219,7 +219,7 @@ if git -C "$tierpath" show-ref --verify --quiet refs/heads/live; then
   if ! co_err=$(git -C "$tierpath" checkout -q --detach live 2>&1); then
     warnings="$warnings
   - could not detach the tier at 'live'. $(gitlore_say_for_agent_or_user \
-      "$(gitlore_see_git_message "$(gitlore_git_line "$tierpath" checkout --detach live)")" \
+      "$(gitlore_git_output_ref "$co_err")" \
       "git said: $co_err")"
   # Stage the gitlink that detach just moved. `submodule add` recorded the
   # remote's DEFAULT branch and `submodule update` pins from the memory store's
@@ -232,7 +232,7 @@ if git -C "$tierpath" show-ref --verify --quiet refs/heads/live; then
   elif ! stage_err=$(git -C "$mempath" add -- "$name" 2>&1); then
     warnings="$warnings
   - the tier is detached at 'live' but its pointer could not be staged in the memory store, so the next session will reset it to the remote's default branch. Run: git -C $(printf %q "$mempath") add -- $(printf %q "$name"). $(gitlore_say_for_agent_or_user \
-      "The user can see git's message by running that command in their own terminal." \
+      "$(gitlore_git_output_ref "$stage_err")" \
       "git said: $stage_err")"
   fi
 else

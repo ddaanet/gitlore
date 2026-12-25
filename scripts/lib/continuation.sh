@@ -235,7 +235,7 @@ push_or_report() {
   [ -n "$push_err" ] || push_err="(nothing)"
   local refused="gitlore: pushing '. $src:live' in $store failed, and not because of divergence — no merge can fix this."
   gitlore_say_for_agent_or_user \
-    "$refused $(gitlore_see_git_message "$(gitlore_git_line "$store" push . "$src:refs/heads/live")")" \
+    "$refused $(gitlore_git_output_ref "$push_err")" \
     "$refused git said:
 $push_err" >&2
   return 2

@@ -32,7 +32,7 @@ gitlore_advance_live() {
     *"(fetch first)"*|*"(non-fast-forward)"*) ;;
     *)
       gitlore_say_for_agent_or_user \
-        "gitlore: $label could not advance its local 'live', and not because of divergence. $(gitlore_see_git_message "$(gitlore_git_line "$store" push . HEAD:live)")" \
+        "gitlore: $label could not advance its local 'live', and not because of divergence. $(gitlore_git_output_ref "$push_err")" \
         "gitlore: $label could not advance its local 'live'. git said:
 $push_err" >&2
       return 1
@@ -50,7 +50,7 @@ $push_err" >&2
       ;;
   esac
   gitlore_say_for_agent_or_user \
-    "gitlore: $label could not advance its local 'live', though neither side has diverged. $(gitlore_see_git_message "$(gitlore_git_line "$store" push . HEAD:live)")" \
+    "gitlore: $label could not advance its local 'live', though neither side has diverged. $(gitlore_git_output_ref "$push_err")" \
     "gitlore: $label could not advance its local 'live'. git said:
 $push_err" >&2
   return 1
@@ -272,7 +272,7 @@ gitlore: the commit was aborted rather than commit a memory store in an unknown 
 # recorded, and the memory worktree does not move when the parent's HEAD does.
 # Args: $1 = memory worktree path, $2 = the commit to stage (default: its HEAD).
 gitlore_stage_memory_pointer() {
-  local mempath="$1" sha="${2-}" super top rel p name op err rc=0 retry unstaged
+  local mempath="$1" sha="${2-}" super top rel p name op err rc=0 unstaged
   super=$(git -C "$mempath" rev-parse --show-superproject-working-tree)
   [ -n "$super" ] || return 0
   top=$(git -C "$mempath" rev-parse --show-toplevel)
@@ -290,15 +290,14 @@ gitlore_stage_memory_pointer() {
     fi
   done
   if [ -n "$sha" ]; then
-    retry=(update-index --cacheinfo 160000 "$sha" "$rel")
+    err=$(git -C "$super" update-index --cacheinfo 160000 "$sha" "$rel" 2>&1) || rc=$?
   else
-    retry=(add -- "$rel")
+    err=$(git -C "$super" add -- "$rel" 2>&1) || rc=$?
   fi
-  err=$(git -C "$super" "${retry[@]}" 2>&1) || rc=$?
   if [ "$rc" -ne 0 ]; then
     unstaged="gitlore: memory was committed, but its pointer could not be staged in the parent"
     gitlore_say_for_agent_or_user \
-      "$unstaged. The pointer floats until you stage it. $(gitlore_see_git_message "$(gitlore_git_line "$super" "${retry[@]}")")" \
+      "$unstaged. The pointer floats until you stage it. $(gitlore_git_output_ref "$err")" \
       "$unstaged (git: $err). The pointer floats until you stage it." >&2
   fi
 }

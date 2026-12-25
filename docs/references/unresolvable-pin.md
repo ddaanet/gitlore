@@ -49,9 +49,10 @@ it. `/gitlore:resolve` reports a failed tier fetch as such, with no revert
 command, and exits 1; `revert-pin` refuses over it. A failed fetch of memory's
 `live` withholds the parent-pin verdict and the verdict on a tier pin only
 `origin/live` records, so the reachability probe reports memory's remote;
-`revert-pin` refuses over it, the user getting git's message. Both fetch `live`
-only (`GITLORE_LIVE_REFSPEC`), so a commit held only on another remote branch
-reads as unresolvable.
+`revert-pin` refuses over it, giving git's message or, under Claude Code, the
+file that holds it (D80, [memory-remote.md](memory-remote.md)). Both fetch
+`live` only (`GITLORE_LIVE_REFSPEC`), so a commit held only on another remote
+branch reads as unresolvable.
 
 The tier pin is read from memory's *index*, as the pin guard reads it: a staged
 gitlink is what the next memory commit records. Only when the index records none

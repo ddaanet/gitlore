@@ -51,8 +51,8 @@ enclosing repo, which would have committed *memory* under the tier's name and
 pushed memory's `live` to the tier's remote. Tier divergence surfaces at both
 points — the pending commit against the tier's local `live` (`head-vs-live`,
 found by the reconcile in merge and push) and local `live` against the tier's
-own remote (`head-vs-remote`) — is reported by tier name, git's own reason going
-to the user only (D80,
+own remote (`head-vs-remote`) — is reported by tier name with git's own reason,
+which under Claude Code is in a file the report names (D80,
 [memory-remote.md](memory-remote.md)),
 and resolves through the same merge path as memory: each yields to
 `gitlore_yield_merge`, the state file names the store the merge was prepared in,

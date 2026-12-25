@@ -14,26 +14,17 @@ gitlore_say_for_agent_or_user() {
   fi
 }
 
-# git's own error text can carry text a remote chose, so a report built on it
-# goes to the user only. The agent's arm holds this sentence in its place.
-# Args: $1 = a command line that shows git's message.
-gitlore_see_git_message() {
-  printf "The user can see git's message by running \`%s\` in their own terminal." "$1"
-}
-
-# A `git` command line over the store $1, runnable from any directory.
-# Args: $1 = a directory, $2... = git's arguments.
-gitlore_git_line() {
-  local dir
-  dir=$(CDPATH='' cd -- "$1" && pwd) || dir="$1"
-  shift
-  printf 'git -C %q' "$dir"
-  printf ' %q' "$@"
-}
-
-# The command line that runs gitlore script $1 again from this repository.
-# Args: $1 = a file name under scripts/.
-gitlore_script_line() {
-  printf 'cd %q && bash %q' "$(git rev-parse --show-toplevel)" \
-    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/$1"
+# git's error output can carry a hint an agent takes as an instruction, such as
+# a lock error's advice to remove the lock file by hand. So the agent's arm of a
+# report holds this sentence in its place, naming a file that holds the output.
+# Prints nothing and saves nothing when the user's arm is the one shown.
+# Args: $1 = git's full output.
+gitlore_git_output_ref() {
+  local file
+  [ -n "${CLAUDECODE:-}" ] || return 0
+  if file=$(mktemp "${TMPDIR:-/tmp}/gitlore-git.XXXXXX") && printf '%s\n' "$1" > "$file"; then
+    printf "Git's full output is in %s." "$file"
+  else
+    printf "Git's full output could not be saved."
+  fi
 }

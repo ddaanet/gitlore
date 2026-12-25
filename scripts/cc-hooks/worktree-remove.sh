@@ -31,7 +31,7 @@ if [ -e "$mem_wt" ]; then
   # a guess appended to every failure, so the actual cause never reached the user.
   if ! rm_err=$(git -C "$mem_gitdir" worktree remove --force "$mem_wt" 2>&1); then
     gitlore_say_for_agent_or_user \
-      "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. $(gitlore_see_git_message "$(gitlore_git_line "$mem_gitdir" worktree remove --force "$mem_wt")")" \
+      "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. $(gitlore_git_output_ref "$rm_err")" \
       "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. git said:
 $rm_err" >&2
   fi

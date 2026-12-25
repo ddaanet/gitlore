@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Where git's own error text goes in add-tier, record-rewrite, cross-rewrite and
-# the WorktreeRemove hook: to the user only (see git_text_channels.bats).
+# the WorktreeRemove hook (see git_text_channels.bats).
 #
 # shellcheck disable=SC2030,SC2031,SC2153,SC2154
 bats_require_minimum_version 1.5.0
@@ -28,50 +28,50 @@ add_create() {
 
 add_tier() { bash "$ADD_TIER" < "$INTENT"; }
 
-# The shim refusing $1 over a mount; the agent is shown $2 and $3.
+# The shim refusing $1 over a mount; the agent is shown "${@:2}".
 mount_refused() {
   add_mount
   refuse_git "$1"
   run_both add_tier
-  assert_text_to_user_only "$2" "$3"
+  assert_text_to_user_only "${@:2}"
 }
 
 @test "add-tier: a failed clone" {
-  mount_refused '*" clone -q "*' "could not clone" "ls-remote"
+  mount_refused '*" clone -q "*' "could not clone"
 }
 
 @test "add-tier: a failed submodule add" {
-  mount_refused '*" submodule add "*' "submodule add failed" "submodule add --name ddaanet"
+  mount_refused '*" submodule add "*' "submodule add failed"
 }
 
 @test "add-tier: a failed absorbgitdirs" {
-  mount_refused '*" absorbgitdirs "*' "could not move the tier's git directory" "submodule absorbgitdirs"
+  mount_refused '*" absorbgitdirs "*' "could not move the tier's git directory"
 }
 
 @test "add-tier: a failed fetch of the tier's live" {
-  mount_refused '*" fetch origin live:live "*' "could not fetch 'live'" "fetch origin live:live"
+  mount_refused '*" fetch origin live:live "*' "could not fetch 'live'"
 }
 
 @test "add-tier: a failed detach at live" {
-  mount_refused '*" checkout -q --detach live "*' "could not detach the tier" "checkout --detach live"
+  mount_refused '*" checkout -q --detach live "*' "could not detach the tier"
 }
 
 @test "add-tier: a pointer that cannot be staged" {
-  mount_refused '*" add -- ddaanet "*' "could not be staged" "add -- ddaanet"
+  mount_refused '*" add -- ddaanet "*' "could not be staged" "Run: git -C"
 }
 
 @test "add-tier: a seed push of main refused" {
   add_create
   refuse_git '*" push -q -u origin main "*'
   run_both add_tier
-  assert_text_to_user_only "could not push the seeded tier" "scripts/add-tier.sh"
+  assert_text_to_user_only "could not push the seeded tier"
 }
 
 @test "add-tier: a seed push of live refused" {
   add_create
   refuse_git '*" push -q origin live "*'
   run_both add_tier
-  assert_text_to_user_only "pushed main but not live" "scripts/add-tier.sh"
+  assert_text_to_user_only "pushed main but not live"
 }
 
 # --- record-rewrite ---
@@ -92,23 +92,23 @@ record_refused() {
 }
 
 @test "record-rewrite: a store git cannot read" {
-  record_refused '*" rev-parse --git-dir "*' "rev-parse --git-dir"
+  record_refused '*" rev-parse --git-dir "*' "is not a git repository"
 }
 
 @test "record-rewrite: a failed fetch of the record" {
-  record_refused '*" fetch -q "*' "fetch origin"
+  record_refused '*" fetch -q "*' "could not fetch gitlore/rewrites"
 }
 
 @test "record-rewrite: an unreadable version file" {
-  record_refused '*":version "*' "show "
+  record_refused '*":version "*' "no readable version file"
 }
 
 @test "record-rewrite: an unreadable map" {
-  record_refused '*":map "*' "show "
+  record_refused '*":map "*' "no readable map"
 }
 
 @test "record-rewrite: a refused push" {
-  record_refused '*" push -q --force-with-lease"*' "push origin "
+  record_refused '*" push -q --force-with-lease"*' "refused the record"
 }
 
 # --- cross-rewrite ---
@@ -122,15 +122,15 @@ cross_refused() {
 }
 
 @test "cross-rewrite: a failed fetch of the record" {
-  cross_refused '*" fetch -q "*' "fetch origin"
+  cross_refused '*" fetch -q "*' "could not fetch from the origin"
 }
 
 @test "cross-rewrite: an unreadable version file" {
-  cross_refused '*":version "*' "show refs/gitlore/rewrites:version"
+  cross_refused '*":version "*' "no readable version file"
 }
 
 @test "cross-rewrite: an unreadable map" {
-  cross_refused '*":map "*' "show refs/gitlore/rewrites:map"
+  cross_refused '*":map "*' "no readable map"
 }
 
 @test "cross-rewrite: a failed fetch of main" {
@@ -140,7 +140,7 @@ $RW_O2 $(printf '%040d' 7)"
   cx_position memory/ddaanet "$RW_O1" "$RW_O2"
   refuse_git '*" +refs/heads/main:"*'
   run_both bash "$PLUGIN_ROOT/scripts/cross-rewrite.sh" memory/ddaanet
-  assert_text_to_user_only "could not fetch from the origin" "fetch origin"
+  assert_text_to_user_only "could not fetch from the origin"
 }
 
 @test "cross-rewrite: a failed fetch of a child's record" {
@@ -148,7 +148,7 @@ $RW_O2 $(printf '%040d' 7)"
   cx_memory_setup mapped
   refuse_git '*"/ddaanet fetch -q "*'
   run_both bash "$PLUGIN_ROOT/scripts/cross-rewrite.sh" memory
-  assert_text_to_user_only "the rewrite record of" "memory/ddaanet fetch origin"
+  assert_text_to_user_only "the rewrite record of" "so its gitlinks cannot be checked"
 }
 
 # --- WorktreeRemove ---
@@ -164,5 +164,5 @@ remove_worktree() {
   mkdir -p wt/memory
   refuse_git '*" worktree remove "*'
   run_both remove_worktree
-  assert_text_to_user_only "could not remove memory worktree" "worktree remove --force"
+  assert_text_to_user_only "could not remove memory worktree" "it will be pruned"
 }

@@ -256,7 +256,7 @@ gitlore_push_stores() {
         esac
         failed="gitlore: pushing memory to its remote failed, and not because of divergence."
         gitlore_say_for_agent_or_user \
-          "$failed ${hint:+$hint }$(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+          "$failed ${hint:+$hint }$(gitlore_git_output_ref "$push_err")" \
           "$failed git said:
 $push_err${hint:+
 $hint}" >&2
@@ -286,7 +286,7 @@ $hint}" >&2
     *)
       failed="gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed."
       gitlore_say_for_agent_or_user \
-        "$failed $(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+        "$failed $(gitlore_git_output_ref "$push_err")" \
         "$failed git said:
 $push_err" >&2
       return 1
@@ -342,7 +342,7 @@ gitlore_report_tier_push_failure() {
       failed="gitlore: pushing tier '$tier' failed, and not because of divergence." ;;
   esac
   gitlore_say_for_agent_or_user \
-    "$failed ${hint:+$hint }$(gitlore_see_git_message "$(gitlore_script_line push-memory.sh)")" \
+    "$failed ${hint:+$hint }$(gitlore_git_output_ref "$tier_err")" \
     "$failed git said:
 $tier_err${hint:+
 $hint}" >&2

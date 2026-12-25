@@ -82,7 +82,7 @@ gitlore_compose_moved_tiers() {
   if ! err=$(gitlore_git -C "$mempath" commit -q -m "$msg" 2>&1); then
     local staged="gitlore: $names advanced and the moves are staged, but the bookkeeping commit failed. They land in a commit of their own when the next approved memory commit runs, or in that commit when the memory store holds no other change of its own."
     gitlore_say_for_agent_or_user \
-      "$staged $(gitlore_see_git_message "$(gitlore_git_line "$mempath" commit)")" \
+      "$staged $(gitlore_git_output_ref "$err")" \
       "$staged git said:
 $err" >&2
     return 0
@@ -93,7 +93,7 @@ $err" >&2
   if ! err=$(gitlore_git -C "$mempath" push -q . HEAD:live 2>&1); then
     local behind="gitlore: the $names bookkeeping commit landed but memory's local 'live' could not follow it."
     gitlore_say_for_agent_or_user \
-      "$behind $(gitlore_see_git_message "$(gitlore_git_line "$mempath" push . HEAD:live)")" \
+      "$behind $(gitlore_git_output_ref "$err")" \
       "$behind git said:
 $err" >&2
     return 0

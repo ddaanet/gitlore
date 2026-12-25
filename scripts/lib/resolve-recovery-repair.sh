@@ -38,7 +38,7 @@ gitlore: then re-run the git operation: with HEAD on the merge, the leftover mer
     local restore
     restore="gitlore: restore it with: git -C $(printf %q "$abs") checkout --detach $landed, then re-run the operation."
     gitlore_say_for_agent_or_user \
-      "$msg The user can see git's message by running that command in their own terminal.
+      "$msg $(gitlore_git_output_ref "$err")
 $restore" \
       "$msg git said:
 $err

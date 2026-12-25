@@ -121,9 +121,8 @@ report_memory_position() {
         if [ "$rc" -eq 124 ]; then
           add_report "gitlore: could not fetch memory's remote 'live' (timed out after ${GITLORE_FETCH_TIMEOUT}s), so upstream memory is unknown."
         else
-          # git's stderr can carry text the remote chose (`remote: …` lines),
-          # so it goes to the user only; the agent's context gets the fixed
-          # sentence.
+          # git's stderr can carry a hint an agent takes as an instruction, so it
+          # goes to the user only; the agent's context gets the fixed sentence.
           add_report_each "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown. git said: $(printf '%s' "$fetch_err" | tr '\n' ' ')" \
             "gitlore: could not fetch memory's remote 'live', so upstream memory is unknown; the user has git's message."
         fi

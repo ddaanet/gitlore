@@ -95,12 +95,12 @@ refuse() {
   exit 1
 }
 
-# A refusal resting on a failed git call: the user's line carries git's text $3,
-# the agent's the command $2 that shows it; $4, when given, follows either.
+# A refusal resting on a failed git call: the user's line carries git's text $2,
+# the agent's the file that holds it; $3, when given, follows either.
 refuse_of_git() {
   refuse "$(gitlore_say_for_agent_or_user \
-    "$1 $(gitlore_see_git_message "$2")${4:+ $4}" \
-    "$1 git said: $3${4:+. $4}")"
+    "$1 $(gitlore_git_output_ref "$2")${3:+ $3}" \
+    "$1 git said: $2${3:+. $3}")"
 }
 
 # Sets IDLEN, the hex length of the store's object ids (40 for sha1, 64 for
@@ -147,7 +147,7 @@ fetch_store() {
   $(record_command "$store")" ;;
     esac
     refuse_of_git "could not fetch from the origin of $store. Once the remote is reachable, run this again." \
-      "$(gitlore_git_line "$store" fetch origin refs/heads/gitlore/rewrites refs/heads/live)" "$err"
+      "$err"
   fi
 }
 
@@ -163,7 +163,7 @@ fetch_main() {
     case "$err" in
       *"couldn't find remote ref refs/heads/main"*) MAIN_MISSING=1 ;;
       *) refuse_of_git "could not fetch from the origin of $store. Once the remote is reachable, run this again." \
-        "$(gitlore_git_line "$store" fetch origin refs/heads/main)" "$err" ;;
+        "$err" ;;
     esac
   fi
 }
@@ -174,7 +174,7 @@ read_record() {
   local repo="$1" out="$2" version map_err
   if ! version=$(git -C "$repo" show refs/gitlore/rewrites:version 2>&1); then
     refuse_of_git "the rewrite record of $repo has no readable version file." \
-      "$(gitlore_git_line "$repo" show refs/gitlore/rewrites:version)" "$version" "$(rebuild_steps "$repo")"
+      "$version" "$(rebuild_steps "$repo")"
   fi
   # The record is remote content and its ids reach printed commands, so
   # neither the version nor a bad line is echoed back.
@@ -187,7 +187,7 @@ read_record() {
   fi
   if ! map_err=$(git -C "$repo" show refs/gitlore/rewrites:map 2>&1 >"$out"); then
     refuse_of_git "the rewrite record of $repo has no readable map." \
-      "$(gitlore_git_line "$repo" show refs/gitlore/rewrites:map)" "$map_err" "$(rebuild_steps "$repo")"
+      "$map_err" "$(rebuild_steps "$repo")"
   fi
   if grep -Evq "^[0-9a-f]{$IDLEN} [0-9a-f]{$IDLEN}\$" "$out"; then
     refuse "the rewrite record gitlore/rewrites of $repo has a map line that is not two ${IDLEN}-hex ids, so it cannot be trusted. $(rebuild_steps "$repo")"
@@ -215,7 +215,7 @@ load_child_record() {
         : > "$CHILD_MAP" ;;
       *)
         refuse_of_git "could not fetch gitlore/rewrites, the rewrite record of $child, from its origin, so its gitlinks cannot be checked. Once the remote is reachable, run this again." \
-          "$(gitlore_git_line "$child" fetch origin refs/heads/gitlore/rewrites)" "$err" ;;
+          "$err" ;;
     esac
   else
     read_record "$child" "$CHILD_MAP"

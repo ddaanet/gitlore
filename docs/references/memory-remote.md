@@ -22,8 +22,8 @@ The install command's own steps are in
   is refused when it carries a secret, before any git call takes it; a url read
   from the user's config is shown without credentials (a plain ssh login kept),
   compared in https form with userinfo dropped, and a remote-chosen url never
-  reaches the agent channel; git's captured error text goes to the user only,
-  the agent getting gitlore's sentence and the command that shows git's
+  reaches the agent channel; git's captured error text stays off it too, the
+  agent getting gitlore's sentence and the file that holds git's
 
 *Rejected:* `gh repo create` as the only remote-creation method · making the
 memory push optional in v1 · recording the ssh url in `.gitmodules` · rewriting
@@ -247,18 +247,20 @@ a url of its own, so a report that names one is a channel for both. Four rules
   form, lose their userinfo and then a trailing `/` and `.git`; any other pair
   compares as written. `.gitmodules` records https while a module's own remote
   can stay on ssh, so a string comparison reads the same repo as two.
-- **Placed.** A url as shown and git's captured error text go to the user only:
-  both can hold text a remote or a contributor chose. A script run with
-  `CLAUDECODE` set prints gitlore's own sentence about a failed git call and
-  then
-  `` The user can see git's message by running `<command>` in their own terminal. ``
-  (`gitlore_see_git_message` in `scripts/lib/log.sh`, the command from
-  `gitlore_git_line` or `gitlore_script_line`); with it unset, the report
-  carries git's text. The unresolvable-pin report and a failed fetch at session
-  start keep the url and git's words on the user's line and tell the agent the
-  user has them. Two outputs are relayed to whoever ran the command, the agent
-  included: git's stderr that gitlore does not capture, and the probe push's
-  output from `gitlore-verify-hook`.
+- **Placed.** A url as shown goes to the user only. git's captured error text
+  stays off the agent channel because it can carry a hint an agent takes as an
+  instruction, typically a lock error's advice to remove the lock file by hand.
+  A script run with `CLAUDECODE` set prints gitlore's own sentence about a
+  failed git call and then `Git's full output is in <path>.`, naming a new file
+  under `${TMPDIR:-/tmp}` that the agent may read for the detail
+  (`gitlore_git_output_ref` in `scripts/lib/log.sh`). When the file cannot be
+  written, the sentence says git's output could not be saved. With `CLAUDECODE`
+  unset, the report carries git's text and no file is written. The
+  unresolvable-pin report and a failed fetch at session start keep the url and
+  git's words on the user's line and tell the agent the user has them. Two
+  outputs are relayed to whoever ran the command, the agent included: git's
+  stderr that gitlore does not capture, and the probe push's output from
+  `gitlore-verify-hook`.
 
 ## Rejected alternatives
 

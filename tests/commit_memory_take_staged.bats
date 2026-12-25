@@ -8,6 +8,7 @@ load helpers/tier-fixtures
 load helpers/stub-synth
 load helpers/merge-memory
 load helpers/take-order
+load helpers/git-text
 
 # A take on a dirty memory root whose HEAD is on `live` stages the moved tier
 # gitlink and the recomposed root index (take-and-compose.md, step 4's first
@@ -278,8 +279,7 @@ STUB
   [ "$(git -C memory rev-parse HEAD)" = "$BASE" ]
 }
 
-# git's text goes to the user only: the agent keeps gitlore's line and how the
-# user sees git's.
+# The agent keeps gitlore's line and the file that holds git's text.
 @test "a failed bookkeeping commit under CLAUDECODE carries no git text" {
   take_staged_on_dirty_root
   # shellcheck disable=SC2030,SC2031
@@ -292,11 +292,11 @@ gitlore_compose_up() {
 }
 STUB
 )"
-  CLAUDECODE=1 run --separate-stderr commit_with "$SUMMARY"
+  mkdir "$BATS_TEST_TMPDIR/tmp"
+  TMPDIR="$BATS_TEST_TMPDIR/tmp" CLAUDECODE=1 run --separate-stderr commit_with "$SUMMARY"
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"failed, and nothing was committed"* ]]
-  [[ "$stderr" == *"in their own terminal"* ]]
-  [[ "$stderr" != *".lock"* ]] || { printf 'the agent channel carries git'\''s text:\n%s\n' "$stderr" >&2; return 1; }
+  assert_git_output_saved "$stderr" ".lock"
 }
 
 @test "a HEAD.lock released while update-ref retries lets the bookkeeping commit land" {

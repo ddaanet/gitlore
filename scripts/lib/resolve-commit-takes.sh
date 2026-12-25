@@ -163,7 +163,7 @@ gitlore_commit_takes_in_scratch() {
     *)
       local failed="gitlore: the bookkeeping commit for the moves a take staged ($names) failed, and nothing was committed."
       gitlore_say_for_agent_or_user \
-        "$failed $(gitlore_see_git_message "$(gitlore_script_line commit-memory.sh)") It reads the approved summary on stdin." \
+        "$failed $(gitlore_git_output_ref "$err")" \
         "$failed git said:
 $err" >&2
       return 1

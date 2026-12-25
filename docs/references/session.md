@@ -259,13 +259,13 @@ lacks; a dirty memory store is listed the same way, and says only that it is
 dirty beside the line, since a take will not move a dirty `HEAD`.
 
 A failed fetch keeps its could-not-fetch message, with git's reason, ahead of
-the position line, on the user channel only because git's stderr can carry text
-the remote chose; the agent gets a fixed sentence saying the user has it. A
-fetch that outlives the timeout is killed and its message says
-`timed out after <n>s` in place of git's reason: memory's on both channels,
-since the text holds nothing the remote chose, a tier's on the user channel. The
-store is listed `unreachable` in the line in place of its local position. No
-remote adds no message.
+the position line, on the user channel only because git's stderr can carry a
+hint an agent takes as an instruction; the agent gets a fixed sentence saying
+the user has it. A fetch that outlives the timeout is killed and its message
+says `timed out after <n>s` in place of git's reason: memory's on both channels,
+since the text holds nothing of git's, a tier's on the user channel. The store
+is listed `unreachable` in the line in place of its local position. No remote
+adds no message.
 
 The pin takes no part: a parent `git pull` over unpublished memory reads as
 diverged, and over none as behind. Being ahead of the pin says nothing, so

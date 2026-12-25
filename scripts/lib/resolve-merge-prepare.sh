@@ -69,7 +69,7 @@ gitlore_prepare_merge() {
     merge --no-commit --no-ff "$pending" 2>&1) || true
   if ! git -C "$mempath" rev-parse -q --verify MERGE_HEAD >/dev/null; then
     gitlore_say_for_agent_or_user \
-      "gitlore: git could not merge in $mempath. $(gitlore_see_git_message "$(gitlore_git_line "$mempath" merge-tree --write-tree "$authority" "$pending")")" \
+      "gitlore: git could not merge in $mempath. $(gitlore_git_output_ref "$merge_err")" \
       "$merge_err" >&2
     # Put HEAD back where it was. The checkout above was preparation for a merge
     # that did not happen, and handing the caller a moved HEAD makes a failed
@@ -81,7 +81,7 @@ gitlore_prepare_merge() {
       stuck="gitlore: HEAD in $mempath is still at $authority after a merge that could not be prepared. Restore it with: git -C $(printf %q "$mempath") checkout --detach $pending"
       gitlore_say_for_agent_or_user \
         "$stuck
-The user can see git's message by running that command in their own terminal." \
+$(gitlore_git_output_ref "$restore_err")" \
         "$stuck
 git said: $restore_err" >&2
     fi

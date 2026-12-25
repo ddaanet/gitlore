@@ -156,8 +156,8 @@ gitlore_unresolvable_tier_report() {
 # and a tier pin only `origin/live` records — are withheld, not given over a
 # remote never read: the caller's reachability probe reports it. A tier pin
 # memory's index or local `live` records needs only the tier's fetch, and is
-# reported, but with no repair, which `revert-pin` would refuse; the user gets
-# git's message with it.
+# reported, but with no repair, which `revert-pin` would refuse; git's message
+# goes with it.
 # Args: $1 = memory worktree path.
 gitlore_resolve_check_pins() {
   local mempath="$1" tier pin found=0 revert source who step ff rc
@@ -201,7 +201,7 @@ gitlore_resolve_check_pins() {
       revert=$'\n'"$refusal"
     elif [ "$memfetch" = failed ]; then
       [ -z "$memfetch_err" ] || gitlore_say_for_agent_or_user \
-        "gitlore: $(gitlore_see_git_message "$(gitlore_git_line "$mempath" fetch origin "$GITLORE_LIVE_REFSPEC")")" \
+        "gitlore: could not fetch memory's remote 'live'. $(gitlore_git_output_ref "$memfetch_err")" \
         "$memfetch_err" >&2
       memfetch_err=""
       revert=$'\n'"gitlore: fetching memory's remote 'live' failed, so no repair is printed here: revert-pin would refuse. Make memory's remote reachable, then run /gitlore:resolve again."
@@ -299,7 +299,7 @@ gitlore_lost_pin_advice() {
 }
 
 # Fetch the remote's `live` into tier checkout $1's `origin/live`
-# (`GITLORE_LIVE_REFSPEC`), giving the user git's message on a failure.
+# (`GITLORE_LIVE_REFSPEC`), passing git's message through.
 # Return 1 when the fetch failed, so the remote was never read; a tier with no
 # remote, or a remote with no `live` yet, holds nothing more and returns 0.
 # Args: $1 = tier checkout path.
@@ -309,7 +309,7 @@ gitlore_tier_fetch_live() {
   gitlore_fetch_live "$tierpath" retry -q --no-recurse-submodules || rc=$?
   [ "$rc" -ne 0 ] || return 0
   [ -z "$GITLORE_FETCH_OUT" ] || gitlore_say_for_agent_or_user \
-    "gitlore: fetching 'live' from the remote of the tier at $tierpath failed. $(gitlore_see_git_message "$(gitlore_git_line "$tierpath" fetch origin "$GITLORE_LIVE_REFSPEC")")" \
+    "gitlore: fetching 'live' from the remote of the tier at $tierpath failed. $(gitlore_git_output_ref "$GITLORE_FETCH_OUT")" \
     "$GITLORE_FETCH_OUT" >&2
   [ "$rc" -eq 2 ]
 }
