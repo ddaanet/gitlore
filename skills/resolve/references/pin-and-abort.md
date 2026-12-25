@@ -34,39 +34,11 @@ it, and the resolver does not say the state is healthy. Three shapes:
   `live` first, then the revert. Over memory's
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
-  lines before it went through and restores only the stash the set-aside made,
-  none when it saved nothing. The restore tries `stash pop --index`, then
-  `stash apply` of the same entry. When the first fails, git keeps the entry,
-  even when the second goes through, and what was staged, a tier's gitlink
-  included, can come back unstaged. `<entry>` is the `stash@{n}` that
-  `git -C <memory> stash list` shows beside the tag the report names; no such
-  line means nothing was kept.
-
-  The entry is a snapshot from before the repair. Bring back only the user's own
-  changes in it, which are its differences from its base, `<entry>^1`: what was
-  staged, gitlinks included, then tracked files in the worktree, then every
-  untracked file, `<entry>^3` existing only when there were some:
-
-  ```bash
-  git -C <memory> diff --ignore-submodules=none '<entry>^1' '<entry>^2'
-  git -C <memory> diff '<entry>^1' '<entry>'
-  git -C <memory> ls-tree -r --name-only '<entry>^3'
-  ```
-
-  Any other difference between the entry and memory can be the repair itself, the
-  context lines of those diffs included. Over a kept entry, in order:
-
-  1. Resolve the conflict markers in the files `git status` lists as unmerged,
-     keeping from the entry's side only the user's own changes, and run
-     `git -C <memory> add <file>` on each: the next repair fails over an
-     unresolved one. `needs merge` from the second command means the first one
-     already brought the changes back into those files.
-  2. Merge each of those changes that is missing into memory as it is now, and
-     restage what came back unstaged. Never copy a file or gitlink over from the
-     entry because it differs. `git -C <memory> show '<entry>^3:<path>'` reads an
-     untracked file; one git says `already exists` is there in the repair's
-     version, so merge the user's into it.
-  3. Run the command the report gives after `drop that entry with:`.
+  lines before it went through. When the last line, `restore-aside`, exits 1,
+  git kept the changes and its output lists what is left to do: do that, in the
+  order printed, keeping the user's changes and the repair both, and run the
+  drop command only once every change listed is in memory. The next repair fails
+  over a file left unmerged.
 
   When the only changes are other tiers'
   staged gitlinks, the first line unstages them and the last restages them.

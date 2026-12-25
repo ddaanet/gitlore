@@ -344,7 +344,8 @@ dollar_paths() {
 # Follow the commands text $1 prints, each a line `cd <dir> && ...`, as a
 # reader does: in order, and once one fails, only the last, which the text says
 # runs whether or not the ones before it went through. Return 1 when any step
-# that ran failed, after printing it.
+# that ran failed, after printing it. What the last one said is left for
+# restore_report.
 follow_printed() {
   local text="$1" cmds cmd n i=0 rc=0
   cmds=$(printed_commands "$text")
@@ -353,10 +354,13 @@ follow_printed() {
   while IFS= read -r cmd; do
     i=$((i + 1))
     [ "$rc" -eq 0 ] || [ "$i" -eq "$n" ] || continue
-    bash -c "$cmd" >/dev/null 2>&1 || { rc=1; printf 'printed step failed: %s\n' "$cmd" >&2; }
+    bash -c "$cmd" >"$BATS_TEST_TMPDIR/last-step" 2>&1 || { rc=1; printf 'printed step failed: %s\n' "$cmd" >&2; }
   done <<<"$cmds"
   return "$rc"
 }
+
+# What the last printed command follow_printed ran said, both streams.
+restore_report() { cat "$BATS_TEST_TMPDIR/last-step"; }
 
 # Run, in order, every `cd "<dir>" && ...` command in $1 that mentions $2, as
 # the user pastes them.

@@ -131,6 +131,14 @@ if [ $# -ge 1 ]; then
       gitlore_revert_lost_pin "$(gitlore_memory_path)" "$1" || exit 1
       exit 0
       ;;
+    restore-aside)
+      # The last line of a printed lost-pin repair, over the stash its first
+      # line pushed.
+      [ $# -eq 1 ] || { echo "gitlore: restore-aside takes one stash message." >&2; exit 2; }
+      gitlore_has_submodule || { echo "gitlore: not installed in this repo." >&2; exit 1; }
+      gitlore_restore_aside "$(gitlore_memory_path)" "$1" || exit 1
+      exit 0
+      ;;
     *)
       echo "gitlore: unknown resolve subcommand: $subcmd" >&2
       exit 2

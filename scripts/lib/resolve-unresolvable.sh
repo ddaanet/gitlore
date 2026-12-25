@@ -224,7 +224,7 @@ gitlore_resolve_check_pins() {
         step="set memory's uncommitted changes aside, ${step}"
         gitlore_set_aside_lines "$mempath" "$target"
         stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
-        [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
+        [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs"
       fi
       revert="
 gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:

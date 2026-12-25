@@ -52,7 +52,7 @@ gitlore_revert_lost_pin() {
     fi
     gitlore_set_aside_lines "$mempath" "$target"
     restore=""
-    [ -z "$GITLORE_RESTORE" ] || restore=", then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs; it restores only the stash the first line made, and nothing when that line saved nothing. After a revert the restore can conflict with what the revert undoes, so review the result"
+    [ -z "$GITLORE_RESTORE" ] || restore=", then restore them: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs"
     echo "gitlore: memory has uncommitted changes, and a memory commit yields where the take would refuse for uncommitted changes (D50), so it cannot clean the tree. Set them aside, ${step}${restore}. Nothing was reverted.
 ${GITLORE_ASIDE}${ff}$(gitlore_revert_pin_line "$tier")${GITLORE_RESTORE}" >&2
     return 1

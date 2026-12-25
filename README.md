@@ -199,7 +199,10 @@ the second while a memory merge is prepared:
 - `revert-pin <tier>` — when memory records a tier at a commit no repository
   holds and the checkout that had it is gone. It reverts the memory commit that
   recorded the pin, keeping it in history, and lists every path that commit
-  changed. Run `/gitlore:push` afterwards to publish the revert.
+  changed. Run `/gitlore:push` afterwards to publish the revert. Over uncommitted
+  memory changes the printed commands set them aside first and end with
+  `restore-aside <tag>`, which brings them back and, when some do not come back
+  as they were, lists what is left to do.
 - `abort-merge` — abandons a merge that is prepared but has not landed, restoring
   memory to the commit the merge started from. It discards the merge's staged
   result, so use it only when you want that merge dropped; the next
