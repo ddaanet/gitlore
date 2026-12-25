@@ -233,10 +233,6 @@ push_or_report() {
     *"(fetch first)"*|*"(non-fast-forward)"*) return 1 ;;
   esac
   [ -n "$push_err" ] || push_err="(nothing)"
-  local refused="gitlore: pushing '. $src:live' in $store failed, and not because of divergence — no merge can fix this."
-  gitlore_say_for_agent_or_user \
-    "$refused $(gitlore_git_output_ref "$push_err")" \
-    "$refused git said:
-$push_err" >&2
+  printf '%s\n' "gitlore: pushing '. $src:live' in $store failed, and not because of divergence — no merge can fix this. $(gitlore_git_said "$push_err" $'\n')" >&2
   return 2
 }

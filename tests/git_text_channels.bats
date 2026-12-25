@@ -200,12 +200,17 @@ live_ahead() {
 
 # --- take bookkeeping and adoption ---
 
-@test "an adoption whose worktree cannot follow live" {
+# Tier ddaanet mounted and listed, the composed index committed in memory.
+composed_tier_store() {
   wire_memory_remote
   make_tier_in_memory ddaanet
   set_tier_manifest ddaanet
   gitlore_compose memory >/dev/null
   commit_memory_state
+}
+
+@test "an adoption whose worktree cannot follow live" {
+  composed_tier_store
   strand_live_ahead_of_pin ddaanet
   refuse_git '*" checkout -q --detach live "*'
   run_both lib 'gitlore_adopt_advanced_live memory memory/ddaanet ddaanet'
@@ -215,11 +220,7 @@ live_ahead() {
 # A tier whose remote holds a carrier with a duplicate pointer, which the take
 # repairs.
 defective_arrival() {
-  wire_memory_remote
-  make_tier_in_memory ddaanet
-  set_tier_manifest ddaanet
-  gitlore_compose memory >/dev/null
-  commit_memory_state
+  composed_tier_store
   push_tier_fact ddaanet "$(printf -- '- [A](a.md) — x\n- [A](a.md) — x')" >/dev/null
 }
 
@@ -240,11 +241,7 @@ defective_arrival() {
 
 # Tier ddaanet one commit past the gitlink memory records.
 tier_past_pin() {
-  wire_memory_remote
-  make_tier_in_memory ddaanet
-  set_tier_manifest ddaanet
-  gitlore_compose memory >/dev/null
-  commit_memory_state
+  composed_tier_store
   move_tier_off_pin ddaanet
 }
 

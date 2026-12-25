@@ -93,12 +93,13 @@ gitlore_catch_up_to_live_line() {
   printf 'gitlore:   cd %q && git -C %q checkout -q --detach live' "$(git rev-parse --show-toplevel)" "$1"
 }
 
-# The verbatim command that reverts the memory commit recording tier $1's lost
-# pin, as one `gitlore:` line with no trailing newline.
-# Args: $1 = tier path.
-gitlore_revert_pin_line() {
-  printf 'gitlore:   cd %q && bash %q revert-pin %q' "$(git rev-parse --show-toplevel)" \
-    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh" "$1"
+# The verbatim command that runs `resolve.sh <subcommand> <arg>`, such as the
+# revert of the memory commit recording a tier's lost pin, as one `gitlore:` line
+# with no trailing newline.
+# Args: $1 = subcommand, $2 = its argument.
+gitlore_resolve_line() {
+  printf 'gitlore:   cd %q && bash %q %s %q' "$(git rev-parse --show-toplevel)" \
+    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh" "$1" "$2"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -230,7 +231,7 @@ gitlore_resolve_check_pins() {
       fi
       revert="
 gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
-${stash}${ff}$(gitlore_revert_pin_line "$tier")${pop}"
+${stash}${ff}$(gitlore_resolve_line revert-pin "$tier")${pop}"
     fi
     gitlore_say_for_agent_or_user \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")$revert" \

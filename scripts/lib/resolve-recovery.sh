@@ -77,11 +77,7 @@ gitlore: delete $statefile once you have landed or abandoned it; the next commit
     if ! err=$(gitlore_git -C "$store" checkout -q --detach "$pending" 2>&1); then
       msg="gitlore: a merge preparation in $abs was interrupted before its merge ran, but HEAD could not be put back on its pending commit $pending, so its state was left alone."
       local next="gitlore: clear the working tree, then re-run the operation."
-      gitlore_say_for_agent_or_user \
-        "$msg $(gitlore_git_output_ref "$err")
-$next" \
-        "$msg git said:
-$err
+      printf '%s\n' "$msg $(gitlore_git_said "$err" $'\n')
 $next" >&2
       return 1
     fi
@@ -99,11 +95,7 @@ $next" >&2
   if ! err=$(gitlore_git -C "$store" checkout -q --detach "$pending" 2>&1); then
     msg="gitlore: the prepared merge in $abs is dead (no MERGE_HEAD, nothing staged, nothing landed), but HEAD could not be put back on its pending commit $pending, so the merge state was left alone."
     local next="gitlore: clear the working tree, then re-run the operation."
-    gitlore_say_for_agent_or_user \
-      "$msg $(gitlore_git_output_ref "$err")
-$next" \
-      "$msg git said:
-$err
+    printf '%s\n' "$msg $(gitlore_git_said "$err" $'\n')
 $next" >&2
     return 1
   fi
@@ -193,19 +185,12 @@ gitlore_abort_prepared_merge() {
   if git -C "$store" symbolic-ref -q HEAD >/dev/null; then
     head=$(git -C "$store" rev-parse HEAD)
     if ! err=$(git -C "$store" update-ref --no-deref HEAD "$head" 2>&1); then
-      local attached="gitlore: HEAD in $abs is on a branch and could not be detached from it, so nothing was aborted."
-      gitlore_say_for_agent_or_user \
-        "$attached $(gitlore_git_output_ref "$err")" \
-        "$attached git said:
-$err" >&2
+      printf '%s\n' "gitlore: HEAD in $abs is on a branch and could not be detached from it, so nothing was aborted. $(gitlore_git_said "$err" $'\n')" >&2
       return 1
     fi
   fi
   if ! err=$(gitlore_git -C "$store" reset -q --merge "$pending" 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: nothing was aborted in $abs. $(gitlore_git_output_ref "$err")" \
-      "gitlore: nothing was aborted in $abs. git said:
-$err" >&2
+    printf '%s\n' "gitlore: nothing was aborted in $abs. $(gitlore_git_said "$err" $'\n')" >&2
     return 1
   fi
   gitlore_drop_merge_preparation "$store"

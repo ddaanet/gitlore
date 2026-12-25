@@ -88,7 +88,7 @@ gitlore_set_aside_lines() {
     tag="gitlore-resolve-$$-$RANDOM-$(date +%s)"
     [ -z "$drop" ] || GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop"$'\n'
     GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem stash push -u -m $tag"$'\n'
-    GITLORE_RESTORE=$'\n'"$enter && bash $(printf '%q' "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh") restore-aside $tag"
+    GITLORE_RESTORE=$'\n'"$(gitlore_resolve_line restore-aside "$tag")"
     return 0
   fi
   GITLORE_ASIDE="$GITLORE_ASIDE$enter && git -C $mem reset -q --$drop$unstage"$'\n'

@@ -258,11 +258,10 @@ STUB
   [ -z "$stderr" ]
 }
 
-# update-ref fails on a held HEAD.lock while HEAD stays at the captured sha: the lock is retried, then git's message surfaces and the take
-# is not folded into the approved commit.
-@test "an update-ref failure with HEAD unmoved fails the bookkeeping commit" {
+# take_staged_on_dirty_root, then HEAD.lock taken as the compose starts and
+# held through every retry.
+bookkeeping_commit_locked() {
   take_staged_on_dirty_root
-  # shellcheck disable=SC2030
   export GITLORE_GIT_RETRY_SCHEDULE="0.05 0.05"
   stub_commit_script "$(cat <<'STUB'
 eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
@@ -272,6 +271,12 @@ gitlore_compose_up() {
 }
 STUB
 )"
+}
+
+# update-ref fails on a held HEAD.lock while HEAD stays at the captured sha: the lock is retried, then git's message surfaces and the take
+# is not folded into the approved commit.
+@test "an update-ref failure with HEAD unmoved fails the bookkeeping commit" {
+  bookkeeping_commit_locked
   run --separate-stderr commit_with "$SUMMARY"
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"failed, and nothing was committed"* ]]
@@ -281,17 +286,7 @@ STUB
 
 # The agent keeps gitlore's line and the file that holds git's text.
 @test "a failed bookkeeping commit under CLAUDECODE carries no git text" {
-  take_staged_on_dirty_root
-  # shellcheck disable=SC2030,SC2031
-  export GITLORE_GIT_RETRY_SCHEDULE="0.05 0.05"
-  stub_commit_script "$(cat <<'STUB'
-eval "gitlore_real_compose_up() $(declare -f gitlore_compose_up | sed 1d)"
-gitlore_compose_up() {
-  : > "$(git -C "$mempath" rev-parse --git-path HEAD.lock)"
-  gitlore_real_compose_up "$@"
-}
-STUB
-)"
+  bookkeeping_commit_locked
   mkdir "$BATS_TEST_TMPDIR/tmp"
   TMPDIR="$BATS_TEST_TMPDIR/tmp" CLAUDECODE=1 run --separate-stderr commit_with "$SUMMARY"
   [ "$status" -eq 1 ]

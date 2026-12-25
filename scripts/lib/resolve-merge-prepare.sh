@@ -77,13 +77,8 @@ gitlore_prepare_merge() {
     # reaching here are clean, and a checkout refused by real content is a
     # message worth having rather than a tree worth discarding.
     if ! restore_err=$(gitlore_git -C "$mempath" checkout -q --detach "$pending" 2>&1); then
-      local stuck
-      stuck="gitlore: HEAD in $mempath is still at $authority after a merge that could not be prepared. Restore it with: git -C $(printf %q "$mempath") checkout --detach $pending"
-      gitlore_say_for_agent_or_user \
-        "$stuck
-$(gitlore_git_output_ref "$restore_err")" \
-        "$stuck
-git said: $restore_err" >&2
+      printf '%s\n' "gitlore: HEAD in $mempath is still at $authority after a merge that could not be prepared. Restore it with: git -C $(printf %q "$mempath") checkout --detach $pending
+$(gitlore_git_said "$restore_err")" >&2
     fi
     return 1
   fi

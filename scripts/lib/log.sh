@@ -23,6 +23,14 @@ gitlore_git_output_ref() {
   [ -z "${CLAUDECODE:-}" ] || gitlore_save_git_output "$1"
 }
 
+# A fragment that follows a caller's message, so the message is stated once: the
+# agent reads where git's output was saved, the user reads the output.
+# Args: $1 = git's output, $2 = what separates it from "git said:" in the user's
+# text, a space by default.
+gitlore_git_said() {
+  gitlore_say_for_agent_or_user "$(gitlore_git_output_ref "$1")" "git said:${2- }$1"
+}
+
 # The same sentence whoever runs the script, for a hook that writes the user's
 # and the agent's text in one output.
 # The userinfo of a `scheme://` url is dropped, up to an `@` with no `/` before

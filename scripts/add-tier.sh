@@ -78,7 +78,7 @@ die() { printf 'gitlore: add-tier failed — %s\n' "$1" >&2; exit 1; }
 # A failed git call: the user's line carries git's text $2, the agent's the
 # file that holds it.
 die_of_git() {
-  die "$(gitlore_say_for_agent_or_user "$1. $(gitlore_git_output_ref "$2")" "$1. git said: $2")"
+  die "$1. $(gitlore_git_said "$2")"
 }
 no_intent() {
   die "no intent on stdin; pass it through a quoted heredoc: gitlore-add-tier <<'EOF' ... EOF"
@@ -209,18 +209,14 @@ if ! fetch_err=$(LC_ALL=C git -C "$tierpath" fetch origin "live:live" 2>&1); the
   - the remote has no 'live' branch. gitlore's tiers are detached at 'live'; push one to $url (main and live together, main default) before this tier can carry facts." ;;
     *)
       warnings="$warnings
-  - could not fetch 'live' from the tier remote. $(gitlore_say_for_agent_or_user \
-        "$(gitlore_git_output_ref "$fetch_err")" \
-        "git said: $fetch_err")" ;;
+  - could not fetch 'live' from the tier remote. $(gitlore_git_said "$fetch_err")" ;;
   esac
 fi
 
 if git -C "$tierpath" show-ref --verify --quiet refs/heads/live; then
   if ! co_err=$(git -C "$tierpath" checkout -q --detach live 2>&1); then
     warnings="$warnings
-  - could not detach the tier at 'live'. $(gitlore_say_for_agent_or_user \
-      "$(gitlore_git_output_ref "$co_err")" \
-      "git said: $co_err")"
+  - could not detach the tier at 'live'. $(gitlore_git_said "$co_err")"
   # Stage the gitlink that detach just moved. `submodule add` recorded the
   # remote's DEFAULT branch and `submodule update` pins from the memory store's
   # INDEX (D43), so an unstaged move is walked back to that branch at the next
@@ -231,9 +227,7 @@ if git -C "$tierpath" show-ref --verify --quiet refs/heads/live; then
   # its pin.
   elif ! stage_err=$(git -C "$mempath" add -- "$name" 2>&1); then
     warnings="$warnings
-  - the tier is detached at 'live' but its pointer could not be staged in the memory store, so the next session will reset it to the remote's default branch. Run: git -C $(printf %q "$mempath") add -- $(printf %q "$name"). $(gitlore_say_for_agent_or_user \
-      "$(gitlore_git_output_ref "$stage_err")" \
-      "git said: $stage_err")"
+  - the tier is detached at 'live' but its pointer could not be staged in the memory store, so the next session will reset it to the remote's default branch. Run: git -C $(printf %q "$mempath") add -- $(printf %q "$name"). $(gitlore_git_said "$stage_err")"
   fi
 else
   warnings="$warnings

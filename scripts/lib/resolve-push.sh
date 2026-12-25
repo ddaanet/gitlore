@@ -285,10 +285,7 @@ $hint}" >&2
     diverged) ;;
     *)
       failed="gitlore: pushing memory was refused as a non-fast-forward, but its local 'live' already contains the remote's. The remote moved during the push, or the fetch before it failed."
-      gitlore_say_for_agent_or_user \
-        "$failed $(gitlore_git_output_ref "$push_err")" \
-        "$failed git said:
-$push_err" >&2
+      printf '%s\n' "$failed $(gitlore_git_said "$push_err" $'\n')" >&2
       return 1
       ;;
   esac

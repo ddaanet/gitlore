@@ -37,11 +37,7 @@ gitlore: then re-run the git operation: with HEAD on the merge, the leftover mer
     msg="gitlore: the merge in $abs landed as $landed, a later checkout or reset moved HEAD off it, and HEAD could not be put back."
     local restore
     restore="gitlore: restore it with: git -C $(printf %q "$abs") checkout --detach $landed, then re-run the operation."
-    gitlore_say_for_agent_or_user \
-      "$msg $(gitlore_git_output_ref "$err")
-$restore" \
-      "$msg git said:
-$err
+    printf '%s\n' "$msg $(gitlore_git_said "$err" $'\n')
 $restore" >&2
     return 1
   fi

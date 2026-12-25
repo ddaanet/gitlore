@@ -53,7 +53,7 @@ $stderr"
   AGENT_STATUS=$status
   cd /
   rm -rf "$TMP_REPO"
-  cp -Rp "$snap" "$TMP_REPO"
+  mv "$snap" "$TMP_REPO"
   cd "$here" || return
   rm -f "$SHIM/count"
   TMPDIR="$USER_TMP" CLAUDECODE='' PATH="$SHIM:$PATH" run --separate-stderr "$@"

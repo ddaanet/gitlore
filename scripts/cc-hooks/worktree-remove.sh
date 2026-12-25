@@ -27,13 +27,10 @@ mem_gitdir="$common_dir/modules/$GITLORE_SUBMODULE_NAME"
 
 mem_wt="$worktree_path/$mempath"
 if [ -e "$mem_wt" ]; then
-  # Capture git's reason instead of discarding it: "(locked or uncommitted)" was
-  # a guess appended to every failure, so the actual cause never reached the user.
+  # git's reason is reported, since a removal can fail for more than a lock or
+  # uncommitted files.
   if ! rm_err=$(git -C "$mem_gitdir" worktree remove --force "$mem_wt" 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. $(gitlore_git_output_ref "$rm_err")" \
-      "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. git said:
-$rm_err" >&2
+    printf '%s\n' "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. $(gitlore_git_said "$rm_err" $'\n')" >&2
   fi
 fi
 # Prune dangling admin entries whether the dir was removable or already gone.

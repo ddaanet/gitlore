@@ -44,10 +44,7 @@ gitlore_adopt_advanced_live() {
   fi
 
   if ! err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its working tree could not follow its local 'live'. $(gitlore_git_output_ref "$err")" \
-      "gitlore: $label — its working tree could not follow its local 'live'. git said:
-$err" >&2
+    printf '%s\n' "gitlore: $label — its working tree could not follow its local 'live'. $(gitlore_git_said "$err" $'\n')" >&2
     return 1
   fi
   printf 'gitlore: %s — its local '\''live'\'' held commits the memory store never recorded; adopted them at %s.\n' \
@@ -133,18 +130,12 @@ gitlore_adopt_repair_arrival() {
   fi
 
   if ! err=$(gitlore_git -C "$tierpath" push -q . "$repair:refs/heads/live" 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its repair could not advance its local 'live'. $(gitlore_git_output_ref "$err")" \
-      "gitlore: $label — its repair could not advance its local 'live'. git said:
-$err" >&2
+    printf '%s\n' "gitlore: $label — its repair could not advance its local 'live'. $(gitlore_git_said "$err" $'\n')" >&2
     gitlore_adopt_report_refusal "$label" "$carrier_problems" "Run /gitlore:merge again."
     return 1
   fi
   if ! err=$(gitlore_git -C "$tierpath" checkout -q --detach live 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its repair advanced its local 'live' but its working tree could not follow. $(gitlore_git_output_ref "$err")" \
-      "gitlore: $label — its repair advanced its local 'live' but its working tree could not follow. git said:
-$err" >&2
+    printf '%s\n' "gitlore: $label — its repair advanced its local 'live' but its working tree could not follow. $(gitlore_git_said "$err" $'\n')" >&2
     gitlore_adopt_report_refusal "$label" "$carrier_problems" "Run /gitlore:merge again."
     return 1
   fi

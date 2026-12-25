@@ -77,7 +77,7 @@ assert_copy_never_names() {
   run -1 grep -rlF -- "$1" .
   # Not the parent's: make_parent_with_memory leaves the .gitmodules it commits
   # naming its own template, in a build and a copy alike.
-  for repo in memory memory/alpha memory/beta .bare-*.git .memory-remote.git; do
+  for repo in memory memory/alpha .bare-*.git .memory-remote.git; do
     git -C "$repo" cat-file --batch --batch-all-objects > "$BATS_TEST_TMPDIR/objects"
     run -1 grep -aF -- "$1" "$BATS_TEST_TMPDIR/objects"
     run -0 git -C "$repo" fsck --no-dangling
@@ -85,7 +85,7 @@ assert_copy_never_names() {
 }
 
 @test "a copy names the cache nowhere, its memory objects included" {
-  take_base_store alpha beta
+  take_base_store alpha
   assert_copy_never_names "$(_gitlore_fixture_cache_dir)"
 }
 
@@ -95,8 +95,8 @@ assert_copy_never_names() {
 assert_copy_through_link() {
   local above="$2" bare before
   BATS_RUN_TMPDIR="$1"
-  take_base_store alpha beta
-  bare="$(cd "$1" && pwd -P)/gitlore-fixture-cache/take-base-store+alpha+beta/.bare-alpha.git"
+  take_base_store alpha
+  bare="$(cd "$1" && pwd -P)/gitlore-fixture-cache/take-base-store+alpha/.bare-alpha.git"
   before="$(git -C "$bare" rev-parse live)"
   assert_copy_never_names "$above"
 

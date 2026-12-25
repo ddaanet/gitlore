@@ -29,9 +29,7 @@ gitlore_refuse_rewritten() {
       printf '%s\n' "gitlore: the rewrite record gitlore/rewrites could not be fetched (timed out after ${GITLORE_FETCH_TIMEOUT}s), so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable." >&2
       ;;
     *)
-      gitlore_say_for_agent_or_user \
-        "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. $(gitlore_git_output_ref "$out")" \
-        "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. git said: $out" >&2
+      printf '%s\n' "gitlore: the rewrite record gitlore/rewrites exists on origin but could not be fetched, so $mempath cannot be checked for superseded history. Nothing was merged. Run the command again once the remote is reachable. $(gitlore_git_said "$out")" >&2
       ;;
   esac
   return 1

@@ -155,10 +155,7 @@ gitlore_merge_one_store() {
       # worktree's unpublished pin does; HEAD must not move onto it.
       gitlore_refuse_unresolvable_gitlinks "$mempath" live || return 3
       if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
-        gitlore_say_for_agent_or_user \
-          "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. $(gitlore_git_output_ref "$ff_err")" \
-      "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. git said:
-$ff_err" >&2
+        printf '%s\n' "gitlore: $label — its local 'live' is ahead of HEAD, but HEAD could not be moved onto it. $(gitlore_git_said "$ff_err" $'\n')" >&2
         return 1
       fi
       printf 'gitlore: %s — fast-forwarded HEAD onto its local live, to %s.\n' \
@@ -178,10 +175,7 @@ $ff_err" >&2
     return 2
   fi
   if [ "$fetched" -eq 0 ]; then
-    gitlore_say_for_agent_or_user \
-      "gitlore: could not fetch $label from its remote. $(gitlore_git_output_ref "$fetch_err")" \
-      "gitlore: could not fetch $label from its remote. git said:
-$fetch_err" >&2
+    printf '%s\n' "gitlore: could not fetch $label from its remote. $(gitlore_git_said "$fetch_err" $'\n')" >&2
     return 2
   fi
   if [ -z "$remote" ]; then
@@ -231,17 +225,11 @@ $fetch_err" >&2
   # one), then move the working tree onto it. `push .` is ff-checked, so a race
   # that advanced `live` underneath us is refused rather than overwritten.
   if ! ff_err=$(gitlore_git -C "$store" push -q . "$remote:refs/heads/live" 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its local 'live' could not be advanced. $(gitlore_git_output_ref "$ff_err")" \
-      "gitlore: $label — its local 'live' could not be advanced. git said:
-$ff_err" >&2
+    printf '%s\n' "gitlore: $label — its local 'live' could not be advanced. $(gitlore_git_said "$ff_err" $'\n')" >&2
     return 1
   fi
   if ! ff_err=$(gitlore_git -C "$store" checkout -q --detach live 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its 'live' advanced but its working tree could not follow. $(gitlore_git_output_ref "$ff_err")" \
-      "gitlore: $label — its 'live' advanced but its working tree could not follow. git said:
-$ff_err" >&2
+    printf '%s\n' "gitlore: $label — its 'live' advanced but its working tree could not follow. $(gitlore_git_said "$ff_err" $'\n')" >&2
     return 1
   fi
   printf 'gitlore: %s — fast-forwarded to %s\n' "$label" "$(git -C "$store" rev-parse --short HEAD)"
@@ -292,10 +280,7 @@ gitlore_repair_stranded_live() {
   # `push .` is ff-checked, as on the fast-forward path: a race that advanced
   # `live` underneath us is refused rather than overwritten.
   if ! push_err=$(gitlore_git -C "$store" push -q . HEAD:refs/heads/live 2>&1); then
-    gitlore_say_for_agent_or_user \
-      "gitlore: $label — its local 'live' could not be advanced. $(gitlore_git_output_ref "$push_err")" \
-      "gitlore: $label — its local 'live' could not be advanced. git said:
-$push_err" >&2
+    printf '%s\n' "gitlore: $label — its local 'live' could not be advanced. $(gitlore_git_said "$push_err" $'\n')" >&2
     return 1
   fi
   printf 'gitlore: %s — its local '\''live'\'' was stranded behind HEAD; advanced it to %s.\n' \
