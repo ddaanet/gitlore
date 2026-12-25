@@ -36,9 +36,9 @@ it, and the resolver does not say the state is healthy. Three shapes:
   aside and closes with one that restores them, which runs whether or not the
   lines before it went through. When the last line, `restore-aside`, exits 1,
   git kept the changes and its output lists what is left to do: do that, in the
-  order printed, keeping the user's changes and the repair both, and run the
-  drop command only once every change listed is in memory. The next repair fails
-  over a file left unmerged.
+  order printed, and run the drop command only once all of it is settled. Ask the
+  user whether a file one side deleted and the other changed is to stay. The next
+  repair fails over a file left unmerged.
 
   When the only changes are other tiers'
   staged gitlinks, the first line unstages them and the last restages them.

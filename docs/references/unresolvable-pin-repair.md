@@ -60,15 +60,15 @@ The remedy is per level.
   the worktree, and all of `<entry>^3` for untracked files, which exists only
   when there were some. The command compares each of those paths with memory and
   lists only the ones that are not back exactly as set aside, with the `diff` or
-  `show` that reads the change, then the unmerged files with the `add` that
-  settles them, or the choice of `add` and `rm` for a file one side deleted,
-  since the next set-aside and checkout refuse over an unmerged index, then the
-  drop. The reads name the entry by its commit, which a later stash does not
-  renumber; the drop finds it by its tag, and fails, dropping nothing, when no
-  entry carries it. Another tier's staged gitlink yields to the commit the
-  sequence brings `HEAD` to: when that commit records the tier at another
-  gitlink than `HEAD` does, the first command unstages the staged one, nothing
-  restores it, and a line ahead of the commands names the tier and says
+  `show` that reads the change, then the unmerged paths with one `add` that
+  settles them, a deleted one included (never an `rm`, which would take a tier's
+  worktree), since the next set-aside and checkout refuse over an unmerged
+  index, then the drop. The reads name the entry by its commit, which a later
+  stash does not renumber; the drop finds it by its tag, and fails, dropping
+  nothing, when no entry carries it. Another tier's staged gitlink yields to the
+  commit the sequence brings `HEAD` to: when that commit records the tier at
+  another gitlink than `HEAD` does, the first command unstages the staged one,
+  nothing restores it, and a line ahead of the commands names the tier and says
   `/gitlore:merge` takes its latest. Any other staged gitlink is set aside and
   restored: the stash carries it, and an uncommitted `/gitlore:add-tier` mount
   with its `.gitmodules` entry, while the tier worktrees stay where they are; a

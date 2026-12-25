@@ -132,8 +132,8 @@ _gitlore_aside_entry() {
   done < <(git -C "$1" stash list --format='%gd %gs')
 }
 
-# Print what is left to do over kept entry $3: the files in conflict, then each
-# of the entry's own changes memory does not hold exactly as it was set aside,
+# Print what is left to do over kept entry $3: each of the entry's own changes
+# memory does not hold exactly as it was set aside, then the unmerged paths,
 # then the drop. The entry is a snapshot from before the repair, so its changes
 # are read from its base, `^1`: staged ones to `^2`, the worktree's to the entry,
 # untracked files in `^3`, which exists only when there were some. The commands
@@ -143,16 +143,10 @@ _gitlore_aside_entry() {
 # $4 = its commit.
 _gitlore_kept_aside_report() {
   local mempath="$1" tag="$2" ref="$3" sha="$4" enter path meta blob
-  local conflicted="" deleted="" staged="" edited="" missing="" differing=""
+  local unmerged="" staged="" edited="" missing="" differing=""
   enter="gitlore:   cd $(printf '%q' "$(git rev-parse --show-toplevel)") && git -C $(printf '%q' "$mempath")"
   while IFS= read -r -d '' path; do
-    # A side that deleted the file has no stage, and git writes no markers then.
-    if git -C "$mempath" rev-parse -q --verify ":2:$path" >/dev/null \
-      && git -C "$mempath" rev-parse -q --verify ":3:$path" >/dev/null; then
-      conflicted="$conflicted $(printf '%q' "$path")"
-    else
-      deleted="$deleted $(printf '%q' "$path")"
-    fi
+    unmerged="$unmerged $(printf '%q' "$path")"
   done < <(git -C "$mempath" diff --name-only -z --diff-filter=U)
   while IFS= read -r -d '' path; do
     git -C "$mempath" diff --cached --quiet --ignore-submodules=none "$sha^2" -- ":(literal)$path" \
@@ -192,18 +186,15 @@ _gitlore_kept_aside_report() {
     echo "gitlore: these new files did not come back. Write each one back:"
     printf '%s' "$missing"
   fi
-  if [ -n "$conflicted" ]; then
-    echo "gitlore: these files hold conflict markers. Resolve them, taking from the stashed side only the changes shown above, then stage them:"
-    printf '%s add --%s\n' "$enter" "$conflicted"
-  fi
-  if [ -n "$deleted" ]; then
-    echo "gitlore: one side deleted each of these files and the other changed it. Keep the ones still wanted with the first command, and delete the others with the second:"
-    printf '%s add --%s\n' "$enter" "$deleted"
-    printf '%s rm --%s\n' "$enter" "$deleted"
+  # One `add` whatever the conflict: it records a path deleted from the worktree
+  # as deleted. An `rm` here would take a tier's worktree with it.
+  if [ -n "$unmerged" ]; then
+    echo "gitlore: git left these paths unmerged. Take out any conflict markers, keeping from the stashed side only the changes shown above. Where one side deleted a file the other changed, git left the changed one in place: delete it if it is to stay deleted. Then stage them all:"
+    printf '%s add --%s\n' "$enter" "$unmerged"
   fi
   if [ -n "$staged$edited" ]; then
     echo "gitlore: copy no file or gitlink over whole from the entry: it also holds what the repair removed."
   fi
-  echo "gitlore: once every change is in memory, drop the entry:"
+  echo "gitlore: once all of it is settled, drop the entry:"
   printf "%s stash drop \"\$(git -C %q stash list --format='%%gd %%gs' | grep -F %q | cut -d' ' -f1)\"\n" "$enter" "$mempath" "$tag"
 }
