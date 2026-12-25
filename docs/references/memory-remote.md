@@ -257,10 +257,12 @@ a url of its own, so a report that names one is a channel for both. Four rules
   written, the sentence says git's output could not be saved. With `CLAUDECODE`
   unset, the report carries git's text and no file is written. SessionStart
   writes both channels at once, so it saves the file whatever `CLAUDECODE` says
-  (`gitlore_save_git_output`). The unresolvable-pin report keeps the url on the
-  user's line and tells the agent the user has it. Two outputs are relayed to
-  whoever ran the command, the agent included: git's stderr that gitlore does
-  not capture, and the probe push's output from `gitlore-verify-hook`.
+  (`gitlore_save_git_output`). The file holds git's output with the userinfo
+  dropped from every `scheme://` url. The unresolvable-pin report keeps the url
+  on the user's line and tells the agent the user has it. Two outputs are
+  relayed to whoever ran the command, the agent included: git's stderr that
+  gitlore does not capture, and the probe push's output from
+  `gitlore-verify-hook`.
 
 ## Rejected alternatives
 

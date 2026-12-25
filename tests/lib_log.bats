@@ -30,3 +30,18 @@ load helpers/setup
   [ "$status" -eq 0 ]
   [ "$output" = "" ]
 }
+
+# git prints the userinfo of a url whose password it cannot read, and a token
+# is often given as the username.
+@test "gitlore_save_git_output drops the userinfo of every url and keeps the rest" {
+  local text="fatal: could not read Password for 'https://ghp_tok3n@github.com': No such device or address
+fatal: clone of 'https://bob:p@tok3n@host:8443/a.git' and ssh://bob:tok3n@host/b.git failed
+see https://git-scm.com/docs and mail a@b.example, path x/y@z"
+  TMPDIR="$BATS_TEST_TMPDIR" run gitlore_save_git_output "$text"
+  [ "$status" -eq 0 ]
+  local re="Git's full output is in (.*)\."
+  [[ "$output" =~ $re ]]
+  [ "$(cat "${BASH_REMATCH[1]}")" = "fatal: could not read Password for 'https://github.com': No such device or address
+fatal: clone of 'https://host:8443/a.git' and ssh://host/b.git failed
+see https://git-scm.com/docs and mail a@b.example, path x/y@z" ]
+}
