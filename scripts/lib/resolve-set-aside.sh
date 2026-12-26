@@ -146,9 +146,13 @@ _gitlore_aside_stash() {
 }
 
 # Exit 0 when git's output $2 reports a held lock on memory $1's index, and not
-# the unmerged index that reads the same.
+# the unmerged index that reads the same. Narrower than gitlore_git_is_lock_error,
+# whose match only costs a retry: a conflict read as a lock here hides the steps
+# over the kept entry, and git's output over one can hold `File exists` for a
+# directory it could not create, and any file name.
 _gitlore_aside_locked() {
-  [ -z "$(git -C "$1" ls-files -u)" ] && gitlore_git_is_lock_error "$2"
+  [ -z "$(git -C "$1" ls-files -u)" ] \
+    && LC_ALL=C grep -qE "^(error: could not write index|(error|fatal): Unable to create '.*\.lock')" <<<"$2"
 }
 
 # Print the report of a restore that could not write memory's index. Args: $1 =

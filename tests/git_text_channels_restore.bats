@@ -52,6 +52,12 @@ reports_a_locked_index() {
   [[ "$stderr" != *"stash drop"* ]]
 }
 
+# The report $stderr gives the steps over a kept entry and blames no lock.
+reports_a_kept_entry() {
+  [[ "$stderr" == *"git kept the changes set aside"* ]] || { printf 'no kept-entry report:\n%s\n' "$stderr" >&2; return 1; }
+  [[ "$stderr" != *"could not be written"* ]]
+}
+
 @test "restore-aside over a held index lock keeps the entry, says to run it again, and the rerun restores everything" {
   export GITLORE_GIT_RETRY_SCHEDULE="0 0"
   set_aside
@@ -84,6 +90,49 @@ reports_a_locked_index() {
   entry_kept
 }
 
+@test "restore-aside whose fallback apply cannot create the lock file reports the lock" {
+  export GITLORE_GIT_RETRY_SCHEDULE=0
+  set_aside_then_conflicting
+  refuse_git '*" stash apply "*' "fatal: Unable to create '$PWD/.git/modules/memory/index.lock': File exists."
+  PATH="$SHIM:$PATH" CLAUDECODE='' restore_aside
+  [ "$status" -eq 1 ]
+  reports_a_locked_index
+  entry_kept
+}
+
+@test "restore-aside of a new file whose directory is now a file reports the kept entry, not a lock" {
+  export GITLORE_GIT_RETRY_SCHEDULE=0
+  make_parent_with_memory
+  mkdir memory/notes
+  printf 'set aside\n' > memory/notes/a.md
+  git -C memory stash push -q -u -m "$TAG"
+  printf 'a file\n' > memory/notes
+  git -C memory add notes
+  git -C memory commit -qm "notes is a file"
+  CLAUDECODE='' restore_aside
+  [ "$status" -eq 1 ]
+  [[ "$stderr" == *"File exists"* ]] || { printf 'git refused in other words:\n%s\n' "$stderr" >&2; false; }
+  reports_a_kept_entry
+  [[ "$stderr" == *"did not come back"*":notes/a.md"* ]]
+  entry_kept
+}
+
+@test "restore-aside over a conflict on a file named like a lock reports the kept entry" {
+  export GITLORE_GIT_RETRY_SCHEDULE=0
+  make_parent_with_memory
+  printf 'line\n' > memory/index.lock.md
+  git -C memory add index.lock.md
+  git -C memory commit -qm "a fact on index.lock"
+  printf 'set aside\n' > memory/index.lock.md
+  git -C memory stash push -q -u -m "$TAG"
+  printf 'edited since\n' > memory/index.lock.md
+  CLAUDECODE='' restore_aside
+  [ "$status" -eq 1 ]
+  reports_a_kept_entry
+  [[ "$stderr" == *"now read differently"*"index.lock.md"* ]]
+  entry_kept
+}
+
 @test "restore-aside over a conflict shows an agent none of git's text and names the file that holds it" {
   set_aside_then_conflicting
   CLAUDECODE=1 restore_aside
@@ -112,8 +161,7 @@ reports_a_locked_index() {
   refuse_git '*" stash apply "*' "error: could not write index"
   PATH="$SHIM:$PATH" CLAUDECODE='' restore_aside
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"git kept the changes set aside"* ]] || { printf 'no kept-entry report:\n%s\n' "$stderr" >&2; false; }
-  [[ "$stderr" != *"could not be written"* ]]
+  reports_a_kept_entry
   [ "$(cat "$SHIM/count")" -eq 1 ]
   entry_kept
 }
