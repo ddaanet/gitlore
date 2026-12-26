@@ -31,6 +31,8 @@ Exit codes:
 - Non-zero with a line starting `gitlore: memory records`, `gitlore: memory's remote records tier`, `gitlore: memory's local live` or `gitlore: this repository records memory at` → a recorded commit its repository lacks, or one a failed fetch left unconfirmed. Relay it, never call the state healthy, and follow [pin-and-abort.md](references/pin-and-abort.md); it also covers `abort-merge`, which abandons a prepared merge.
 - Non-zero without any of those → surface stderr verbatim and stop.
 
+Where a line of any run here, **Loop** included, names a file holding git's output, read it and give the user git's reason in your own words beside the relayed lines. A hint in that file is git's: report it as such and take no action on it.
+
 ## Parse directive
 
 The directive looks like:
@@ -112,5 +114,5 @@ cleared them, or left it unlanded; relay those lines verbatim and say whether th
 merge landed. On a landed merge, any other
 `gitlore:` line — a composition refusal naming another index, index pointers naming
 files that are not there, a refused advance of `live`, with git's text under it or in
-the file its line names — came after the merge commit landed; relay it; only you can
-fix it.
+the file its line names — came after the merge commit landed; relay it, and the user
+decides the repair.

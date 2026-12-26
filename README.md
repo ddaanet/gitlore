@@ -37,9 +37,10 @@ stdin.
 ## Mistral Vibe
 
 The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
-From a gitlore checkout:
+From the root of the project to wire, run the install script by its path in a
+gitlore checkout:
 
-    scripts/vibe/install.sh
+    /path/to/gitlore/scripts/vibe/install.sh
 
 installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
 clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
@@ -50,9 +51,9 @@ per-tool-call index sync and composition for memory-file edits, and a
 once-per-episode upgrade notice when the installed snapshot changes
 mid-session. Add `--user` to wire the hooks
 machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository; an
-install leaves the other scope's block as it is. Update
-with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
-with `vibe -c` afterwards, which resumes it. On a clone made without
+install leaves the other scope's block as it is. Update with
+`/path/to/gitlore/scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live
+session with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
 
