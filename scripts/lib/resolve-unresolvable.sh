@@ -93,12 +93,13 @@ gitlore_catch_up_to_live_line() {
   printf 'gitlore:   cd %q && git -C %q checkout -q --detach live' "$(git rev-parse --show-toplevel)" "$1"
 }
 
-# The verbatim command that reverts the memory commit recording tier $1's lost
-# pin, as one `gitlore:` line with no trailing newline.
-# Args: $1 = tier path.
-gitlore_revert_pin_line() {
-  printf 'gitlore:   cd %q && bash %q revert-pin %q' "$(git rev-parse --show-toplevel)" \
-    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh" "$1"
+# The verbatim command that runs `resolve.sh <subcommand> <arg>`, such as the
+# revert of the memory commit recording a tier's lost pin, as one `gitlore:` line
+# with no trailing newline.
+# Args: $1 = subcommand, $2 = its argument.
+gitlore_resolve_line() {
+  printf 'gitlore:   cd %q && bash %q %s %q' "$(git rev-parse --show-toplevel)" \
+    "${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-}}/scripts/resolve.sh" "$1" "$2"
 }
 
 # The report line for tier $2, whose recorded commit $3 neither the checkout nor
@@ -200,7 +201,9 @@ gitlore_resolve_check_pins() {
     if refusal=$(gitlore_staged_gitlink_refusal "$mempath" "$tier" "Nothing was changed."); then
       revert=$'\n'"$refusal"
     elif [ "$memfetch" = failed ]; then
-      [ -z "$memfetch_err" ] || printf '%s\n' "$memfetch_err" >&2
+      [ -z "$memfetch_err" ] || gitlore_say_for_agent_or_user \
+        "gitlore: could not fetch memory's remote 'live'. $(gitlore_git_output_ref "$memfetch_err")" \
+        "$memfetch_err" >&2
       memfetch_err=""
       revert=$'\n'"gitlore: fetching memory's remote 'live' failed, so no repair is printed here: revert-pin would refuse. Make memory's remote reachable, then run /gitlore:resolve again."
     else
@@ -224,11 +227,11 @@ gitlore_resolve_check_pins() {
         step="set memory's uncommitted changes aside, ${step}"
         gitlore_set_aside_lines "$mempath" "$target"
         stash=$GITLORE_ASIDE pop=$GITLORE_RESTORE
-        [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs, and review the result, since the restore can conflict with what the revert undoes"
+        [ -z "$pop" ] || restore=", then restore the changes: run the last line whether or not the ones before it went through, since the changes stay set aside until it runs"
       fi
       revert="
 gitlore: once no checkout holds it, ${step}revert the memory commit that recorded it on live, keeping it in history${restore}:
-${stash}${ff}$(gitlore_revert_pin_line "$tier")${pop}"
+${stash}${ff}$(gitlore_resolve_line revert-pin "$tier")${pop}"
     fi
     gitlore_say_for_agent_or_user \
       "$(gitlore_unresolvable_tier_report "$mempath" "$tier" "$pin" agent "$source")$revert" \
@@ -306,6 +309,8 @@ gitlore_tier_fetch_live() {
   [ -n "$(git -C "$tierpath" config --get remote.origin.url || true)" ] || return 0
   gitlore_fetch_live "$tierpath" retry -q --no-recurse-submodules || rc=$?
   [ "$rc" -ne 0 ] || return 0
-  [ -z "$GITLORE_FETCH_OUT" ] || printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+  [ -z "$GITLORE_FETCH_OUT" ] || gitlore_say_for_agent_or_user \
+    "gitlore: fetching 'live' from the remote of the tier at $tierpath failed. $(gitlore_git_output_ref "$GITLORE_FETCH_OUT")" \
+    "$GITLORE_FETCH_OUT" >&2
   [ "$rc" -eq 2 ]
 }

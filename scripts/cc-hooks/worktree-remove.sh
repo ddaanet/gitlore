@@ -8,6 +8,8 @@ set -euo pipefail
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-}"
 # shellcheck disable=SC1091
 source "$PLUGIN_ROOT/scripts/lib/util.sh"
+# shellcheck disable=SC1091
+source "$PLUGIN_ROOT/scripts/lib/log.sh"
 
 input=$(cat)
 worktree_path=$(printf '%s' "$input" | jq -r '.worktree_path // empty')
@@ -25,11 +27,10 @@ mem_gitdir="$common_dir/modules/$GITLORE_SUBMODULE_NAME"
 
 mem_wt="$worktree_path/$mempath"
 if [ -e "$mem_wt" ]; then
-  # Capture git's reason instead of discarding it: "(locked or uncommitted)" was
-  # a guess appended to every failure, so the actual cause never reached the user.
+  # git's reason is reported, since a removal can fail for more than a lock or
+  # uncommitted files.
   if ! rm_err=$(git -C "$mem_gitdir" worktree remove --force "$mem_wt" 2>&1); then
-    printf 'gitlore: could not remove memory worktree at %s; it will be pruned. git said:\n%s\n' \
-      "$mem_wt" "$rm_err" >&2
+    printf '%s\n' "gitlore: could not remove memory worktree at $mem_wt; it will be pruned. $(gitlore_git_said "$rm_err" $'\n')" >&2
   fi
 fi
 # Prune dangling admin entries whether the dir was removable or already gone.

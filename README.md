@@ -37,9 +37,10 @@ stdin.
 ## Mistral Vibe
 
 The skills also run under [Mistral Vibe](https://mistral.ai) as a native plugin.
-From a gitlore checkout:
+From the root of the project to wire, run the install script by its path in a
+gitlore checkout:
 
-    scripts/vibe/install.sh
+    /path/to/gitlore/scripts/vibe/install.sh
 
 installs the plugin at `~/.vibe/plugins/gitlore` (`$VIBE_HOME` is honored) as a
 clone of the newest `dist-vX.Y.Z` release snapshot, and wires the current
@@ -50,9 +51,9 @@ per-tool-call index sync and composition for memory-file edits, and a
 once-per-episode upgrade notice when the installed snapshot changes
 mid-session. Add `--user` to wire the hooks
 machine-wide into `$VIBE_HOME/hooks.toml` instead of in this repository; an
-install leaves the other scope's block as it is. Update
-with `scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live session
-with `vibe -c` afterwards, which resumes it. On a clone made without
+install leaves the other scope's block as it is. Update with
+`/path/to/gitlore/scripts/vibe/install.sh --tag dist-vX.Y.Z`; relaunch a live
+session with `vibe -c` afterwards, which resumes it. On a clone made without
 `--recurse-submodules` the install refuses until
 `git submodule update --init` has checked the memory store out.
 
@@ -180,8 +181,9 @@ You rarely need to type it: a memory commit that forks from local `live` exits
 0 and names `/gitlore:merge` and `/gitlore:push`, and whichever of those
 reconciles the fork, or meets a remote that moved, prints a prepared-merge
 directive that Claude acts on by itself. A sub-agent
-with fresh context synthesizes the merge, and you approve the summary before
-anything is committed.
+with fresh context synthesizes the merge, and Claude reviews its summary before
+the merge is committed. You are not asked: both sides already passed an approval
+of their own.
 
 Run it yourself in the cases where nothing is left to trigger on:
 
@@ -199,7 +201,10 @@ the second while a memory merge is prepared:
 - `revert-pin <tier>` — when memory records a tier at a commit no repository
   holds and the checkout that had it is gone. It reverts the memory commit that
   recorded the pin, keeping it in history, and lists every path that commit
-  changed. Run `/gitlore:push` afterwards to publish the revert.
+  changed. Run `/gitlore:push` afterwards to publish the revert. Over uncommitted
+  memory changes the printed commands set them aside first and end with
+  `restore-aside <tag>`, which brings them back and, when some do not come back
+  as they were, lists what is left to do.
 - `abort-merge` — abandons a merge that is prepared but has not landed, restoring
   memory to the commit the merge started from. It discards the merge's staged
   result, so use it only when you want that merge dropped; the next

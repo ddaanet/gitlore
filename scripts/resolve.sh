@@ -131,6 +131,14 @@ if [ $# -ge 1 ]; then
       gitlore_revert_lost_pin "$(gitlore_memory_path)" "$1" || exit 1
       exit 0
       ;;
+    restore-aside)
+      # The last line of a printed lost-pin repair, over the stash its first
+      # line pushed.
+      [ $# -eq 1 ] || { echo "gitlore: restore-aside takes one stash message." >&2; exit 2; }
+      gitlore_has_submodule || { echo "gitlore: not installed in this repo." >&2; exit 1; }
+      gitlore_restore_aside "$(gitlore_memory_path)" "$1" || exit 1
+      exit 0
+      ;;
     *)
       echo "gitlore: unknown resolve subcommand: $subcmd" >&2
       exit 2
@@ -210,9 +218,11 @@ check_store_gates() {
     0) ;;
     2) cls=ahead ;;
     *)
-      printf '%s\n' "$GITLORE_FETCH_OUT" >&2
+      local unknown="gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown."
       gitlore_say_for_agent_or_user \
-        "gitlore: fetching $name's remote 'live' failed, and not because the remote has none, so its state is unknown. git said it above." >&2
+        "$unknown $(gitlore_git_output_ref "$GITLORE_FETCH_OUT")" \
+        "$GITLORE_FETCH_OUT
+$unknown git said it above." >&2
       exit 1
       ;;
   esac
@@ -273,9 +283,11 @@ gitlore_resolve_check_pins "$mempath" || exit 1
 # nothing here creates a remote.
 if ! gitlore_store_has_no_remote "$mempath"; then
   if ! ls_remote_err=$(git -C "$mempath" ls-remote origin 2>&1 >/dev/null); then
-    printf '%s\n' "$ls_remote_err" >&2
+    unreachable="gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")"
     gitlore_say_for_agent_or_user \
-      "gitlore: memory remote unreachable. $(gitlore_push_credentials_hint "$mempath")" >&2
+      "$unreachable $(gitlore_git_output_ref "$ls_remote_err")" \
+      "$ls_remote_err
+$unreachable" >&2
     exit 1
   fi
 fi

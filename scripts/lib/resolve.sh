@@ -36,8 +36,8 @@
 #   resolve-unresolvable-parent.sh
 #                            the same for the parent's pin on memory
 #   resolve-set-aside.sh    memory's uncommitted changes around a lost-pin
-#                            repair: the staged-gitlink refusal and the printed
-#                            set-aside and restore lines
+#                            repair: the staged-gitlink refusal, the printed
+#                            set-aside and restore lines, and restore-aside
 #   resolve-revert-pin.sh   revert-pin: revert the memory commit that recorded
 #                            a tier at a commit no repository holds
 # shellcheck disable=SC1091

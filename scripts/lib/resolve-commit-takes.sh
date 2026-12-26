@@ -161,7 +161,7 @@ gitlore_commit_takes_in_scratch() {
       return 2
       ;;
     *)
-      printf 'gitlore: the bookkeeping commit for the moves a take staged (%s) failed, and nothing was committed. git said:\n%s\n' "$names" "$err" >&2
+      printf '%s\n' "gitlore: the bookkeeping commit for the moves a take staged ($names) failed, and nothing was committed. $(gitlore_git_said "$err" $'\n')" >&2
       return 1
       ;;
   esac
