@@ -35,8 +35,10 @@ it, and the resolver does not say the state is healthy. Three shapes:
   uncommitted or staged changes the sequence opens with a line that sets them
   aside and closes with one that restores them, which runs whether or not the
   lines before it went through. When the last line, `restore-aside`, exits 1,
-  git kept the changes and its output lists what is left to do: do that, in the
-  order printed, and run the drop command only once all of it is settled. Ask the
+  git kept the changes. When its output says memory's index could not be written,
+  run the command it prints again; if that says the same, relay it and stop.
+  Otherwise the output lists what is left to do: do that, in the order printed,
+  and run the drop command only once all of it is settled. Ask the
   user whether a file one side deleted and the other changed is to stay. The next
   repair fails over a file left unmerged.
 

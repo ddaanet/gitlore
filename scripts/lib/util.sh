@@ -303,6 +303,9 @@ gitlore_git_is_lock_error() {
     *"unable to create"*.lock*) return 0 ;;
     *"cannot lock ref"*)        return 0 ;;
     *"another git process"*)    return 0 ;;
+    # `git stash` over a held index lock names neither the lock nor its file. It
+    # says this over an unmerged index too, which its caller rules out.
+    *"could not write index"*)  return 0 ;;
   esac
   return 1
 }

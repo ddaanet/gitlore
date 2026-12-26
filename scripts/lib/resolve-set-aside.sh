@@ -100,25 +100,63 @@ gitlore_set_aside_lines() {
 # the index, so an apply follows; it changes nothing where the first conflicted
 # in the worktree. An apply and never a pop: it brings back the worktree's
 # version alone, so a dropped entry would take the only copy of a staged version
-# that differs. Returns 1 when the entry is kept, after saying on stderr what is
-# left to do; 0 when everything is back, or when no entry carries the message,
-# the state a push that saved nothing leaves.
+# that differs. A lock error left after the retries is no conflict: the report is
+# to run the command again. Returns 1 when the entry is kept, after saying on
+# stderr what is left to do; 0 when everything is back, or when no entry carries
+# the message, the state a push that saved nothing leaves.
 # Args: $1 = memory worktree path, $2 = the stash message.
 gitlore_restore_aside() {
-  local mempath="$1" tag="$2" ref sha
+  local mempath="$1" tag="$2" ref sha said applied nl=$'\n'
   ref=$(_gitlore_aside_entry "$mempath" "$tag")
   if [ -z "$ref" ]; then
     echo "gitlore: memory's stash holds no entry $tag, so there was nothing to restore." >&2
     return 0
   fi
   sha=$(git -C "$mempath" rev-parse "$ref")
-  if gitlore_git -C "$mempath" stash pop -q --index "$ref" >&2; then
+  # git's hints here contradict the steps reported below, so its output is held
+  # and shown through gitlore_git_said alone.
+  if said=$(_gitlore_aside_stash "$mempath" pop -q --index "$ref" 2>&1); then
     echo "gitlore: memory's changes are back as they were set aside." >&2
     return 0
   fi
-  gitlore_git -C "$mempath" stash apply -q "$ref" >&2 || true
+  if _gitlore_aside_locked "$mempath" "$said"; then
+    _gitlore_locked_aside_report "$tag" "$said" >&2
+    return 1
+  fi
+  if ! applied=$(_gitlore_aside_stash "$mempath" apply -q "$ref" 2>&1) \
+    && _gitlore_aside_locked "$mempath" "$applied"; then
+    _gitlore_locked_aside_report "$tag" "$applied" >&2
+    return 1
+  fi
+  said="$said${applied:+$nl$applied}"
+  printf '%s\n' "gitlore: git could not restore memory's changes as they were set aside. $(gitlore_git_said "$said" "$nl")" >&2
   _gitlore_kept_aside_report "$mempath" "$tag" "$ref" "$sha" >&2
   return 1
+}
+
+# Run `git stash "${@:2}"` in memory $1. Over an unmerged index, one a pop that
+# conflicted leaves included, git refuses in a held lock's words, so it gets no
+# lock retry there.
+_gitlore_aside_stash() {
+  if [ -n "$(git -C "$1" ls-files -u)" ]; then
+    LC_ALL=C git -C "$1" stash "${@:2}"
+  else
+    gitlore_git -C "$1" stash "${@:2}"
+  fi
+}
+
+# Exit 0 when git's output $2 reports a held lock on memory $1's index, and not
+# the unmerged index that reads the same.
+_gitlore_aside_locked() {
+  [ -z "$(git -C "$1" ls-files -u)" ] && gitlore_git_is_lock_error "$2"
+}
+
+# Print the report of a restore that could not write memory's index. Args: $1 =
+# the stash message, $2 = git's output.
+_gitlore_locked_aside_report() {
+  echo "gitlore: memory's index could not be written, as when another git process holds it, so memory's changes are still set aside in its stash under $1. Run this again:"
+  printf '%s\n' "$(gitlore_resolve_line restore-aside "$1")"
+  printf '%s\n' "gitlore: $(gitlore_git_said "$2" $'\n')"
 }
 
 # Print the `stash@{n}` of memory's stash entry pushed under message $2, or

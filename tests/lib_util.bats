@@ -273,6 +273,7 @@ EOF
   gitlore_git_is_lock_error "error: cannot lock ref 'refs/heads/live': unable to..."
   gitlore_git_is_lock_error "fatal: Unable to create '/r/.git/refs/heads/x.lock': File exists"
   gitlore_git_is_lock_error "Another git process seems to be running in this repository"
+  gitlore_git_is_lock_error "error: could not write index"
 }
 
 @test "gitlore_git_is_lock_error does NOT match an unrelated error" {

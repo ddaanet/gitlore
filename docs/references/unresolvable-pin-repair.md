@@ -52,38 +52,44 @@ The remedy is per level.
   the entry.
 
   Over a kept entry `restore-aside` exits 1 and prints what is left to do, and
-  nothing is printed about a kept entry before one exists. The entry is a
-  snapshot from before the repair, so it also differs from memory by what the
-  repair did: where `HEAD` recorded the lost pin, it still holds the lost
-  gitlink and the lost index line. Only the user's own changes in it are to be
-  brought back, and those are its differences from its base: `<entry>^1` to
-  `<entry>^2` for what was staged, `<entry>^1` to `<entry>` for tracked files in
-  the worktree, and all of `<entry>^3` for untracked files, which exists only
-  when there were some. The command compares each of those paths with memory and
-  lists only the ones that are not back exactly as set aside, with the `diff` or
-  `show` that reads the change, then the unmerged paths with one `add` that
-  settles them, a deleted one included (never an `rm`, which would take a tier's
-  worktree), since the next set-aside and checkout refuse over an unmerged
-  index, then the drop. The reads name the entry by its commit, which a later
-  stash does not renumber; the drop finds it by its tag, and fails, dropping
-  nothing, when no entry carries it. Another tier's staged gitlink yields to the
-  commit the sequence brings `HEAD` to: when that commit records the tier at
-  another gitlink than `HEAD` does, the first command unstages the staged one,
-  nothing restores it, and a line ahead of the commands names the tier and says
-  `/gitlore:merge` takes its latest. Any other staged gitlink is set aside and
-  restored: the stash carries it, and an uncommitted `/gitlore:add-tier` mount
-  with its `.gitmodules` entry, while the tier worktrees stay where they are; a
-  mounted tier set aside this way is an untracked nested repository until the
-  restore, which `revert-pin` does not count as a change. Where other tiers'
-  staged gitlinks are the only change, the stash would save nothing, so the
-  sequence unstages them with `reset` and restages each one it carries at its
-  commit with `update-index --cacheinfo`. Every path in the printed commands is
-  `%q`-quoted. The printed commands target bash; fish is unsupported. No command
-  is run for the user, and `revert-pin` over the remote state refuses with the
-  same fast-forward rather than saying there is nothing to revert; over the
-  local `live` state it refuses with the checkout and its own command again,
-  inside the set-aside and restore over memory's changes, not with
-  `/gitlore:merge`, whose catch-up refuses that pin.
+  nothing is printed about a kept entry before one exists. git's output from
+  both calls is held, since its hints contradict those steps, and reaches the
+  report as D80 places it ([memory-remote.md](memory-remote.md)). A lock error
+  that outlasts the retries, from either call, is not a conflict: the report
+  says the changes are still set aside under the tag and to run the same command
+  again. git refuses a stash over an unmerged index in the same words
+  (`could not write index`), so over one neither call is retried or read as a
+  lock. The entry is a snapshot from before the repair, so it also differs from
+  memory by what the repair did: where `HEAD` recorded the lost pin, it still
+  holds the lost gitlink and the lost index line. Only the user's own changes in
+  it are to be brought back, and those are its differences from its base:
+  `<entry>^1` to `<entry>^2` for what was staged, `<entry>^1` to `<entry>` for
+  tracked files in the worktree, and all of `<entry>^3` for untracked files,
+  which exists only when there were some. The command compares each of those
+  paths with memory and lists only the ones that are not back exactly as set
+  aside, with the `diff` or `show` that reads the change, then the unmerged
+  paths with one `add` that settles them, a deleted one included (never an `rm`,
+  which would take a tier's worktree), since the next set-aside and checkout
+  refuse over an unmerged index, then the drop. The reads name the entry by its
+  commit, which a later stash does not renumber; the drop finds it by its tag,
+  and fails, dropping nothing, when no entry carries it. Another tier's staged
+  gitlink yields to the commit the sequence brings `HEAD` to: when that commit
+  records the tier at another gitlink than `HEAD` does, the first command
+  unstages the staged one, nothing restores it, and a line ahead of the commands
+  names the tier and says `/gitlore:merge` takes its latest. Any other staged
+  gitlink is set aside and restored: the stash carries it, and an uncommitted
+  `/gitlore:add-tier` mount with its `.gitmodules` entry, while the tier
+  worktrees stay where they are; a mounted tier set aside this way is an
+  untracked nested repository until the restore, which `revert-pin` does not
+  count as a change. Where other tiers' staged gitlinks are the only change, the
+  stash would save nothing, so the sequence unstages them with `reset` and
+  restages each one it carries at its commit with `update-index --cacheinfo`.
+  Every path in the printed commands is `%q`-quoted. The printed commands target
+  bash; fish is unsupported. No command is run for the user, and `revert-pin`
+  over the remote state refuses with the same fast-forward rather than saying
+  there is nothing to revert; over the local `live` state it refuses with the
+  checkout and its own command again, inside the set-aside and restore over
+  memory's changes, not with `/gitlore:merge`, whose catch-up refuses that pin.
 
   When memory's index stages the lost tier's own gitlink at another commit than
   its `HEAD` records, an added or removed one included (`:<tier>` against
