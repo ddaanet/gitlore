@@ -7,7 +7,7 @@ versioned, shared, and git-backed.
 
 Add the marketplace, install the plugin, then run the per-repo setup:
 
-    /plugin marketplace add ddaanet/claude-plugins
+    /plugin marketplace add ddaanet/plugins
     /plugin install gitlore@ddaanet
 
 Then, in your project repo with Claude Code running:

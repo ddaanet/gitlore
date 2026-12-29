@@ -6,7 +6,7 @@
     "ddaanet": {
       "source": {
         "source": "github",
-        "repo": "ddaanet/claude-plugins"
+        "repo": "ddaanet/plugins"
       },
       "autoUpdate": true
     }
